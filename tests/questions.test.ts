@@ -4,7 +4,7 @@ import type { Mode } from '../src/lib/types';
 import { stateWith } from './helpers';
 
 const state = stateWith(
-  '学生 xuésheng,student\n本 běn,measure word for books\n他 tā,he / him\n她 tā,she / her\n半 bàn,half\n两 liǎng,two (before a measure word)\n二 èr,two (in numbers and after 第)\n几 jǐ,how many\n多少 duōshao,how many',
+  '学生 xuésheng,student\n本 běn,measure word for books\n他 tā,he / him\n她 tā,she / her\n半 bàn,half\n两 liǎng,two (before a measure word)\n二 èr,two (in numbers and after 第)\n几 jǐ,how many\n多少 duōshao,how many\n面条儿 miàntiáor,noodles\n哪儿 nǎr,where\n哪 nǎ,which',
 );
 const word = (mode: Mode, hanzi: string, typed: string) => {
   const itemId = state.words.find((w) => w.hanzi === hanzi)!.id;
@@ -39,6 +39,15 @@ describe('word questions', () => {
   it('accepts 她 for 他 by ear only', () => {
     expect(word('listening', '他', '她').outcome).toBe('correct');
     expect(word('fromEnglish', '他', '她').outcome).toBe('wrong');
+  });
+  it('accepts 面条 for 面条儿, but not 哪 for 哪儿', () => {
+    for (const typed of ['面条儿', '面条', 'miàntiáor', 'miantiaor', 'miàntiáo', 'mian4tiao2']) {
+      expect(word('fromEnglish', '面条儿', typed)).toMatchObject({ outcome: 'correct', answer: { hanzi: '面条儿', pinyin: 'miàntiáor' } });
+    }
+    expect(word('fromEnglish', '面条儿', 'miǎntiáo').outcome).toBe('almost');
+    expect(word('toPinyin', '面条儿', 'miàntiáo')).toMatchObject({ outcome: 'wrong', message: 'Wrong spelling: r is missing.' });
+    expect(word('fromEnglish', '哪儿', '哪').outcome).toBe('wrong');
+    expect(word('fromEnglish', '哪儿', 'nǎ').outcome).toBe('wrong');
   });
   it('lets a wrong English answer be overruled', () => expect(word('meaning', '学生', 'pupil')).toMatchObject({ outcome: 'wrong', canOverrule: true }));
 });

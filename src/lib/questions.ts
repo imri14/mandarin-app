@@ -3,7 +3,7 @@ import { progressIdOf, readDrill, type Drill, type KeySet } from './drills';
 import { matchEnglish } from './english';
 import { readNumber } from './numerals';
 import {
-  checkAnyPinyin, checkPinyin, editDistance, hanOnly, hasHan, pinyinKey, readPinyin,
+  checkAnyPinyin, checkPinyin, editDistance, hanOnly, hasHan, pinyinKey, readPinyin, splitPinyin,
   type PinyinResult, type SyllableCheck,
 } from './pinyin';
 import { shuffle } from './random';
@@ -127,10 +127,15 @@ function explain(r: PinyinResult): { message: string; detail?: string } {
     : { message: `Wrong spelling: ${s.want} is missing.`, detail: `${want} left out` };
 }
 
+const FORM_NOTES = {
+  spoken: 'That is how it is said. The usual written form is below.',
+  dictionary: 'That is right too. Below is how it is said.',
+};
+
 function gradePinyin(r: PinyinResult, skill: Skill, answer: Feedback['answer'], say: string): Feedback {
   if (r.verdict === 'correct') {
-    const message = r.spokenForm
-      ? 'That is how it is said. The usual written form is below.'
+    const message = r.form
+      ? FORM_NOTES[r.form]
       : r.tonesTyped
         ? undefined
         : 'No tones typed, so check them below.';
@@ -233,6 +238,12 @@ function gradeDrill(input: string, drill: Drill): Feedback {
   };
 }
 
+/** 面条儿 is also written 面条. After a single character, as in 哪儿, the 儿 makes a different word. */
+const withoutEr = ({ hanzi, pinyin }: Word): Answer[] =>
+  /..儿$/u.test(hanzi) && splitPinyin(pinyin, hanzi).syllables.at(-1)?.letters === 'r'
+    ? [{ hanzi: hanzi.slice(0, -1), pinyin: pinyin.slice(0, -1) }]
+    : [];
+
 function gradeWord(state: State, q: Question, w: Word, input: string): Feedback {
   const answer = { hanzi: w.hanzi, pinyin: w.pinyin, english: showMeanings(w) };
   if (q.mode === 'meaning') {
@@ -241,16 +252,17 @@ function gradeWord(state: State, q: Question, w: Word, input: string): Feedback 
   }
 
   const skill: Skill = q.mode === 'listening' ? 'listening' : 'spelling';
+  const short = q.mode === 'toPinyin' ? [] : withoutEr(w);
   if (hasHan(input)) {
     if (q.mode === 'toPinyin') return wrong(skill, answer, w.hanzi, 'Those are characters. This one asks for the pinyin.');
     const typed = hanOnly(input);
     // By ear alone, 他 and 她 are the same word.
     const soundsSame =
       q.mode === 'listening' && state.words.some((o) => hanOnly(o.hanzi) === typed && pinyinKey(o.pinyin, o.hanzi) === pinyinKey(w.pinyin, w.hanzi));
-    if (typed === hanOnly(w.hanzi) || soundsSame) return { outcome: 'correct', answer, say: w.hanzi, skills: { [skill]: true } };
+    if (typed === hanOnly(w.hanzi) || soundsSame || short.some((a) => a.hanzi === typed)) return { outcome: 'correct', answer, say: w.hanzi, skills: { [skill]: true } };
   }
 
-  const spellings = [w.pinyin, ...w.altPinyin].map((pinyin) => ({ pinyin, hanzi: w.hanzi }));
+  const spellings = [...[w.pinyin, ...w.altPinyin].map((pinyin) => ({ pinyin, hanzi: w.hanzi })), ...short];
   const r = checkAnyPinyin(input, spellings);
   if (r.verdict === 'spelling') {
     const others = state.words.filter((o) => o.id !== w.id);

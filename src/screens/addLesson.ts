@@ -9,7 +9,7 @@ const EXAMPLE = '孩子 háizi,child\n姐姐 jiějie,older sister';
 const draft = { name: '', text: '' };
 
 export function addLessonScreen(): HTMLElement {
-  const name = h('input', { type: 'text', class: 'field', id: 'lesson-name', placeholder: 'Lesson 5', autocomplete: 'off', value: draft.name });
+  const name = h('input', { type: 'text', class: 'field', id: 'lesson-name', placeholder: 'Lesson 6', autocomplete: 'off', value: draft.name });
   const text = h('textarea', { class: 'field', id: 'lesson-words', rows: 8, placeholder: EXAMPLE, autocapitalize: 'off', spellcheck: 'false', value: draft.text });
   const preview = h('div', { 'aria-live': 'polite' });
   const saveButton = h('button', { type: 'submit', class: 'primary' }, 'Save words');

@@ -100,6 +100,8 @@ void globalThis.navigator?.storage?.persist?.().catch(() => {});
 
 export function replaceState(next: State): void {
   Object.assign(state, next);
+  // An older backup does not have the newest starter words.
+  seedStarterWords(state, new Date());
   save();
 }
 

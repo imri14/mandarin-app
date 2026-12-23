@@ -25,8 +25,8 @@ export interface SyllableCheck {
 export interface PinyinResult {
   verdict: 'correct' | 'tone' | 'spelling';
   tonesTyped: boolean;
-  /** Correct, but typed the way it is said (ní hǎo) and not the way it is written (nǐ hǎo). */
-  spokenForm: boolean;
+  /** Correct, but typed the way it is said (ní hǎo for nǐ hǎo), or with a tone from the dictionary (yīxiē for yìxiē). */
+  form?: 'spoken' | 'dictionary';
   syllables: SyllableCheck[];
   distance: number;
 }
@@ -180,6 +180,10 @@ function align(typed: string, want: Syllable[]): string[] {
 
 /** Words whose second syllable is commonly written both with and without a tone. */
 const TWO_WAYS: Record<string, Tone> = { 喜欢: 1, 晚上: 4, 早上: 4, 休息: 1 };
+/** Characters that change their tone in context, with the tone they have in the dictionary. */
+const CHANGING: Record<string, Tone> = { 一: 1, 不: 4, 个: 4 };
+const dictionaryTone = (chars: string[], i: number): Tone | undefined =>
+  CHANGING[chars[i]!] ?? TWO_WAYS[`${chars[i - 1] ?? ''}${chars[i]}`];
 
 /** The tones accepted for each syllable: the stored one, plus how it is said in context. */
 function acceptedTones(want: Syllable[], hanzi: string): Set<Tone>[] {
@@ -191,17 +195,16 @@ function acceptedTones(want: Syllable[], hanzi: string): Set<Tone>[] {
     if (tone === 3 && next?.tone === 3) ok.add(2);
     if (!known) return ok;
     const nextTone = chars[i + 1] === '个' ? 4 : next?.tone;
+    const own = dictionaryTone(chars, i);
+    if (own === undefined) return ok;
+    ok.add(own);
     if (chars[i] === '一') {
-      ok.add(1);
       if (nextTone !== undefined) ok.add(nextTone === 4 ? 2 : 4);
-    }
-    if (chars[i] === '不') {
-      ok.add(4);
+    } else if (chars[i] === '不') {
       if (nextTone === 4) ok.add(2);
+    } else {
+      ok.add(0);
     }
-    if (chars[i] === '个') ok.add(4).add(0);
-    const pair = TWO_WAYS[`${chars[i - 1] ?? ''}${chars[i]}`];
-    if (pair !== undefined) ok.add(pair).add(0);
     return ok;
   });
 }
@@ -226,7 +229,6 @@ export function checkPinyin(input: string, answer: string, options: CheckOptions
     return {
       verdict: 'spelling',
       tonesTyped,
-      spokenForm: false,
       distance: editDistance(typed.letters, wantLetters),
       syllables: want.map((s, i) => ({
         want: marked[i]!,
@@ -237,8 +239,9 @@ export function checkPinyin(input: string, answer: string, options: CheckOptions
   }
 
   const accepted = options.exactTones ? want.map((s) => new Set([s.tone])) : acceptedTones(want, options.hanzi ?? '');
+  const chars = [...hanOnly(options.hanzi ?? '')];
   let start = 0;
-  let spokenForm = false;
+  let form: PinyinResult['form'];
   const syllables = want.map((s, i): SyllableCheck => {
     // A tone typed after the r of nǎr (nar3) belongs to nǎ.
     const end = start + s.letters.length + (want[i + 1]?.letters === 'r' ? 1 : 0);
@@ -249,11 +252,11 @@ export function checkPinyin(input: string, answer: string, options: CheckOptions
       return { want: marked[i]!, got: markSyllable(s.letters, 0), status: missing ? 'missing-tone' : 'ok' };
     }
     const fine = accepted[i]!.has(tone);
-    if (fine && tone !== s.tone) spokenForm = true;
+    if (fine && tone !== s.tone) form = chars.length === want.length && tone === dictionaryTone(chars, i) ? (form ?? 'dictionary') : 'spoken';
     return { want: marked[i]!, got: markSyllable(s.letters, tone), status: fine ? 'ok' : 'tone' };
   });
   const verdict = syllables.every((s) => s.status === 'ok') ? 'correct' : 'tone';
-  return { verdict, tonesTyped, spokenForm: spokenForm && verdict === 'correct', syllables, distance: 0 };
+  return { verdict, tonesTyped, syllables, distance: 0, ...(form && verdict === 'correct' ? { form } : {}) };
 }
 
 /** Checks against several accepted answers and keeps the closest. */

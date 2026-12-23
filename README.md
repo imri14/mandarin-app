@@ -17,7 +17,7 @@ It is a static site with no accounts and no server. Words and progress are saved
 
 3. Check the preview, then tap **Save**. Lines that could not be read stay in the box so you can fix them.
 
-Separate several meanings with a slash, not a comma. Text in brackets is a hint and does not need to be typed. You can write tones as numbers (`hai2zi`). A word you already have is merged and keeps its progress. Using the name of an existing lesson adds the words to it.
+Separate several meanings with a slash, not a comma. Text in brackets is a hint and does not need to be typed. You can write tones as numbers (`hai2zi`). A word you already have is merged and keeps its progress. Using the name of an existing lesson adds the words to it, and `Lesson 5` is enough for `Lesson 5: I'm off today`.
 
 ## Find out which words you know
 
@@ -66,6 +66,6 @@ npm run build
 
 ## Change the starter content
 
-The files are in `src/data`: `vocab.json`, `grammar.json`, `translations.json` and `sandhi.json`. In a grammar item, `＿` marks the blank. Run `npm test` after an edit: it checks that the pinyin fits the characters. New starter words reach phones that already use the app. A correction to an existing one also needs a line in `CORRECTED` in `src/lib/words.ts`, or you can edit the word in the Library.
+The files are in `src/data`: `vocab.json`, `grammar.json`, `translations.json` and `sandhi.json`. In a grammar item, `＿` marks the blank. Run `npm test` after an edit: it checks that the pinyin fits the characters. New starter words reach phones that already use the app, and a word that was pasted in there before is not added again. A correction to an existing one also needs a line in `CORRECTED` in `src/lib/words.ts`, or you can edit the word in the Library.
 
 The kinds of random questions are listed in `src/lib/drills.ts`. How numbers are said is in `src/lib/numerals.ts`, and times and dates are in `src/lib/timesAndDates.ts`.

@@ -169,5 +169,27 @@
       {"hanzi": "老师", "pinyin": "lǎoshī", "english": "teacher"},
       {"hanzi": "万", "pinyin": "wàn", "english": "ten thousand"}
     ]
+  },
+  {
+    "lesson": "Lesson 5: I'm off today",
+    "words": [
+      {"hanzi": "号", "pinyin": "hào", "english": "date / day of the month"},
+      {"hanzi": "日", "pinyin": "rì", "english": "day"},
+      {"hanzi": "星期", "pinyin": "xīngqī", "english": "week"},
+      {"hanzi": "星期日", "pinyin": "xīngqīrì", "english": "Sunday"},
+      {"hanzi": "星期天", "pinyin": "xīngqītiān", "english": "Sunday"},
+      {"hanzi": "会", "pinyin": "huì", "english": "can / to be able to / to know how to"},
+      {"hanzi": "做饭", "pinyin": "zuòfàn", "english": "to cook"},
+      {"hanzi": "面条儿", "pinyin": "miàntiáor", "english": "noodles"},
+      {"hanzi": "饺子", "pinyin": "jiǎozi", "english": "dumplings"},
+      {"hanzi": "一些", "pinyin": "yìxiē", "english": "some"},
+      {"hanzi": "菜", "pinyin": "cài", "english": "dish / course"},
+      {"hanzi": "下班", "pinyin": "xiàbān", "english": "to get off work"},
+      {"hanzi": "新", "pinyin": "xīn", "english": "new"},
+      {"hanzi": "电脑", "pinyin": "diànnǎo", "english": "computer"},
+      {"hanzi": "真", "pinyin": "zhēn", "english": "really / truly"},
+      {"hanzi": "好看", "pinyin": "hǎokàn", "english": "good-looking / nice"},
+      {"hanzi": "它", "pinyin": "tā", "english": "it"}
+    ]
   }
 ]

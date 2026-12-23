@@ -96,6 +96,20 @@ describe('tones as spoken', () => {
     ['xǐhuan', 'xǐhuān', '喜欢'],
     ['xǐhuān', 'xǐhuan', '喜欢'],
   ])('accepts %s for %s', (typed, answer, hanzi) => expect(verdict(typed, answer, hanzi)).toBe('correct'));
+  it.each([
+    ['yīxiē', 'yìxiē', '一些', 'dictionary'],
+    ['yī kè', 'yí kè', '一刻', 'dictionary'],
+    ['bù kèqi', 'bú kèqi', '不客气', 'dictionary'],
+    ['wǎnshàng', 'wǎnshang', '晚上', 'dictionary'],
+    ['yí gè', 'yī gè', '一个', 'spoken'],
+    ['ní hǎo', 'nǐ hǎo', '你好', 'spoken'],
+    ['xi3huan5', 'xǐhuān', '喜欢', 'spoken'],
+    ['yìxiē', 'yìxiē', '一些', undefined],
+    ['yixie', 'yìxiē', '一些', undefined],
+  ])('knows what kind of form %s is for %s', (typed, answer, hanzi, form) => {
+    const result = checkPinyin(typed, answer, { hanzi });
+    expect([result.verdict, result.form]).toEqual(['correct', form]);
+  });
   it('still rejects a wrong change', () => {
     expect(verdict('yí běn', 'yī běn', '一本')).toBe('tone');
     expect(verdict('bú hǎo', 'bù hǎo', '不好')).toBe('tone');

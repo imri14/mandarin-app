@@ -54,10 +54,19 @@ export function addWords(
   return { added, merged };
 }
 
+/** A lesson name without capitals, spaces and the kind of apostrophe, which phones change by themselves. */
+const plainName = (name: string): string => name.toLowerCase().replace(/\s/g, '').replace(/[‘’]/g, "'");
+const withoutTopic = (name: string): string => plainName(name).replace(/[:：].*/, '');
+
+/** "Lesson 5" and "Lesson 5: I'm off today" are one lesson. With two different topics they are not. */
+const sameNumber = (a: string, b: string): boolean =>
+  /\d/.test(withoutTopic(a)) && (plainName(a) === withoutTopic(b) || plainName(b) === withoutTopic(a));
+
 /** Finds a lesson by name, or makes it. */
 export function lessonNamed(state: State, name: string, now: Date): Lesson {
   const clean = name.trim();
-  const found = state.lessons.find((l) => l.name.toLowerCase() === clean.toLowerCase());
+  const found =
+    state.lessons.find((l) => plainName(l.name) === plainName(clean)) ?? state.lessons.find((l) => sameNumber(l.name, clean));
   if (found) return found;
   const lesson = { id: newId(), name: clean, createdAt: now.toISOString() };
   state.lessons.push(lesson);
@@ -75,11 +84,14 @@ export function seedStarterWords(state: State, now: Date): void {
   }
   starterLessons.forEach(({ lesson, words }, i) => {
     const fresh = words.filter((w) => !state.seeded.includes(wordKey(w)));
-    if (!fresh.length) return;
+    state.seeded.push(...fresh.map(wordKey));
+    // Words that were pasted in before stay in the lesson they were pasted into, so that none is listed twice.
+    const have = new Set(state.words.map(wordKey));
+    const missing = fresh.filter((w) => !have.has(wordKey(w)));
+    if (!missing.length) return;
     // A millisecond apart, so the lessons keep their order.
     const at = new Date(now.getTime() + i);
-    addWords(state, lessonNamed(state, lesson, at).id, fresh, at);
-    state.seeded.push(...fresh.map(wordKey));
+    addWords(state, lessonNamed(state, lesson, at).id, missing, at);
   });
 }
 

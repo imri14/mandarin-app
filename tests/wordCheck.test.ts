@@ -64,7 +64,7 @@ describe('what an answer does', () => {
   });
   it('makes the next session about the words to study', () => {
     const state = starter();
-    const study = state.words.filter((_, i) => i % 13 === 0).map((w) => w.id);
+    const study = state.words.filter((_, i) => i % 13 === 0).slice(0, 10).map((w) => w.id);
     for (const w of state.words) state.progress[w.id] = checkedProgress(study.includes(w.id) ? 'study' : 'known', TODAY, seeded());
     expect(wordsAt(state, 'study').map((w) => w.id)).toEqual(study);
     expect(weakWords(state).map(({ word }) => word.id).sort()).toEqual([...study].sort());
