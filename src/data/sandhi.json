@@ -1,0 +1,13 @@
+[
+  {"id": "s01", "hanzi": "你好", "english": "hello", "written": "nǐ hǎo", "spoken": ["ní hǎo"], "why": "Two third tones in a row: the first becomes a second tone."},
+  {"id": "s02", "hanzi": "很好", "english": "very good", "written": "hěn hǎo", "spoken": ["hén hǎo"], "why": "Two third tones in a row: the first becomes a second tone."},
+  {"id": "s03", "hanzi": "可以", "english": "can / may", "written": "kěyǐ", "spoken": ["kéyǐ"], "why": "Two third tones in a row: the first becomes a second tone."},
+  {"id": "s04", "hanzi": "哪里", "english": "where", "written": "nǎlǐ", "spoken": ["nálǐ"], "why": "Two third tones in a row: the first becomes a second tone."},
+  {"id": "s05", "hanzi": "几点", "english": "what time", "written": "jǐ diǎn", "spoken": ["jí diǎn"], "why": "Two third tones in a row: the first becomes a second tone."},
+  {"id": "s06", "hanzi": "两本", "english": "two (books)", "written": "liǎng běn", "spoken": ["liáng běn"], "why": "Two third tones in a row: the first becomes a second tone."},
+  {"id": "s07", "hanzi": "我有", "english": "I have", "written": "wǒ yǒu", "spoken": ["wó yǒu"], "why": "Two third tones in a row: the first becomes a second tone."},
+  {"id": "s08", "hanzi": "一个", "english": "one (general)", "written": "yī gè", "spoken": ["yí gè", "yí ge"], "why": "一 becomes yí before a fourth tone. 个 counts as fourth even when light."},
+  {"id": "s09", "hanzi": "一刻", "english": "a quarter (15 minutes)", "written": "yī kè", "spoken": ["yí kè"], "why": "一 becomes yí before a fourth tone."},
+  {"id": "s10", "hanzi": "一本", "english": "one (book)", "written": "yī běn", "spoken": ["yì běn"], "why": "一 becomes yì before a first, second or third tone."},
+  {"id": "s11", "hanzi": "不是", "english": "is not", "written": "bù shì", "spoken": ["bú shì"], "why": "不 becomes bú before a fourth tone."}
+]

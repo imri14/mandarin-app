@@ -1,0 +1,173 @@
+[
+  {
+    "lesson": "Starter words",
+    "words": [
+      {"hanzi": "孩子", "pinyin": "háizi", "english": "child / children"},
+      {"hanzi": "姐姐", "pinyin": "jiějie", "english": "older sister"},
+      {"hanzi": "兄弟姐妹", "pinyin": "xiōngdì jiěmèi", "english": "siblings / brothers and sisters"},
+      {"hanzi": "有", "pinyin": "yǒu", "english": "to have"},
+      {"hanzi": "没有", "pinyin": "méiyǒu", "english": "to not have"},
+      {"hanzi": "个", "pinyin": "gè", "english": "general measure word"},
+      {"hanzi": "本", "pinyin": "běn", "english": "measure word for books"},
+      {"hanzi": "两", "pinyin": "liǎng", "english": "two (before a measure word)"},
+      {"hanzi": "二", "pinyin": "èr", "english": "two (in numbers and after 第)"},
+      {"hanzi": "几", "pinyin": "jǐ", "english": "how many / what number"},
+      {"hanzi": "学生", "pinyin": "xuésheng", "english": "student"},
+      {"hanzi": "今天", "pinyin": "jīntiān", "english": "today"},
+      {"hanzi": "明天", "pinyin": "míngtiān", "english": "tomorrow"},
+      {"hanzi": "现在", "pinyin": "xiànzài", "english": "now"},
+      {"hanzi": "点", "pinyin": "diǎn", "english": "o'clock"},
+      {"hanzi": "弟弟", "pinyin": "dìdi", "english": "younger brother"},
+      {"hanzi": "哥哥", "pinyin": "gēge", "english": "older brother"},
+      {"hanzi": "书", "pinyin": "shū", "english": "book"},
+      {"hanzi": "茶", "pinyin": "chá", "english": "tea"},
+      {"hanzi": "杯", "pinyin": "bēi", "english": "cup / measure word for drinks"}
+    ]
+  },
+  {
+    "lesson": "Extra words",
+    "words": [
+      {"hanzi": "酸奶", "pinyin": "suānnǎi", "english": "yogurt"},
+      {"hanzi": "披萨", "pinyin": "pīsà", "english": "pizza"}
+    ]
+  },
+  {
+    "lesson": "Trial lesson",
+    "words": [
+      {"hanzi": "你好", "pinyin": "nǐ hǎo", "english": "hello"},
+      {"hanzi": "再见", "pinyin": "zàijiàn", "english": "goodbye"},
+      {"hanzi": "我", "pinyin": "wǒ", "english": "I / me"},
+      {"hanzi": "你", "pinyin": "nǐ", "english": "you"},
+      {"hanzi": "叫", "pinyin": "jiào", "english": "to be called"},
+      {"hanzi": "什么", "pinyin": "shénme", "english": "what"},
+      {"hanzi": "名字", "pinyin": "míngzi", "english": "name"},
+      {"hanzi": "喜欢", "pinyin": "xǐhuān", "english": "to like"},
+      {"hanzi": "旅游", "pinyin": "lǚyóu", "english": "to travel"},
+      {"hanzi": "看电影", "pinyin": "kàn diànyǐng", "english": "to watch movies"},
+      {"hanzi": "看书", "pinyin": "kàn shū", "english": "to read books"},
+      {"hanzi": "听音乐", "pinyin": "tīng yīnyuè", "english": "to listen to music"},
+      {"hanzi": "来自", "pinyin": "láizì", "english": "to come from"},
+      {"hanzi": "哪里", "pinyin": "nǎlǐ", "english": "where"},
+      {"hanzi": "哪儿", "pinyin": "nǎr", "english": "where (form ending in -r)"},
+      {"hanzi": "中国", "pinyin": "Zhōngguó", "english": "China"},
+      {"hanzi": "学习", "pinyin": "xuéxí", "english": "to study / to learn"},
+      {"hanzi": "中文", "pinyin": "Zhōngwén", "english": "Chinese (language)"},
+      {"hanzi": "为什么", "pinyin": "wèishénme", "english": "why"},
+      {"hanzi": "因为", "pinyin": "yīnwèi", "english": "because"},
+      {"hanzi": "多少", "pinyin": "duōshao", "english": "how much / how many"},
+      {"hanzi": "钱", "pinyin": "qián", "english": "money"},
+      {"hanzi": "块", "pinyin": "kuài", "english": "yuan (spoken)"},
+      {"hanzi": "买", "pinyin": "mǎi", "english": "to buy"},
+      {"hanzi": "这个", "pinyin": "zhège", "english": "this one"},
+      {"hanzi": "一", "pinyin": "yī", "english": "one"},
+      {"hanzi": "三", "pinyin": "sān", "english": "three"},
+      {"hanzi": "四", "pinyin": "sì", "english": "four"},
+      {"hanzi": "五", "pinyin": "wǔ", "english": "five"},
+      {"hanzi": "六", "pinyin": "liù", "english": "six"},
+      {"hanzi": "七", "pinyin": "qī", "english": "seven"},
+      {"hanzi": "八", "pinyin": "bā", "english": "eight"},
+      {"hanzi": "九", "pinyin": "jiǔ", "english": "nine"},
+      {"hanzi": "十", "pinyin": "shí", "english": "ten"}
+    ]
+  },
+  {
+    "lesson": "Lesson 1: buying a book",
+    "words": [
+      {"hanzi": "好", "pinyin": "hǎo", "english": "good / well"},
+      {"hanzi": "是", "pinyin": "shì", "english": "to be"},
+      {"hanzi": "不", "pinyin": "bù", "english": "not / no"},
+      {"hanzi": "的", "pinyin": "de", "english": "possessive particle"},
+      {"hanzi": "猫", "pinyin": "māo", "english": "cat"},
+      {"hanzi": "这", "pinyin": "zhè", "english": "this"},
+      {"hanzi": "那", "pinyin": "nà", "english": "that"},
+      {"hanzi": "要", "pinyin": "yào", "english": "to want / to need"},
+      {"hanzi": "只", "pinyin": "zhī", "english": "measure word for cats and some animals"},
+      {"hanzi": "好的", "pinyin": "hǎo de", "english": "okay"},
+      {"hanzi": "谢谢", "pinyin": "xièxie", "english": "thank you"},
+      {"hanzi": "不客气", "pinyin": "bú kèqi", "english": "you're welcome"},
+      {"hanzi": "零", "pinyin": "líng", "english": "zero"},
+      {"hanzi": "百", "pinyin": "bǎi", "english": "hundred"},
+      {"hanzi": "千", "pinyin": "qiān", "english": "thousand"}
+    ]
+  },
+  {
+    "lesson": "Lesson 2: what I like",
+    "words": [
+      {"hanzi": "音乐", "pinyin": "yīnyuè", "english": "music"},
+      {"hanzi": "电影", "pinyin": "diànyǐng", "english": "movie"},
+      {"hanzi": "看", "pinyin": "kàn", "english": "to watch / to read / to look"},
+      {"hanzi": "听", "pinyin": "tīng", "english": "to listen"},
+      {"hanzi": "喝", "pinyin": "hē", "english": "to drink"},
+      {"hanzi": "咖啡", "pinyin": "kāfēi", "english": "coffee"},
+      {"hanzi": "吗", "pinyin": "ma", "english": "yes/no question particle"},
+      {"hanzi": "也", "pinyin": "yě", "english": "also / too"},
+      {"hanzi": "白", "pinyin": "bái", "english": "white"},
+      {"hanzi": "黑", "pinyin": "hēi", "english": "black"},
+      {"hanzi": "对", "pinyin": "duì", "english": "correct"}
+    ]
+  },
+  {
+    "lesson": "Lesson 3: what I do every day",
+    "words": [
+      {"hanzi": "每天", "pinyin": "měitiān", "english": "every day"},
+      {"hanzi": "做", "pinyin": "zuò", "english": "to do"},
+      {"hanzi": "起床", "pinyin": "qǐchuáng", "english": "to get up"},
+      {"hanzi": "吃饭", "pinyin": "chīfàn", "english": "to eat / to have a meal"},
+      {"hanzi": "水", "pinyin": "shuǐ", "english": "water"},
+      {"hanzi": "喝水", "pinyin": "hē shuǐ", "english": "to drink water"},
+      {"hanzi": "上课", "pinyin": "shàngkè", "english": "to attend class / to have class"},
+      {"hanzi": "回家", "pinyin": "huí jiā", "english": "to go home"},
+      {"hanzi": "睡觉", "pinyin": "shuìjiào", "english": "to sleep"},
+      {"hanzi": "休息", "pinyin": "xiūxi", "english": "to rest"},
+      {"hanzi": "呢", "pinyin": "ne", "english": "what about (question particle)"},
+      {"hanzi": "早上", "pinyin": "zǎoshang", "english": "early morning"},
+      {"hanzi": "然后", "pinyin": "ránhòu", "english": "then / after that"}
+    ]
+  },
+  {
+    "lesson": "Lesson 4, part 1: what time I do things",
+    "words": [
+      {"hanzi": "时间", "pinyin": "shíjiān", "english": "time"},
+      {"hanzi": "分", "pinyin": "fēn", "english": "minute (clock time)"},
+      {"hanzi": "分钟", "pinyin": "fēnzhōng", "english": "minutes (length of time)"},
+      {"hanzi": "半", "pinyin": "bàn", "english": "half"},
+      {"hanzi": "一刻", "pinyin": "yí kè", "english": "a quarter / 15 minutes"},
+      {"hanzi": "上午", "pinyin": "shàngwǔ", "english": "morning / a.m."},
+      {"hanzi": "中午", "pinyin": "zhōngwǔ", "english": "noon"},
+      {"hanzi": "下午", "pinyin": "xiàwǔ", "english": "afternoon / p.m."},
+      {"hanzi": "晚上", "pinyin": "wǎnshang", "english": "evening / night"},
+      {"hanzi": "写", "pinyin": "xiě", "english": "to write"},
+      {"hanzi": "借", "pinyin": "jiè", "english": "to borrow"},
+      {"hanzi": "雪", "pinyin": "xuě", "english": "snow"},
+      {"hanzi": "月", "pinyin": "yuè", "english": "month / moon"}
+    ]
+  },
+  {
+    "lesson": "Lesson 4, part 2: I have two children",
+    "words": [
+      {"hanzi": "家", "pinyin": "jiā", "english": "family / home"},
+      {"hanzi": "口", "pinyin": "kǒu", "english": "measure word for family members"},
+      {"hanzi": "爸爸", "pinyin": "bàba", "english": "father / dad"},
+      {"hanzi": "妈妈", "pinyin": "māma", "english": "mother / mom"},
+      {"hanzi": "妹妹", "pinyin": "mèimei", "english": "younger sister"},
+      {"hanzi": "儿子", "pinyin": "érzi", "english": "son"},
+      {"hanzi": "女儿", "pinyin": "nǚ'ér", "english": "daughter"},
+      {"hanzi": "和", "pinyin": "hé", "english": "and"},
+      {"hanzi": "岁", "pinyin": "suì", "english": "years old"},
+      {"hanzi": "他", "pinyin": "tā", "english": "he / him"},
+      {"hanzi": "她", "pinyin": "tā", "english": "she / her"},
+      {"hanzi": "他们", "pinyin": "tāmen", "english": "they / them"},
+      {"hanzi": "今年", "pinyin": "jīnnián", "english": "this year"},
+      {"hanzi": "多", "pinyin": "duō", "english": "many / much"},
+      {"hanzi": "大", "pinyin": "dà", "english": "big / old (age)"},
+      {"hanzi": "多大", "pinyin": "duō dà", "english": "how old"},
+      {"hanzi": "几岁", "pinyin": "jǐ suì", "english": "how old (young children)"},
+      {"hanzi": "人", "pinyin": "rén", "english": "person / people"},
+      {"hanzi": "很", "pinyin": "hěn", "english": "very"},
+      {"hanzi": "忙", "pinyin": "máng", "english": "busy"},
+      {"hanzi": "您", "pinyin": "nín", "english": "you (polite)"},
+      {"hanzi": "老师", "pinyin": "lǎoshī", "english": "teacher"},
+      {"hanzi": "万", "pinyin": "wàn", "english": "ten thousand"}
+    ]
+  }
+]

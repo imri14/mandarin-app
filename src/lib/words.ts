@@ -1,0 +1,96 @@
+import { starterLessons } from './content';
+import type { ParsedWord } from './parseVocab';
+import { pinyinKey } from './pinyin';
+import type { Lesson, State, Word } from './types';
+
+export const wordKey = (w: { hanzi: string; pinyin: string }): string => `${w.hanzi}|${pinyinKey(w.pinyin, w.hanzi)}`;
+
+/** Splits on slashes and semicolons but keeps notes in brackets, which the Library shows. */
+export const toMeanings = (english: string): string[] =>
+  english
+    .split(/[/;；](?![^(]*\))/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+export const showMeanings = (w: Word): string => w.meanings.join(' / ');
+
+export function newId(): string {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Adds words to a lesson. A word that is already there keeps its progress and gains the lesson. */
+export function addWords(
+  state: State,
+  lessonId: string,
+  parsed: Pick<ParsedWord, 'hanzi' | 'pinyin' | 'english'>[],
+  now: Date,
+): { added: number; merged: number } {
+  const byKey = new Map(state.words.map((w) => [wordKey(w), w]));
+  let added = 0;
+  let merged = 0;
+  for (const p of parsed) {
+    const key = wordKey(p);
+    const known = byKey.get(key);
+    if (known) {
+      if (!known.lessonIds.includes(lessonId)) known.lessonIds.push(lessonId);
+      const have = new Set(known.meanings.map((m) => m.toLowerCase()));
+      known.meanings.push(...toMeanings(p.english).filter((m) => !have.has(m.toLowerCase())));
+      merged++;
+      continue;
+    }
+    const word: Word = {
+      id: newId(),
+      hanzi: p.hanzi,
+      pinyin: p.pinyin,
+      altPinyin: [],
+      meanings: toMeanings(p.english),
+      lessonIds: [lessonId],
+      createdAt: now.toISOString(),
+    };
+    state.words.push(word);
+    byKey.set(key, word);
+    added++;
+  }
+  return { added, merged };
+}
+
+/** Finds a lesson by name, or makes it. */
+export function lessonNamed(state: State, name: string, now: Date): Lesson {
+  const clean = name.trim();
+  const found = state.lessons.find((l) => l.name.toLowerCase() === clean.toLowerCase());
+  if (found) return found;
+  const lesson = { id: newId(), name: clean, createdAt: now.toISOString() };
+  state.lessons.push(lesson);
+  return lesson;
+}
+
+/** Adds starter words that this phone has not had yet, so new ones in vocab.json also arrive later. */
+export function seedStarterWords(state: State, now: Date): void {
+  starterLessons.forEach(({ lesson, words }, i) => {
+    const fresh = words.filter((w) => !state.seeded.includes(wordKey(w)));
+    if (!fresh.length) return;
+    // A millisecond apart, so the lessons keep their order.
+    const at = new Date(now.getTime() + i);
+    addWords(state, lessonNamed(state, lesson, at).id, fresh, at);
+    state.seeded.push(...fresh.map(wordKey));
+  });
+}
+
+export function deleteWord(state: State, id: string): void {
+  const lessonIds = state.words.find((w) => w.id === id)?.lessonIds ?? [];
+  state.words = state.words.filter((w) => w.id !== id);
+  delete state.progress[id];
+  state.lessons = state.lessons.filter(
+    (l) => !lessonIds.includes(l.id) || state.words.some((w) => w.lessonIds.includes(l.id)),
+  );
+}
+
+/** The lesson added last that still has words. */
+export const newestLesson = (state: State): Lesson | undefined =>
+  [...state.lessons].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+
+/** Two words mean the same if they share a meaning. Notes in brackets count: they tell 两 from 二. */
+export function shareMeaning(a: Word, b: Word): boolean {
+  const other = b.meanings.map((m) => m.toLowerCase());
+  return a.meanings.some((m) => other.includes(m.toLowerCase()));
+}

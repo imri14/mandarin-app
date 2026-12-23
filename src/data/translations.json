@@ -1,0 +1,15 @@
+[
+  {"id": "t01", "english": "I have two older sisters.", "answers": [{"hanzi": "我有两个姐姐。", "pinyin": "Wǒ yǒu liǎng ge jiějie."}]},
+  {"id": "t02", "english": "I don’t have a younger brother.", "answers": [{"hanzi": "我没有弟弟。", "pinyin": "Wǒ méiyǒu dìdi."}, {"hanzi": "我没弟弟。", "pinyin": "Wǒ méi dìdi."}]},
+  {"id": "t03", "english": "She has twenty-two students.", "answers": [{"hanzi": "她有二十二个学生。", "pinyin": "Tā yǒu èrshí’èr ge xuésheng."}]},
+  {"id": "t04", "english": "He has two books.", "answers": [{"hanzi": "他有两本书。", "pinyin": "Tā yǒu liǎng běn shū."}]},
+  {"id": "t05", "english": "How many siblings do you have?", "answers": [{"hanzi": "你有几个兄弟姐妹？", "pinyin": "Nǐ yǒu jǐ ge xiōngdì jiěmèi?"}]},
+  {"id": "t06", "english": "Do you have an older brother?", "answers": [{"hanzi": "你有哥哥吗？", "pinyin": "Nǐ yǒu gēge ma?"}, {"hanzi": "你有没有哥哥？", "pinyin": "Nǐ yǒu méiyǒu gēge?"}]},
+  {"id": "t07", "english": "What time is it now?", "answers": [{"hanzi": "现在几点？", "pinyin": "Xiànzài jǐ diǎn?"}, {"hanzi": "现在几点了？", "pinyin": "Xiànzài jǐ diǎn le?"}]},
+  {"id": "t08", "english": "It is 2:30 now.", "answers": [{"hanzi": "现在两点半。", "pinyin": "Xiànzài liǎng diǎn bàn."}, {"hanzi": "现在两点三十分。", "pinyin": "Xiànzài liǎng diǎn sānshí fēn."}]},
+  {"id": "t09", "english": "I like drinking tea.", "answers": [{"hanzi": "我喜欢喝茶。", "pinyin": "Wǒ xǐhuān hē chá."}]},
+  {"id": "t10", "english": "I don’t like movies.", "answers": [{"hanzi": "我不喜欢电影。", "pinyin": "Wǒ bù xǐhuān diànyǐng."}]},
+  {"id": "t11", "english": "I study Chinese every day.", "answers": [{"hanzi": "我每天学习中文。", "pinyin": "Wǒ měitiān xuéxí Zhōngwén."}, {"hanzi": "我每天学中文。", "pinyin": "Wǒ měitiān xué Zhōngwén."}]},
+  {"id": "t12", "english": "I eat at 12:30.", "answers": [{"hanzi": "我十二点半吃饭。", "pinyin": "Wǒ shí’èr diǎn bàn chīfàn."}, {"hanzi": "十二点半我吃饭。", "pinyin": "Shí’èr diǎn bàn wǒ chīfàn."}]},
+  {"id": "t13", "english": "I have class tomorrow.", "answers": [{"hanzi": "我明天有课。", "pinyin": "Wǒ míngtiān yǒu kè."}, {"hanzi": "明天我有课。", "pinyin": "Míngtiān wǒ yǒu kè."}, {"hanzi": "我明天上课。", "pinyin": "Wǒ míngtiān shàngkè."}]}
+]

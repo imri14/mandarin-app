@@ -1,0 +1,14 @@
+[
+  {"id": "n12", "value": 12, "answers": [{"hanzi": "十二", "pinyin": "shí’èr"}], "why": "10 + 2"},
+  {"id": "n20", "value": 20, "answers": [{"hanzi": "二十", "pinyin": "èrshí"}], "why": "二 before 十, never 两."},
+  {"id": "n22", "value": 22, "answers": [{"hanzi": "二十二", "pinyin": "èrshí’èr"}], "why": "二 both times."},
+  {"id": "n35", "value": 35, "answers": [{"hanzi": "三十五", "pinyin": "sānshíwǔ"}], "why": "3 × 10 + 5"},
+  {"id": "n42", "value": 42, "answers": [{"hanzi": "四十二", "pinyin": "sìshí’èr"}], "why": "4 × 10 + 2"},
+  {"id": "n102", "value": 102, "answers": [{"hanzi": "一百零二", "pinyin": "yìbǎi líng èr"}], "why": "零 fills the empty tens place."},
+  {"id": "n122", "value": 122, "answers": [{"hanzi": "一百二十二", "pinyin": "yìbǎi èrshí’èr"}], "why": "No 零, because the tens place is filled."},
+  {"id": "n200", "value": 200, "answers": [{"hanzi": "两百", "pinyin": "liǎngbǎi"}, {"hanzi": "二百", "pinyin": "èrbǎi"}], "why": "两 is usual before 百 in speech. 二百 is also correct."},
+  {"id": "n222", "value": 222, "answers": [{"hanzi": "两百二十二", "pinyin": "liǎngbǎi èrshí’èr"}, {"hanzi": "二百二十二", "pinyin": "èrbǎi èrshí’èr"}], "why": "两 for the hundreds, 二 for the rest."},
+  {"id": "n2000", "value": 2000, "answers": [{"hanzi": "两千", "pinyin": "liǎngqiān"}], "why": "Before 千, use 两."},
+  {"id": "n2002", "value": 2002, "answers": [{"hanzi": "两千零二", "pinyin": "liǎngqiān líng èr"}], "why": "One 零, even with two empty places."},
+  {"id": "n20000", "value": 20000, "answers": [{"hanzi": "两万", "pinyin": "liǎngwàn"}], "why": "万 is 10,000, so this is 2 × 万. Before 万, use 两."}
+]
