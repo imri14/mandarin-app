@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { grammar, numbers, sandhi, translations } from '../src/lib/content';
+import { grammar, sandhi, translations } from '../src/lib/content';
 import { buildSession, mistakePattern, streak, updateProgress, week, weakWords } from '../src/lib/scheduler';
 import { emptyState, parseState } from '../src/lib/store';
 import type { Progress } from '../src/lib/types';
@@ -33,7 +33,7 @@ describe('today session', () => {
     const picks = buildSession(state, TODAY, false, seeded());
     expect(picks).toHaveLength(20);
     const count = (m: string) => picks.filter((p) => p.mode === m).length;
-    expect([count('blank'), count('number'), count('translation'), count('sandhi'), count('listening')]).toEqual([4, 2, 1, 1, 0]);
+    expect([count('blank'), count('drill'), count('translation'), count('sandhi'), count('listening')]).toEqual([3, 4, 1, 1, 0]);
     expect(new Set(picks.map((p) => p.itemId)).size).toBe(20);
   });
   it('asks a short word list twice, in different ways', () => {
@@ -57,16 +57,17 @@ describe('today session', () => {
     const { state, reviews, unseen, newest } = busy();
     const ids = buildSession(state, TODAY, false, seeded()).map((p) => p.itemId);
     const count = (list: string[]) => ids.filter((id) => list.includes(id)).length;
-    expect([count(newest), count(unseen), count(reviews)]).toEqual([6, 1, 5]);
+    expect([count(newest), count(unseen), count(reviews)]).toEqual([6, 1, 4]);
   });
   it('gives the place of an exercise that is not due yet to a word that is', () => {
     const { state } = busy();
-    for (const x of [...grammar, ...numbers, ...sandhi, ...translations]) state.progress[x.id] = right(undefined);
+    for (const x of [...grammar, ...sandhi, ...translations]) state.progress[x.id] = right(undefined);
     const words = new Set(state.words.map((w) => w.id));
-    expect(buildSession(state, TODAY, false, seeded()).filter((p) => words.has(p.itemId))).toHaveLength(20);
+    // Only the random numbers, times and dates keep their four places.
+    expect(buildSession(state, TODAY, false, seeded()).filter((p) => words.has(p.itemId))).toHaveLength(16);
     // With nothing left to review, the usual mix comes back.
     for (const id of words) state.progress[id] = right(undefined);
-    expect(buildSession(state, TODAY, false, seeded()).filter((p) => words.has(p.itemId))).toHaveLength(12);
+    expect(buildSession(state, TODAY, false, seeded()).filter((p) => words.has(p.itemId))).toHaveLength(11);
   });
   it('asks a word from a low box before one from a high box', () => {
     const { state, reviews } = busy();
@@ -77,7 +78,7 @@ describe('today session', () => {
     const low = asked.filter((id) => reviews.slice(15).includes(id)).length;
     expect(low).toBeGreaterThan(high * 4);
   });
-  it('works with no words at all', () => expect(buildSession(emptyState(), TODAY, true, seeded())).toHaveLength(8));
+  it('works with no words at all', () => expect(buildSession(emptyState(), TODAY, true, seeded())).toHaveLength(9));
 });
 
 it('finds the most common mistake', () => {
@@ -119,6 +120,15 @@ describe('words and lessons', () => {
   });
   it('keeps 东西 dōngxī and dōngxi apart', () => {
     expect(stateWith('东西 dōngxī,east and west\n东西 dōngxi,thing').words).toHaveLength(2);
+  });
+  it('puts right a starter word with an old mistake, unless it was edited', () => {
+    const state = stateWith('吗 ma,yes/no question particle');
+    seedStarterWords(state, NOW);
+    expect(state.words.filter((w) => w.hanzi === '吗').map((w) => w.meanings)).toEqual([['question particle (for yes-no questions)']]);
+    const edited = stateWith('吗 ma,makes a question');
+    edited.seeded = [...state.seeded];
+    seedStarterWords(edited, NOW);
+    expect(edited.words.map((w) => w.meanings)).toEqual([['makes a question']]);
   });
   it('does not bring back a deleted starter word', () => {
     const state = emptyState();

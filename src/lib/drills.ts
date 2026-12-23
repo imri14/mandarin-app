@@ -1,0 +1,260 @@
+import { joinWays, numberWays, numberWhy, type Ways } from './numerals';
+import { between, oneOf, pickWeighted, type Random } from './random';
+import type { Pick } from './scheduler';
+import {
+  clockWays, clockWhy, everydayWays, monthDayWays, monthDayWhy, partsAt, partWays, partWhy, timetableWays, weekdayWays, weekdayWhy, yearWays,
+  type Part,
+} from './timesAndDates';
+import type { Progress, State } from './types';
+
+/** Which character keys fit the answer. */
+export type KeySet = 'number' | 'clock' | 'time' | 'weekday' | 'date' | 'dayTime';
+
+/** One random number, time or date to write in Chinese. */
+export interface Drill extends Ways {
+  ask: string;
+  /** What is shown, such as 35,020 or 8:05 p.m. */
+  text: string;
+  why: string;
+  keys: KeySet;
+  /** Only for numbers, so that a wrong answer can be told which number it was. */
+  number?: number;
+}
+
+export type DrillGroup = 'small' | 'big' | 'times' | 'dates';
+export const GROUP_NAMES: Record<DrillGroup, string> = { small: 'Small numbers', big: 'Big numbers', times: 'Times', dates: 'Dates' };
+
+export interface DrillKind {
+  id: string;
+  group: DrillGroup;
+  name: string;
+  /** A random value as text. `read` makes the same question from it every time. */
+  draw: (random: Random) => string;
+  read: (value: string) => Drill;
+}
+
+const lines = (...notes: (string | string[])[]): string => notes.flat().join('\n');
+
+/** The digits that trip people up, 0 and 2, come up more often. */
+const DIGITS = [0, 0, 0, 1, 2, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/** `round` is the share of numbers with only the first digits filled in, such as 250,000. */
+function randomNumber(length: number, round: number, random: Random): string {
+  const filled = random() < round ? between(1, 3, random) : length;
+  return Array.from({ length }, (_, i) => (i < filled ? oneOf(i ? DIGITS : DIGITS.slice(3), random) : 0)).join('');
+}
+
+const numbers = (id: string, group: DrillGroup, name: string, draw: DrillKind['draw']): DrillKind => ({
+  id,
+  group,
+  name,
+  draw,
+  read: (value) => {
+    const number = Number(value);
+    return { ...numberWays(number), ask: 'Write this number in Chinese', text: number.toLocaleString('en-US'), why: numberWhy(number), keys: 'number', number };
+  },
+});
+
+const two = (n: number): string => String(n).padStart(2, '0');
+const readClock = (value: string): [number, number] => value.split(':').map(Number) as [number, number];
+const clockText = (hour: number, minute: number): string =>
+  hour === 12 && !minute ? '12:00 noon' : `${hour % 12 || 12}:${two(minute)} ${hour < 12 ? 'a.m.' : 'p.m.'}`;
+/** The minutes people say most. */
+const COMMON_MINUTES = [0, 0, 5, 10, 15, 15, 20, 30, 30, 30, 40, 45, 45, 50];
+
+/** The part of the day only needs a note where the choice is not obvious. */
+const everydayWhy = (hour: number, minute: number): string[] => [partWhy(partsAt(hour)[0]!), ...clockWhy(hour % 12 || 12, minute)];
+
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const DAY_PARTS: Record<string, Part[]> = { morning: ['上午', '早上'], afternoon: ['下午'], evening: ['晚上'] };
+
+const utc = (year: number, month: number, day: number): Date => new Date(Date.UTC(year, month - 1, day));
+const english = (date: Date, options: Intl.DateTimeFormatOptions): string => date.toLocaleDateString('en-US', { ...options, timeZone: 'UTC' });
+
+export const DRILLS: DrillKind[] = [
+  numbers('n99', 'small', '11 to 99', (r) => String(between(11, 99, r))),
+  numbers('n999', 'small', '100 to 999', (r) => randomNumber(3, 0.2, r)),
+  numbers('n9999', 'big', '1,000 to 9,999', (r) => randomNumber(4, 0.3, r)),
+  numbers('n99999', 'big', '10,000 to 99,999', (r) => randomNumber(5, 0.35, r)),
+  numbers('millions', 'big', '100,000 to 99,999,999', (r) => randomNumber(between(6, 8, r), 0.65, r)),
+  {
+    id: 'hour',
+    group: 'times',
+    name: 'Full, half and quarter hours',
+    draw: (r) => `${between(1, 12, r)}:${oneOf(['00', '15', '30', '45'], r)}`,
+    read: (value) => {
+      const [hour, minute] = readClock(value);
+      const why = clockWhy(hour, minute);
+      return { ...clockWays(hour, minute), ask: 'Write this time in Chinese', text: value, why: lines(why.length ? why : 'Number + 点.'), keys: 'clock' };
+    },
+  },
+  {
+    id: 'minute',
+    group: 'times',
+    name: 'Hours and minutes',
+    draw: (r) => {
+      const minute = r() < 0.5 ? between(1, 9, r) : oneOf([10, 20, 25, 35, 40, 50, 55, between(11, 14, r), between(16, 29, r), between(31, 44, r), between(46, 59, r)], r);
+      return `${between(1, 12, r)}:${two(minute)}`;
+    },
+    read: (value) => {
+      const [hour, minute] = readClock(value);
+      return { ...clockWays(hour, minute), ask: 'Write this time in Chinese', text: value, why: lines(clockWhy(hour, minute)), keys: 'clock' };
+    },
+  },
+  {
+    id: 'part',
+    group: 'times',
+    name: 'Morning, afternoon and evening',
+    draw: (r) => `${r() < 0.1 ? between(1, 4, r) : between(5, 23, r)}:${two(oneOf(COMMON_MINUTES, r))}`,
+    read: (value) => {
+      const [hour, minute] = readClock(value);
+      return {
+        ...everydayWays(hour, minute),
+        ask: 'Write this time with the part of the day',
+        text: clockText(hour, minute),
+        why: lines('The part of the day comes first.', everydayWhy(hour, minute)),
+        keys: 'time',
+      };
+    },
+  },
+  {
+    id: 'timetable',
+    group: 'times',
+    name: '24-hour clock',
+    draw: (r) => `${r() < 0.1 ? 0 : between(13, 23, r)}:${two(r() < 0.5 ? oneOf(COMMON_MINUTES, r) : between(1, 59, r))}`,
+    read: (value) => {
+      const [hour, minute] = readClock(value);
+      return {
+        ...timetableWays(hour, minute),
+        ask: 'Write this 24-hour time in Chinese',
+        text: `${two(hour)}:${two(minute)}`,
+        why: lines(
+          `Say the hour as it is on a timetable. In everyday speech it is ${everydayWays(hour, minute).answers[0]!.hanzi}.`,
+          minute && minute < 10 ? clockWhy(hour, minute) : [],
+        ),
+        keys: 'clock',
+      };
+    },
+  },
+  {
+    id: 'weekday',
+    group: 'dates',
+    name: 'Days of the week',
+    draw: (r) => `${between(1, 7, r)}${r() < 0.4 ? '' : ` ${oneOf(Object.keys(DAY_PARTS), r)}`}`,
+    read: (value) => {
+      const [day, part] = value.split(' ');
+      const weekday = weekdayWays(Number(day));
+      return {
+        ...(part ? joinWays(weekday, partWays(DAY_PARTS[part]!)) : weekday),
+        ask: 'Write this day in Chinese',
+        text: [WEEKDAYS[Number(day) - 1], part].filter(Boolean).join(' '),
+        why: lines(weekdayWhy(Number(day)), part ? 'The part of the day comes after it.' : []),
+        keys: 'weekday',
+      };
+    },
+  },
+  {
+    id: 'monthDay',
+    group: 'dates',
+    name: 'Month and day',
+    draw: (r) => {
+      const month = between(1, 12, r);
+      return `${month}-${between(1, utc(2024, month + 1, 0).getUTCDate(), r)}`;
+    },
+    read: (value) => {
+      const [month, day] = value.split('-').map(Number) as [number, number];
+      return {
+        ...monthDayWays(month, day),
+        ask: 'Write this date in Chinese',
+        text: english(utc(2024, month, day), { month: 'long', day: 'numeric' }),
+        why: lines(monthDayWhy(month, day)),
+        keys: 'date',
+      };
+    },
+  },
+  {
+    id: 'year',
+    group: 'dates',
+    name: 'Years',
+    draw: (r) => String(r() < 0.5 ? between(1950, 1999, r) : between(2000, 2035, r)),
+    read: (value) => ({
+      ...yearWays(Number(value)),
+      ask: 'Write this year in Chinese',
+      text: value,
+      why: 'Read a year digit by digit, then add 年.',
+      keys: 'date',
+    }),
+  },
+  {
+    id: 'fullDate',
+    group: 'dates',
+    name: 'Full dates',
+    draw: (r) => `${utc(between(2020, 2032, r), 1, between(1, 365, r)).toISOString().slice(0, 10)}${r() < 0.5 ? ' weekday' : ''}`,
+    read: (value) => {
+      const [date, weekday] = value.split(' ');
+      const [year, month, day] = date!.split('-').map(Number) as [number, number, number];
+      const at = utc(year, month, day);
+      const monthDay = monthDayWays(month, day);
+      return {
+        ...(weekday ? joinWays(monthDay, weekdayWays(at.getUTCDay() || 7)) : joinWays({ answers: yearWays(year).answers, also: [] }, monthDay)),
+        ask: 'Write this date in Chinese',
+        text: english(at, { month: 'long', day: 'numeric', ...(weekday ? { weekday: 'long' } : { year: 'numeric' }) }),
+        why: lines('From big to small: year, month, day, day of the week.', weekday ? weekdayWhy(at.getUTCDay() || 7) : 'The year is read digit by digit.'),
+        keys: 'date',
+      };
+    },
+  },
+  {
+    id: 'dayTime',
+    group: 'dates',
+    name: 'Day and time',
+    draw: (r) => `${between(1, 7, r)} ${between(6, 22, r)}:${two(oneOf(COMMON_MINUTES, r))}`,
+    read: (value) => {
+      const [day, time] = value.split(' ');
+      const [hour, minute] = readClock(time!);
+      return {
+        ...joinWays(weekdayWays(Number(day)), everydayWays(hour, minute)),
+        ask: 'Write this day and time in Chinese',
+        text: `${WEEKDAYS[Number(day) - 1]}, ${clockText(hour, minute)}`,
+        why: lines('From big to small: day, part of the day, time on the clock.', everydayWhy(hour, minute)),
+        keys: 'dayTime',
+      };
+    },
+  },
+];
+
+const kindOf = (itemId: string): DrillKind | undefined => DRILLS.find((k) => itemId.startsWith(`${k.id}:`));
+
+/** The question behind an id such as n99999:35020. Null if there is no such kind. */
+export function readDrill(itemId: string): Drill | null {
+  const kind = kindOf(itemId);
+  return kind ? kind.read(itemId.slice(kind.id.length + 1)) : null;
+}
+
+/** A random value never comes back, so progress is kept for the whole kind. */
+export const drillProgressId = (kind: DrillKind): string => `drill:${kind.id}`;
+export const progressIdOf = (itemId: string): string => drillProgressId(kindOf(itemId)!);
+
+/** From 0 to 1, over the last ten answers. A kind with fewer than five answers cannot be strong yet. */
+export function strength(p: Progress | undefined): number {
+  const recent = p?.recent ?? [];
+  return recent.filter(Boolean).length / Math.max(5, recent.length);
+}
+
+/** The weakest kinds come up about six times as often as the strongest. */
+const weight = (state: State) => (kind: DrillKind) => 1.2 - strength(state.progress[drillProgressId(kind)]);
+const draw = (kind: DrillKind, random: Random): Pick => ({ mode: 'drill', itemId: `${kind.id}:${kind.draw(random)}` });
+
+/** A practice round. The same kind can come up several times, the same value only once. */
+export function buildDrillSession(state: State, kinds: DrillKind[], random: Random = Math.random, count = 10): Pick[] {
+  const picks = new Map<string, Pick>();
+  for (let tries = 0; picks.size < count && tries < count * 20; tries++) {
+    const pick = draw(pickWeighted(kinds, weight(state), 1, random)[0]!, random);
+    picks.set(pick.itemId, pick);
+  }
+  return [...picks.values()];
+}
+
+/** For the mixed session on the Today screen: every one of a different kind. */
+export const mixedDrills = (state: State, count: number, random: Random): Pick[] =>
+  pickWeighted(DRILLS, weight(state), count, random).map((kind) => draw(kind, random));

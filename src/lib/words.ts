@@ -64,8 +64,15 @@ export function lessonNamed(state: State, name: string, now: Date): Lesson {
   return lesson;
 }
 
+/** Starter words whose English was put right later: the characters, the old text and the new one. */
+const CORRECTED = [['吗', 'yes / no question particle', 'question particle (for yes-no questions)']] as const;
+
 /** Adds starter words that this phone has not had yet, so new ones in vocab.json also arrive later. */
 export function seedStarterWords(state: State, now: Date): void {
+  for (const [hanzi, before, after] of CORRECTED) {
+    const word = state.words.find((w) => w.hanzi === hanzi && showMeanings(w) === before);
+    if (word) word.meanings = toMeanings(after);
+  }
   starterLessons.forEach(({ lesson, words }, i) => {
     const fresh = words.filter((w) => !state.seeded.includes(wordKey(w)));
     if (!fresh.length) return;

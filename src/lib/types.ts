@@ -21,7 +21,7 @@ export type Mode =
   | 'toPinyin'
   | 'fromEnglish'
   | 'blank'
-  | 'number'
+  | 'drill'
   | 'translation'
   | 'sandhi'
   | 'listening';
@@ -41,6 +41,8 @@ export interface Progress {
   lastSeen: string;
   /** Right answers in a row. A tone slip starts it again. */
   run?: number;
+  /** The last ten answers, right or not. Only for the random numbers, times and dates, which share one record per kind. */
+  recent?: boolean[];
   skills: Partial<Record<Skill, { right: number; wrong: number }>>;
   recentMistakes: Mistake[];
 }
@@ -77,22 +79,17 @@ export interface SandhiItem {
   why: string;
 }
 
-export interface NumberItem {
-  id: string;
-  value: number;
-  answers: Answer[];
-  why: string;
-}
-
 export interface State {
   version: 1;
   words: Word[];
   lessons: Lesson[];
-  /** By word id, or by exercise id for everything else. */
+  /** By word id, by exercise id, or by kind for the random numbers, times and dates. */
   progress: Record<string, Progress>;
   /** Answers given per day, by YYYY-MM-DD. */
   days: Record<string, { answered: number; correct: number }>;
   /** Starter words already added once, so deleted ones stay deleted. */
   seeded: string[];
   lastExport: string | null;
+  /** Numbers, times and dates are answered with the normal keyboard, not the character keys. Unset until it is chosen. */
+  keyboard?: boolean;
 }

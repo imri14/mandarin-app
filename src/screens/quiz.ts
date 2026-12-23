@@ -1,5 +1,7 @@
 import { app, go, startSession } from '../app';
+import { characterKeys } from '../keys';
 import { dayOf } from '../lib/dates';
+import type { KeySet } from '../lib/drills';
 import { grade, makeQuestion, type Feedback, type Question } from '../lib/questions';
 import { updateProgress, type Pick } from '../lib/scheduler';
 import { canSpeak, speak } from '../lib/speech';
@@ -53,7 +55,7 @@ export function quizScreen(): HTMLElement {
   }
 
   function ask(q: Question, retry: number): void {
-    const before: Progress | undefined = state.progress[q.itemId];
+    const before: Progress | undefined = state.progress[q.progressId ?? q.itemId];
     const answerArea = h('div', { class: 'answer' });
     const number = finished + 1;
     view.replaceChildren(header(number, retry > 0), prompt(q), answerArea);
@@ -63,7 +65,7 @@ export function quizScreen(): HTMLElement {
       if (!typed.trim()) return;
       const feedback = grade(state, q, typed);
       const today = dayOf(new Date());
-      record(q, feedback, typed, before, today);
+      record(q, feedback, typed, before, today, retry === 0);
       const result: Result = { question: q, feedback, typed };
       if (retry === 0) {
         results.push(result);
@@ -81,7 +83,7 @@ export function quizScreen(): HTMLElement {
         delete right.syllables;
         delete right.canOverrule;
         state.days[today]!.answered--;
-        record(q, right, typed, before, today);
+        record(q, right, typed, before, today, retry === 0);
         result.feedback = right;
         if (queued) queue.splice(queue.indexOf(queued), 1);
         showFeedback(right);
@@ -117,9 +119,10 @@ export function quizScreen(): HTMLElement {
       input,
       q.input === 'chinese' && field.tones,
       h('button', { type: 'submit', class: 'primary' }, 'Check'),
-      button('I don’t know', () => submit('?'), 'quiet'),
+      h('div', { class: 'row' }, button('I don’t know', () => submit('?'), 'quiet')),
     );
     answerArea.append(form);
+    if (q.keys) return addKeys(q.keys, form, input, field.tones);
     input.focus({ preventScroll: true });
     if (q.mode === 'listening') speak(q.sayFirst!);
   }
@@ -127,6 +130,30 @@ export function quizScreen(): HTMLElement {
   // Once the view is on the page, or the answer field could not take the focus.
   queueMicrotask(next);
   return view;
+}
+
+/** Phones start with the character keys, computers with the keyboard. Either can switch. */
+function addKeys(set: KeySet, form: HTMLElement, input: HTMLInputElement, tones: HTMLElement): void {
+  const keys = characterKeys(set, input);
+  const change = button('', () => {
+    state.keyboard = input.readOnly;
+    save();
+    input.value = '';
+    show();
+  }, 'quiet');
+  const show = () => {
+    const typing = state.keyboard ?? !matchMedia('(pointer: coarse)').matches;
+    // A field that cannot be edited does not open the phone's keyboard.
+    input.readOnly = !typing;
+    tones.hidden = !typing;
+    keys.hidden = typing;
+    input.placeholder = typing ? 'Pinyin or characters' : 'Tap the characters';
+    change.textContent = typing ? 'Use character keys' : 'Use the keyboard';
+    if (typing) input.focus({ preventScroll: true });
+  };
+  tones.after(keys);
+  form.lastElementChild!.append(change);
+  show();
 }
 
 const plainField = (label: string) =>
@@ -141,7 +168,7 @@ const plainField = (label: string) =>
     enterkeyhint: 'go',
   });
 
-function record(q: Question, f: Feedback, typed: string, before: Progress | undefined, today: string): void {
+function record(q: Question, f: Feedback, typed: string, before: Progress | undefined, today: string, first: boolean): void {
   const skipped = typed === '?';
   const mistake = f.mistake && {
     skill: f.mistake.skill,
@@ -151,7 +178,10 @@ function record(q: Question, f: Feedback, typed: string, before: Progress | unde
     // Nothing was typed, so there is no slip to remember.
     ...(f.mistake.detail && !skipped ? { detail: f.mistake.detail } : {}),
   };
-  state.progress[q.itemId] = updateProgress(before, f.outcome, f.skills, mistake ?? null, today);
+  const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today);
+  // The second try comes right after the answer, so it says nothing about other numbers of that kind.
+  if (q.progressId && first) progress.recent = [...(before?.recent ?? []), f.outcome !== 'wrong'].slice(-10);
+  state.progress[q.progressId ?? q.itemId] = progress;
   const day = (state.days[today] ??= { answered: 0, correct: 0 });
   day.answered++;
   if (f.outcome !== 'wrong') day.correct++;
@@ -205,18 +235,25 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
         h(
           'div',
           { class: 'solution' },
-          hanzi && zh(hanzi),
+          hanzi && (f.missing && !skipped ? markedCharacters(hanzi, f.missing) : zh(hanzi)),
           pinyin && (f.syllables && !skipped ? markedPinyin(pinyin, f) : py(pinyin)),
           english && q.mode !== 'blank' && h('span', { class: 'muted' }, english),
         ),
         speakerButton(f.say),
       ),
       !skipped && f.outcome !== 'correct' && q.input !== 'choice' && h('p', { class: 'muted' }, `You typed: ${typed}`),
-      f.why && h('p', { class: 'why' }, f.why),
+      f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, line))),
     ),
     button('Next', next, 'primary next'),
     f.canOverrule && !skipped && button('Count mine as right', overrule, 'quiet'),
   );
+}
+
+/** The right characters with the missing ones underlined. */
+function markedCharacters(hanzi: string, missing: boolean[]): HTMLElement {
+  const out = zh('');
+  out.append(...[...hanzi].map((c, i) => (missing[i] ? h('mark', {}, c) : c)));
+  return out;
 }
 
 /** The correct pinyin with the missed syllables underlined. */

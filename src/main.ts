@@ -5,10 +5,12 @@ import { onVoiceChange } from './lib/speech';
 import { onOtherTab, saveProblem } from './lib/store';
 import { addLessonScreen } from './screens/addLesson';
 import { libraryScreen } from './screens/library';
+import { numbersScreen } from './screens/numbers';
 import { quizScreen } from './screens/quiz';
 import { settingsScreen } from './screens/settings';
 import { todayScreen } from './screens/today';
 import { weakScreen } from './screens/weakWords';
+import { wordCheckScreen } from './screens/wordCheck';
 import { h, icon } from './ui';
 
 const SCREENS: Record<string, () => HTMLElement> = {
@@ -17,8 +19,12 @@ const SCREENS: Record<string, () => HTMLElement> = {
   add: addLessonScreen,
   weak: weakScreen,
   backup: settingsScreen,
+  numbers: numbersScreen,
+  check: wordCheckScreen,
   quiz: quizScreen,
 };
+/** Screens where a question is open: no tabs, and no drawing again in the middle. */
+const ASKING = ['quiz', 'check'];
 
 const TABS: [string, string, string][] = [
   ['today', 'Today', 'M4 11.5 12 4.5l8 7V20h-5.5v-5h-5v5H4z'],
@@ -37,12 +43,12 @@ const current = (): string => {
 function render(): void {
   const name = current();
   const nav =
-    name !== 'quiz' &&
+    !ASKING.includes(name) &&
     h(
       'nav',
       { class: 'tabs', 'aria-label': 'Screens' },
       ...TABS.map(([id, label, path]) =>
-        h('a', { href: `#${id}`, 'aria-current': id === name ? 'page' : undefined }, icon(path), label),
+        h('a', { href: `#${id}`, 'aria-current': id === (name === 'numbers' ? 'today' : name) ? 'page' : undefined }, icon(path), label),
       ),
     );
   const problem = saveProblem ? h('p', { class: 'notice bad', role: 'alert' }, saveProblem) : null;
@@ -55,7 +61,7 @@ function render(): void {
 addEventListener('hashchange', render);
 /** Draws the screen again, but never in the middle of a question or some typing. */
 const refresh = (): void => {
-  if (current() !== 'quiz' && current() !== 'add') render();
+  if (!ASKING.includes(current()) && current() !== 'add') render();
 };
 // The speaker buttons appear once a voice loads.
 onVoiceChange(refresh);

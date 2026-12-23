@@ -1,5 +1,7 @@
-import { grammar, numbers, sandhi, translations } from './content';
+import { grammar, sandhi, translations } from './content';
 import { addDays, weekStart } from './dates';
+import { mixedDrills } from './drills';
+import { pickWeighted, shuffle, type Random } from './random';
 import type { Mistake, Mode, Progress, Skill, State, Word } from './types';
 import { newestLesson } from './words';
 
@@ -93,20 +95,6 @@ export interface Pick {
   itemId: string;
 }
 
-export type Random = () => number;
-
-function pickWeighted<T>(items: T[], weight: (item: T) => number, count: number, random: Random): T[] {
-  const left = [...items];
-  const out: T[] = [];
-  while (left.length && out.length < count) {
-    let at = random() * left.reduce((n, x) => n + weight(x), 0);
-    let i = 0;
-    while (i < left.length - 1 && (at -= weight(left[i]!)) >= 0) i++;
-    out.push(...left.splice(i, 1));
-  }
-  return out;
-}
-
 /** Each box down doubles the chance to be asked, and weak items double it again. */
 function urgency(p: Progress | undefined): number {
   return 2 ** (BOX_DAYS.length - (p?.box ?? 1)) * (isWeak(p) ? 2 : 1);
@@ -158,23 +146,22 @@ function modeFor(p: Progress | undefined, canListen: boolean, random: Random, no
   return pickWeighted(usable, ([, w]) => w, 1, random)[0]![0];
 }
 
-export const shuffle = <T>(items: T[], random: Random = Math.random): T[] => pickWeighted(items, () => 1, items.length, random);
-
-const EXERCISES = { blank: grammar, number: numbers, translation: translations, sandhi } as const;
+const EXERCISES = { blank: grammar, translation: translations, sandhi } as const;
 /** The most exercises of each kind in one session. */
 const MIX: [keyof typeof EXERCISES, number][] = [
-  ['blank', 4],
-  ['number', 2],
+  ['blank', 3],
   ['translation', 1],
   ['sandhi', 1],
 ];
+/** Random numbers, times and dates in one session. */
+const DRILLS_IN_SESSION = 4;
 
 /** The mixed session on the Today screen. */
 export function buildSession(state: State, today: string, canListen: boolean, random: Random = Math.random): Pick[] {
   const exercises = MIX.flatMap(([mode, count]) =>
     pickItems<{ id: string }>(state, [...EXERCISES[mode]], count, today, random).map((x) => ({ mode, itemId: x.id })),
   );
-  const ready = exercises.filter((x) => isDue(state.progress[x.itemId], today));
+  const ready = [...mixedDrills(state, DRILLS_IN_SESSION, random), ...exercises.filter((x) => isDue(state.progress[x.itemId], today))];
   const early = exercises.filter((x) => !isDue(state.progress[x.itemId], today));
   // An exercise that is not due yet gives its place to a word that is.
   const dueWords = state.words.filter((w) => isDue(state.progress[w.id], today)).length;

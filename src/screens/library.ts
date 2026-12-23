@@ -5,10 +5,21 @@ import { BOX_DAYS, buildWordSession } from '../lib/scheduler';
 import { canSpeak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
+import { levelOf, wordsAt, type Level } from '../lib/wordCheck';
 import { deleteWord, showMeanings, toMeanings, wordKey } from '../lib/words';
 import { button, confirmButton, h, pinyinField, plural, py, speakerButton, zh } from '../ui';
 
 let search = '';
+
+type Filter = Level | 'all';
+const FILTERS: [Filter, string][] = [['all', 'All'], ['study', 'To study'], ['known', 'Known'], ['new', 'New']];
+let filter: Filter = 'all';
+
+/** Chooses what the Library shows when it is opened next. */
+export function showLevel(level: Filter): void {
+  filter = level;
+  search = '';
+}
 
 function matches(w: Word, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -82,6 +93,7 @@ function editForm(w: Word, done: () => void): HTMLElement {
 
 export function libraryScreen(): HTMLElement {
   const list = h('div');
+  const filters = h('div', { class: 'filters', role: 'group', 'aria-label': 'Show' });
   const box = h('input', {
     type: 'search',
     class: 'field',
@@ -108,7 +120,16 @@ export function libraryScreen(): HTMLElement {
   }
 
   function draw(): void {
-    const found = state.words.filter((w) => matches(w, search));
+    const count = (level: Filter) => (level === 'all' ? state.words : wordsAt(state, level)).length;
+    filters.replaceChildren(
+      ...FILTERS.filter(([level]) => level === filter || count(level)).map(([level, label]) =>
+        button(`${label} ${count(level)}`, () => {
+          filter = level;
+          draw();
+        }, 'small', { 'aria-pressed': String(level === filter) }),
+      ),
+    );
+    const found = state.words.filter((w) => matches(w, search) && (filter === 'all' || levelOf(state.progress[w.id]) === filter));
     const lessons = [...state.lessons].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const sections = lessons.flatMap((lesson) => {
       const words = found.filter((w) => w.lessonIds.includes(lesson.id));
@@ -129,9 +150,9 @@ export function libraryScreen(): HTMLElement {
       ];
     });
     list.replaceChildren(
-      ...(sections.length ? sections : [h('p', { class: 'empty' }, search ? 'No words match.' : 'No words yet. Add your first lesson.')]),
+      ...(sections.length ? sections : [h('p', { class: 'empty' }, state.words.length ? 'No words match.' : 'No words yet. Add your first lesson.')]),
     );
   }
   draw();
-  return h('div', {}, h('div', { class: 'row between' }, h('h1', {}, 'Library'), button('Add lesson', () => go('add'), 'small')), box, list);
+  return h('div', {}, h('div', { class: 'row between' }, h('h1', {}, 'Library'), button('Add lesson', () => go('add'), 'small')), box, filters, list);
 }

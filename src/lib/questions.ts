@@ -1,7 +1,13 @@
-import { grammar, numbers, sandhi, translations } from './content';
+import { grammar, sandhi, translations } from './content';
+import { progressIdOf, readDrill, type Drill, type KeySet } from './drills';
 import { matchEnglish } from './english';
-import { checkAnyPinyin, checkPinyin, hanOnly, hasHan, pinyinKey, readPinyin, type PinyinResult, type SyllableCheck } from './pinyin';
-import { shuffle, type Outcome, type Pick, type SkillResults } from './scheduler';
+import { readNumber } from './numerals';
+import {
+  checkAnyPinyin, checkPinyin, editDistance, hanOnly, hasHan, pinyinKey, readPinyin,
+  type PinyinResult, type SyllableCheck,
+} from './pinyin';
+import { shuffle } from './random';
+import type { Outcome, Pick, SkillResults } from './scheduler';
 import type { Answer, Mode, Mistake, Skill, State, Word } from './types';
 import { shareMeaning, showMeanings } from './words';
 
@@ -10,7 +16,7 @@ export const MODE_NAMES: Record<Mode, string> = {
   toPinyin: 'Character to pinyin',
   fromEnglish: 'English to Chinese',
   blank: 'Fill in the blank',
-  number: 'Numbers',
+  drill: 'Numbers, times and dates',
   translation: 'Translation',
   sandhi: 'Tone changes',
   listening: 'Listening',
@@ -29,6 +35,10 @@ export interface Question extends Pick {
   input: 'english' | 'chinese' | 'choice';
   /** Said by the speaker button before answering. Only set when it does not give the answer away. */
   sayFirst?: string;
+  /** Character keys to answer with, instead of the phone's keyboard. */
+  keys?: KeySet;
+  /** Where the progress is kept, if not under the item itself. */
+  progressId?: string;
 }
 
 export interface Feedback {
@@ -37,6 +47,8 @@ export interface Feedback {
   message?: string;
   /** Shown when some syllables were wrong. */
   syllables?: SyllableCheck[];
+  /** The same for an answer in characters: which ones of the right answer were missing. */
+  missing?: boolean[];
   answer: { hanzi?: string; pinyin?: string; english?: string };
   why?: string;
   say: string;
@@ -59,9 +71,9 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
         ? { ...pick, input: 'choice', ask: 'Fill in the blank', hanzi: g.sentence, pinyin: g.pinyin, english: g.english, choices: shuffle(g.choices) }
         : null;
     }
-    case 'number': {
-      const n = find(numbers, pick.itemId);
-      return n ? { ...base, ask: 'Write this number in pinyin or characters', text: n.value.toLocaleString('en-US') } : null;
+    case 'drill': {
+      const d = readDrill(pick.itemId);
+      return d ? { ...base, ask: d.ask, text: d.text, keys: d.keys, progressId: progressIdOf(pick.itemId) } : null;
     }
     case 'translation': {
       const t = find(translations, pick.itemId);
@@ -157,6 +169,70 @@ function gradeChinese(input: string, answers: Answer[], skill: Skill): Feedback 
   return gradePinyin(shown, skill, answer, answer.hanzi);
 }
 
+/** For each character of the answer, whether it is missing from what was typed. */
+function missingCharacters(typed: string, want: string): boolean[] {
+  // How many characters the rest of both texts have in common, in the same order.
+  const common = Array.from({ length: typed.length + 1 }, () => new Array<number>(want.length + 1).fill(0));
+  for (let i = typed.length - 1; i >= 0; i--) {
+    for (let j = want.length - 1; j >= 0; j--) {
+      common[i]![j] = typed[i] === want[j] ? common[i + 1]![j + 1]! + 1 : Math.max(common[i + 1]![j]!, common[i]![j + 1]!);
+    }
+  }
+  const missing: boolean[] = [];
+  let i = 0;
+  for (let j = 0; j < want.length; j++) {
+    while (i < typed.length && typed[i] !== want[j] && common[i + 1]![j]! > common[i]![j + 1]!) i++;
+    missing.push(typed[i] !== want[j]);
+    if (typed[i] === want[j]) i++;
+  }
+  return missing;
+}
+
+/** Says what a wrong number means, which shows the mistake better than the spelling does. */
+function numberMessage(input: string, want: number): string | undefined {
+  const got = readNumber(input);
+  if (got === null) return undefined;
+  return got === want ? 'The amount is right, but it is said a little differently.' : `You wrote ${got.toLocaleString('en-US')}.`;
+}
+
+/** Grades a random number, time or date, which can be said in many ways. */
+function gradeDrill(input: string, drill: Drill): Feedback {
+  const usual = drill.answers[0]!;
+  const han = hasHan(input);
+  // 〇 is another way to write 零, as in 二〇二六年.
+  const typed = han ? hanOnly(input).replace(/〇/g, '零') : readPinyin(input).letters;
+  const plain = (a: Answer) => (han ? a.hanzi : readPinyin(a.pinyin).letters);
+
+  const same = [...drill.answers, ...drill.also].filter((a) => plain(a) === typed);
+  if (same.length) {
+    const graded = gradeChinese(han ? typed : input, same, 'grammar');
+    const loose = graded.outcome === 'correct' && drill.also.some((a) => a.hanzi === graded.answer.hanzi);
+    return loose ? { ...graded, answer: usual, say: usual.hanzi, message: 'That is right too. The usual way is below.' } : graded;
+  }
+
+  // Compared with the nearest right answer, so that 二十五日 is not marked down for not being 二十五号.
+  const [near, distance] = drill.answers
+    .map((a): [Answer, number] => [a, editDistance(typed, plain(a))])
+    .sort((a, b) => a[1] - b[1])[0]!;
+  const far = distance > plain(near).length / 2;
+  const model = far ? usual : near;
+  const digits = /\d/.test(input) && (han || !typed);
+  const message = digits
+    ? 'Write it in characters or pinyin, without digits.'
+    : drill.number === undefined
+      ? undefined
+      : numberMessage(input, drill.number);
+  const graded = han
+    ? wrong('grammar', model, model.hanzi)
+    : gradePinyin(checkPinyin(input, model.pinyin, { hanzi: model.hanzi }), 'grammar', model, model.hanzi);
+  return {
+    ...graded,
+    ...(message ? { message } : {}),
+    ...(han && !far ? { missing: missingCharacters(typed, model.hanzi) } : {}),
+    why: drill.why,
+  };
+}
+
 function gradeWord(state: State, q: Question, w: Word, input: string): Feedback {
   const answer = { hanzi: w.hanzi, pinyin: w.pinyin, english: showMeanings(w) };
   if (q.mode === 'meaning') {
@@ -224,10 +300,8 @@ export function grade(state: State, q: Question, input: string): Feedback {
         : wrong('grammar', answer, answer.hanzi, `Wrong: use ${g.answers.join(' or ')}, not ${input}.`);
       return { ...graded, why: g.why };
     }
-    case 'number': {
-      const n = find(numbers, q.itemId)!;
-      return { ...gradeChinese(input, n.answers, 'grammar'), why: n.why };
-    }
+    case 'drill':
+      return gradeDrill(input, readDrill(q.itemId)!);
     case 'translation': {
       const t = find(translations, q.itemId)!;
       const graded = gradeChinese(input, t.answers, 'grammar');

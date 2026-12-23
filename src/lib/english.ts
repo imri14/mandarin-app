@@ -43,9 +43,21 @@ function sameWord(typed: string, want: string): boolean {
   return want.length >= 5 && typed.length >= 4 && editDistance(typed, want) <= 1;
 }
 
+const wordLists = (meanings: string[]): string[][] => meanings.flatMap(splitMeanings).map(words).filter((w) => w.length);
+
+/** True if one meaning is part of the other, as with "water" and "to drink water". */
+export function overlaps(a: string[], b: string[]): boolean {
+  const within = (small: string[], big: string[]) => small.every((x) => big.some((y) => sameWord(x, y)));
+  return wordLists(a).some((x) => wordLists(b).some((y) => within(x, y) || within(y, x)));
+}
+
+/** True if the meanings have a word in common, as with "older sister" and "younger sister". */
+export const alike = (a: string[], b: string[]): boolean =>
+  wordLists(a).flat().some((x) => wordLists(b).flat().some((y) => sameWord(x, y)));
+
 /** True if the typed English is close to any one of the meanings. */
 export function matchEnglish(input: string, meanings: string[]): boolean {
-  const accepted = meanings.flatMap(splitMeanings).map(words).filter((w) => w.length);
+  const accepted = wordLists(meanings);
   return [input, ...splitMeanings(input)].map(words).some(
     (typed) =>
       typed.length > 0 &&

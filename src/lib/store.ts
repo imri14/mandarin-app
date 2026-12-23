@@ -50,7 +50,8 @@ export function parseState(json: string): State {
         typeof p.box === 'number' &&
         isText(p.dueDate) &&
         isObject(p.skills) &&
-        Array.isArray(p.recentMistakes),
+        Array.isArray(p.recentMistakes) &&
+        (p.recent === undefined || Array.isArray(p.recent)),
     );
   const daysFine =
     isObject(data.days) &&

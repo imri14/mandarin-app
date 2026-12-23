@@ -54,13 +54,48 @@ describe('exercises', () => {
     expect(item('blank', 'g05', '有')).toMatchObject({ outcome: 'wrong', why: expect.any(String) });
   });
   it.each([
-    ['n22', '二十二', 'correct'],
-    ['n102', 'yi1 bai3 ling2 er4', 'correct'],
-    ['n200', '二百', 'correct'],
-    ['n2000', 'liangqian', 'correct'],
-    ['n2000', '二千', 'wrong'],
-    ['n20000', 'èrwàn', 'wrong'],
-  ])('number %s: %s is %s', (id, typed, outcome) => expect(item('number', id, typed).outcome).toBe(outcome));
+    ['n99:22', '二十二', 'correct'],
+    ['n999:102', 'yi1 bai3 ling2 er4', 'correct'],
+    ['n999:200', '二百', 'correct'],
+    ['n9999:2000', 'liangqian', 'correct'],
+    ['n9999:2000', '二千', 'wrong'],
+    ['n99999:20000', 'èrwàn', 'wrong'],
+    ['n99999:35020', '三万五千零二十', 'correct'],
+    ['n99999:35020', 'san1 wan4 wu3 qian1 ling2 er4 shi2', 'correct'],
+    ['n99999:35020', 'sānwàn wǔqiān líng ěrshí', 'almost'],
+    ['n99999:35020', '三万五千二十', 'wrong'],
+    ['n99999:35020', '35020', 'wrong'],
+    ['minute:8:05', '八点零五分', 'correct'],
+    ['hour:2:30', '两点三十分', 'correct'],
+    ['hour:2:30', '二点半', 'wrong'],
+    ['part:15:15', '下午三点一刻', 'correct'],
+    ['part:15:15', '三点一刻', 'wrong'],
+    ['part:15:15', '上午三点一刻', 'wrong'],
+    ['timetable:14:05', '十四点零五分', 'correct'],
+    ['weekday:7', '星期日', 'correct'],
+    ['weekday:7', 'xingqitian', 'correct'],
+    ['monthDay:2-2', '二月二日', 'correct'],
+    ['monthDay:2-2', '两月两号', 'wrong'],
+    ['year:2026', '二〇二六年', 'correct'],
+    ['fullDate:2026-12-25', '二零二六年十二月二十五号', 'correct'],
+    ['fullDate:2026-12-25', '十二月二十五号二零二六年', 'wrong'],
+    ['dayTime:5 19:30', '星期五晚上七点半', 'correct'],
+  ])('drill %s: %s is %s', (id, typed, outcome) => expect(item('drill', id, typed).outcome).toBe(outcome));
+  it('says which number was written instead', () => {
+    expect(item('drill', 'n99999:35020', '三万五千二百').message).toBe('You wrote 35,200.');
+    expect(item('drill', 'n99999:35020', 'sanwan wuqian erbai').message).toBe('You wrote 35,200.');
+    // Counting in thousands, as English does.
+    expect(item('drill', 'n99999:35020', '三十五千零二十').message).toBe('The amount is right, but it is said a little differently.');
+    expect(item('drill', 'n99999:35020', '35020').message).toBe('Write it in characters or pinyin, without digits.');
+  });
+  it('underlines the characters that are missing', () => {
+    expect(item('drill', 'n99999:35020', '三万五千二十').missing).toEqual([false, false, false, false, true, false, false]);
+    expect(item('drill', 'monthDay:12-25', '十二月二五日')).toMatchObject({ answer: { hanzi: '十二月二十五日' }, missing: [false, false, false, false, true, false, false] });
+  });
+  it('accepts a less usual way, and shows the usual one', () => {
+    expect(item('drill', 'n999:150', '一百五')).toMatchObject({ outcome: 'correct', answer: { hanzi: '一百五十' }, message: 'That is right too. The usual way is below.' });
+    expect(item('drill', 'hour:8:45', '差一刻九点')).toMatchObject({ outcome: 'correct', answer: { hanzi: '八点四十五分' } });
+  });
   it.each([
     ['t01', '我有两个姐姐', 'correct'],
     ['t01', 'wo you liang ge jiejie', 'correct'],
@@ -78,5 +113,5 @@ describe('exercises', () => {
 });
 
 it('does not pick at syllables when the answer is completely different', () => {
-  expect(item('number', 'n2000', 'ni hao').message).toBe('That is quite different from the answer.');
+  expect(item('drill', 'n9999:2000', 'ni hao').message).toBe('That is quite different from the answer.');
 });

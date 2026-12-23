@@ -37,6 +37,10 @@ export function icon(path: string): SVGSVGElement {
   return svg;
 }
 
+/** A section that opens with a tap. */
+export const foldOut = (title: string, ...children: Child[]): HTMLElement =>
+  h('details', {}, h('summary', {}, title, icon('M6 9.5l6 6 6-6')), ...children);
+
 const SPEAKER = 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11';
 
 /** Null when the phone has no Chinese voice, so the button is simply not there. */
