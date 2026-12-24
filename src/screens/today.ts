@@ -1,5 +1,5 @@
 import { app, go } from '../app';
-import { begun, credit, dayName, dayView, minutesLeft, setShort, shortToday, startPart, todayText } from '../flow';
+import { begun, credit, dayName, dayView, flowerAfter, minutesLeft, setShort, shortToday, startPart, todayText } from '../flow';
 import { addDays, toDate } from '../lib/dates';
 import { CHECK_ROUND, startsIn, stepDone, stepMinutes, uncheckedCount, type Step } from '../lib/goals';
 import { DAY_MINUTES, dayCounts, dayRecord, flowersSoFar, MONTH_DAYS, moveOn, phase, UNITS, unitName, unitOf, weekday, weekIsOver } from '../lib/plan';
@@ -9,7 +9,7 @@ import { save, state } from '../lib/store';
 import { monthDayWays, weekdayWays } from '../lib/timesAndDates';
 import type { Part } from '../lib/types';
 import { flower, glyph, lookOf, paint, tile } from '../look';
-import { button, h, icon, plural, SPEAKER } from '../ui';
+import { button, h, icon, plural, SPEAKER, type Child } from '../ui';
 import { longDate } from './month';
 import { welcome } from './welcome';
 
@@ -106,7 +106,8 @@ export function todayScreen(): HTMLElement {
     const now = phase(plan, today);
     const { steps, next } = dayView(today);
     const step = steps.find((s) => s.part === picked) ?? next;
-    const counts = dayCounts(dayRecord(state, today));
+    const day = dayRecord(state, today);
+    const counts = dayCounts(day);
     const short = shortToday();
     app.counted = counts;
 
@@ -124,38 +125,46 @@ export function todayScreen(): HTMLElement {
     const isStep = step && content.title === step.title;
     paint(isStep ? lookOf(step.part, today).colour : 'red', true);
 
-    // Everything up to here makes the day count.
-    let sum = 0;
-    const enough = steps.findIndex((s) => (sum += stepMinutes(s)) >= DAY_MINUTES);
-    const row = (s: Step): HTMLElement => {
+    const own = steps.filter((s) => s.part !== 'lesson');
+    const left = own.filter((s) => !stepDone(s));
+    const minutes = left.reduce((n, s) => n + minutesLeft(s), 0);
+    const lesson = steps.some((s) => s.part === 'lesson' && !stepDone(s));
+
+    /** Opens a step in the colour field, also one that is done. */
+    const stepTo = (s: Step, cls: string, ...inside: Child[]) => {
       const done = stepDone(s);
-      const look = lookOf(s.part, today);
       const current = isStep && s === step;
-      const tap = () => {
+      const pick = () => {
         picked = s.part;
         draw();
         scrollTo({ top: 0, behavior: 'smooth' });
       };
-      // The word check has more than one round.
-      const words = s.part === 'check' ? uncheckedCount(state, today) : 0;
-      const end = !done ? `${minutesLeft(s)} min` : words ? `${words} words left` : '';
-      return h('li', { class: `hue ${look.colour} ${current ? 'now' : done ? 'done' : 'later'}` },
-        h('button', { type: 'button', class: 'step', 'aria-current': current ? 'step' : undefined, 'aria-label': [s.title, done && 'done', end].filter(Boolean).join(', '), onclick: tap },
-          tile(look, done), s.title, h('span', { class: 'end' }, end)));
+      return h('button', { type: 'button', class: cls, 'aria-current': current ? 'step' : undefined, 'aria-label': [s.title, done ? 'done' : `${minutesLeft(s)} min`].join(', '), onclick: pick },
+        tile(lookOf(s.part, today), done), ...inside);
     };
+    const row = (s: Step): HTMLElement =>
+      h('li', { class: `hue ${lookOf(s.part, today).colour} ${isStep && s === step ? 'now' : stepDone(s) ? 'done' : 'later'}` },
+        stepTo(s, 'step', s.title, !stepDone(s) && h('span', { class: 'end' }, `${minutesLeft(s)} min`)));
     const line = h('li', { class: `counts ${counts ? 'yes' : ''}` }, flower(counts ? '' : 'grey'), counts ? 'You have today’s flower' : 'Here you get today’s flower');
-
-    const own = steps.filter((s) => s.part !== 'lesson');
-    const left = own.filter((s) => !stepDone(s));
-    const minutes = left.reduce((n, s) => n + minutesLeft(s), 0);
+    // What is done moves into one row, so that the list gets shorter all day. In the end it is there once more, all ticked.
+    const open = left.length > 0;
+    const finished = open ? steps.filter(stepDone) : [];
+    // One tick alone would look lost, so the first one keeps its name.
+    const folded = finished.length > 1 ? finished : [];
+    const rows = steps.filter((s) => !folded.includes(s));
+    const list = rows.map(row);
+    if (!open) list.splice(flowerAfter(rows.map(stepMinutes)) + 1, 0, line);
+    else if (!counts) list.splice(flowerAfter(rows.map((s) => (stepDone(s) ? 0 : minutesLeft(s))), day.minutes) + 1, 0, line);
+    else if (!folded.length) list.splice(rows.findIndex(stepDone) + 1, 0, line);
+    if (folded.length) list.unshift(h('li', { class: 'finished' }, ...folded.map((s) => stepTo(s, 'again')), counts && flower()));
     const change = () => {
       picked = null;
       setShort(!short);
       draw();
     };
     const length = left.length > 0 && h('div', { class: 'length' },
-      h('h2', {}, `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}, ${minutes} min`),
-      now !== 'warmup' && plan.minutes > DAY_MINUTES && button(short ? 'More time?' : 'Short on time?', change, 'link'));
+      h('h2', {}, `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : `, ${minutes} min`}`),
+      now !== 'warmup' && plan.minutes > DAY_MINUTES && (short || !counts) && button(short ? 'More time?' : 'Short on time?', change, 'link'));
 
     view.replaceChildren(
       h('section', { class: 'banner' },
@@ -169,7 +178,7 @@ export function todayScreen(): HTMLElement {
       h('div', { class: 'sheet' },
         notice(today),
         length,
-        h('ol', { class: 'path', 'aria-label': 'Today, in order' }, ...steps.flatMap((s, i) => (i === enough ? [row(s), line] : [row(s)])))));
+        h('ol', { class: 'path', 'aria-label': 'Today, in order' }, ...list)));
   };
   draw();
   return view;

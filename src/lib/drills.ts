@@ -128,7 +128,9 @@ export function countWays(n: number, thing: string): Ways {
 export const countText = (n: number, thing: string): string => `${n} ${THINGS[thing]![n === 1 ? 0 : 1]}`;
 
 const utc = (year: number, month: number, day: number): Date => new Date(Date.UTC(year, month - 1, day));
-const english = (date: Date, options: Intl.DateTimeFormatOptions): string => date.toLocaleDateString('en-US', { ...options, timeZone: 'UTC' });
+/** The day and its month stay on one line. */
+const english = (date: Date, options: Intl.DateTimeFormatOptions): string =>
+  date.toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' }).replace(/(\d) /, '$1\u00a0');
 
 export const DRILLS: DrillKind[] = [
   numbers('n99', 'small', '11 to 99', (r) => String(between(11, 99, r))),

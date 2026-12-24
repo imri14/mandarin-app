@@ -18,6 +18,8 @@ interface Pattern {
   en: string;
   zh: string;
   or?: string[];
+  /** What to know about it, if it is not about the place of the time or the number. */
+  why?: string;
 }
 const PATTERNS: Pattern[] = patternsJson;
 
@@ -139,9 +141,10 @@ export function readSentence(itemId: string, random: Random = Math.random): Sent
     tiles: shuffle([...needed, ...optional, ...strays([...needed, ...optional], accepted, random)], random),
     model: { hanzi: model.map((a) => a.hanzi).join('') + (ask ? '？' : '。'), pinyin: pinyin[0]!.toUpperCase() + pinyin.slice(1) + (ask ? '?' : '.') },
     accepted,
-    why: gapsOf(pattern.zh).some(([kind]) => TIME_KINDS.includes(kind))
-      ? 'The time comes before the verb, and it goes from big to small: day, part of the day, clock.'
-      : 'The number comes first, then the measure word or 块, then the thing.',
+    why: pattern.why
+      ?? (gapsOf(pattern.zh).some(([kind]) => TIME_KINDS.includes(kind))
+        ? 'The time comes before the verb, and it goes from big to small: day, part of the day, clock.'
+        : 'The number comes first, then the measure word or 块, then the thing.'),
   };
 }
 

@@ -54,7 +54,7 @@ export function settingsScreen(): HTMLElement {
   const lastExport = h('p', { class: 'muted' });
   const showLast = () => {
     lastExport.textContent = state.lastExport
-      ? `Last backup: ${toDate(state.lastExport).toLocaleDateString('en', { day: 'numeric', month: 'long' })}`
+      ? `Last backup: ${toDate(state.lastExport).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
       : 'No backup yet.';
   };
   showLast();

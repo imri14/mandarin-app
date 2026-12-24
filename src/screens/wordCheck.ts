@@ -1,4 +1,5 @@
 import { go, leave, startSession } from '../app';
+import { readyToDraw } from '../characters';
 import { closing, credit, todayText } from '../flow';
 import { CHECK_ROUND, wordsToCheck } from '../lib/goals';
 import { dayRecord } from '../lib/plan';
@@ -6,13 +7,16 @@ import { buildWordSession } from '../lib/scheduler';
 import { canSpeak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
-import { checkedProgress, choicesFor, inLessonOrder, type CheckResult } from '../lib/wordCheck';
+import { checkedProgress, inLessonOrder, type CheckResult } from '../lib/wordCheck';
 import { showMeanings } from '../lib/words';
 import { paint } from '../look';
-import { askToStop, big, button, closeButton, foldOut, h, plural, py, speakerButton, wordRow } from '../ui';
+import { linger, stage, wait } from '../stage';
+import { askToStop, button, foldOut, h, plural, wordRow } from '../ui';
+import { meaningChoices } from './answers';
 
-/** How long a right answer stays on the screen. */
-const PAUSE = 500;
+/** Drawings of the characters are loaded this many words ahead, and the first word waits this long for them. */
+const AHEAD = 6;
+const PATIENCE = 400;
 /** One tap per word takes about four seconds. */
 const WORDS_A_MINUTE = 15;
 /** This much of a round has to be done for the step of the day. */
@@ -22,12 +26,12 @@ type Found = Record<CheckResult, Word[]>;
 
 /** One tap per word, so that nothing known is taught again. */
 export function wordCheckScreen(): HTMLElement {
-  const view = h('div', { class: 'work' });
   const all = inLessonOrder(state, wordsToCheck(state, todayText()));
   const queue = all.slice(0, CHECK_ROUND);
   const total = queue.length;
   const found: Found = { known: [], reading: [], study: [] };
   const answered = () => found.known.length + found.reading.length + found.study.length;
+  const { view, progress, show } = stage(stop);
   paint('blue');
 
   /** The length differs a lot, so this step counts its real minutes. */
@@ -50,24 +54,17 @@ export function wordCheckScreen(): HTMLElement {
     scrollTo(0, 0);
   }
 
+  const drawAhead = () => readyToDraw(queue.slice(0, AHEAD).map((w) => w.hanzi));
+
   function next(): void {
     const word = queue.shift();
-    if (word) ask(word);
+    void drawAhead();
+    if (word) check(word);
     else finish();
   }
 
-  function ask(word: Word): void {
-    let helped = false;
-    const pinyin = h('div', { class: 'help' });
-    const showPinyin = () => pinyin.replaceChildren(py(word.pinyin, 'under'), ...[speakerButton(word.hanzi)].filter((b) => b !== null));
-    pinyin.append(
-      button('Show pinyin', () => {
-        helped = true;
-        showPinyin();
-      }, 'small'),
-    );
-
-    const answer = (choice: Word | null) => {
+  function check(word: Word): void {
+    const answer = (choice: Word | null, helped = false) => {
       const right = choice === word;
       const result: CheckResult = !right ? 'study' : helped ? 'reading' : 'known';
       const today = todayText();
@@ -77,36 +74,22 @@ export function wordCheckScreen(): HTMLElement {
       day.answered++;
       if (right) day.correct++;
       save();
+      progress(answered(), total);
 
-      options.forEach(({ word: o, element }) => {
-        element.disabled = true;
-        element.className = o === word ? 'right' : o === choice ? 'wrong' : '';
-      });
-      if (right) {
-        dontKnow.disabled = true;
-        // This question may have been left in the meantime.
-        setTimeout(() => dontKnow.isConnected && next(), PAUSE);
-        return;
-      }
-      showPinyin();
+      const voice = reveal(choice);
+      if (right) return void linger(body, next, { voice, said: word.hanzi });
       const nextButton = button('Next', next, 'primary next');
       dontKnow.replaceWith(h('p', { class: 'visually-hidden', role: 'status' }, `The answer is ${showMeanings(word)}`), nextButton);
       nextButton.focus({ preventScroll: true });
-      nextButton.scrollIntoView({ block: 'nearest' });
     };
 
-    const options = choicesFor(word, state.words).map((o) => ({ word: o, element: button(showMeanings(o), () => answer(o)) }));
+    const { prompt, options, reveal } = meaningChoices(word, state.words, answer);
     const dontKnow = button('I don’t know', () => answer(null), 'quiet');
-    view.replaceChildren(
-      h('header', { class: 'bar' }, closeButton(stop), h('progress', { max: total, value: answered(), 'aria-label': 'Words checked' }), h('span', { class: 'count' }, `${answered() + 1} of ${total}`)),
-      h('div', { class: 'tap' },
-        h('section', { class: 'prompt' }, h('p', { class: 'ask' }, 'What does it mean?'), big(word.hanzi), pinyin),
-        h('div', { class: 'options' }, ...options.map(({ element }) => element), dontKnow)),
-    );
-    scrollTo(0, 0);
+    const body = h('div', { class: 'tap' }, prompt, h('div', { class: 'answer options' }, ...options, dontKnow));
+    show(body);
   }
 
-  queueMicrotask(next);
+  void Promise.race([drawAhead(), wait(PATIENCE)]).then(() => view.isConnected && next());
   return view;
 }
 

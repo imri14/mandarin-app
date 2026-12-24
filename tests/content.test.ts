@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import pictures from '../src/data/pictures.json';
 import { grammar, sandhi, starterLessons, translations } from '../src/lib/content';
 import { DIALOGUES } from '../src/lib/goals';
 import { hanOnly } from '../src/lib/pinyin';
@@ -9,6 +10,7 @@ import { wordKey } from '../src/lib/words';
 import { fits } from './helpers';
 
 const words = starterLessons.flatMap((l) => l.words);
+const lines = (list: string[] = []) => list.map((l) => parseLine(l) as { hanzi: string; pinyin: string; english: string });
 
 describe('starter content', () => {
   it('has pinyin that fits the characters', () => {
@@ -33,8 +35,17 @@ describe('starter content', () => {
   });
 });
 
+describe('the pictures', () => {
+  it('are one or two emoji for a word of the app', () => {
+    const all = [...words, ...UNITS.flatMap((u) => [...lines(u.words), ...lines(u.small), ...lines(u.also)])].map((w) => w.hanzi);
+    for (const [hanzi, picture] of Object.entries(pictures)) {
+      expect(all).toContain(hanzi);
+      expect(picture).toMatch(new RegExp('^\\p{RGI_Emoji}{1,2}$', 'v'));
+    }
+  });
+});
+
 describe('the plan', () => {
-  const lines = (list: string[] = []) => list.map((l) => parseLine(l) as { hanzi: string; pinyin: string; english: string });
   it('has pinyin that fits the characters', () => {
     for (const u of UNITS) {
       [...lines(u.words), ...lines(u.small), ...lines(u.also)].forEach((w) => fits(w.hanzi, w.pinyin));

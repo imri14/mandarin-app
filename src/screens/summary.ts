@@ -19,7 +19,7 @@ export interface Result extends Pick {
   say: string;
 }
 
-export const ANSWERED: Partial<Record<Question['input'], string>> = { choice: 'chose', options: 'chose', tiles: 'built', tones: 'tapped' };
+export const ANSWERED: Partial<Record<Question['input'], string>> = { choice: 'chose', options: 'chose', tones: 'tapped' };
 
 function resultRow({ input, text, typed, answer: { hanzi, pinyin, english }, say }: Result): HTMLElement {
   return h(
@@ -31,7 +31,7 @@ function resultRow({ input, text, typed, answer: { hanzi, pinyin, english }, say
       hanzi && zh(hanzi),
       pinyin && py(pinyin),
       h('span', { class: 'muted' }, english ?? text ?? ''),
-      h('span', { class: 'note bad' }, typed === '?' ? 'You skipped it' : `You ${ANSWERED[input] ?? 'typed'}: ${typed}`),
+      h('span', { class: 'note bad' }, typed === '?' ? 'You skipped it' : `You ${ANSWERED[input] ?? 'wrote'}: ${typed}`),
     ),
     speakerButton(say),
   );

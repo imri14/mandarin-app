@@ -43,11 +43,13 @@ export const glyph = (char: Look['char'], cls = ''): SVGElement =>
 export const tile = (look: Look, done = false): HTMLElement => h('span', { class: `tile hue ${look.colour}` }, done ? icon(ICONS.check) : glyph(look.char));
 
 const PETAL = 'M24 23C13 19 11.5 5 19.5 3.6 22 3.2 23.4 4.4 24 6c.6-1.6 2-2.8 4.5-2.4C36.5 5 35 19 24 23z';
-/** The little red flower that children in China get for good work. */
+/** The little red flower that children in China get for good work. With `opens`, it opens petal by petal. */
 export const flower = (cls = ''): SVGElement =>
   svg('svg', { viewBox: '0 0 48 48', class: `flower ${cls}`.trim(), 'aria-hidden': 'true' },
-    ...Array.from({ length: 5 }, (_, i) => svg('path', { d: PETAL, transform: `rotate(${i * 72} 24 24)` })),
-    ...Array.from({ length: 5 }, (_, i) => svg('path', { d: 'M24 18v-5.5', class: 'vein', transform: `rotate(${i * 72} 24 24)` })),
+    ...Array.from({ length: 5 }, (_, i) =>
+      svg('g', { transform: `rotate(${i * 72} 24 24)` },
+        svg('path', { d: PETAL, style: `animation-delay:${0.35 + i * 0.12}s` }),
+        svg('path', { d: 'M24 18v-5.5', class: 'vein', style: `animation-delay:${0.35 + i * 0.12}s` }))),
     svg('circle', { cx: 24, cy: 24, r: 5.2 }));
 
 let current: Colour = 'blue';

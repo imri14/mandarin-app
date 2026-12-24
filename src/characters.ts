@@ -1,0 +1,99 @@
+import { fitted, h, svg, zh } from './ui';
+
+/** A character as it is written by hand: the outline of each stroke in order, and the line that the brush follows. */
+interface Drawing {
+  strokes: string[];
+  medians: [number, number][][];
+}
+
+const drawings = new Map<string, Drawing | null>();
+const loading = new Map<string, Promise<void>>();
+
+function load(char: string): Promise<void> {
+  const before = loading.get(char);
+  if (before) return before;
+  const file = `${import.meta.env.BASE_URL}strokes/${char.codePointAt(0)!.toString(16)}.json`;
+  const now = fetch(file)
+    .then((answer) => (answer.ok ? (answer.json() as Promise<Drawing>) : null))
+    .then((drawing) => void drawings.set(char, drawing))
+    // Without a connection the phone's own font is used, and the next time it tries again.
+    .catch(() => void loading.delete(char));
+  loading.set(char, now);
+  return now;
+}
+
+const isWord = (hanzi: string): boolean => [...hanzi].length <= 4 && /^\p{Script=Han}+$/u.test(hanzi);
+
+/** Loads how these words are written, before they are shown. */
+export const readyToDraw = (words: string[]): Promise<unknown> => Promise.all(words.filter(isWord).flatMap((word) => [...word].map(load)));
+
+/** All of them or none, because two styles in one word look like a mistake. */
+const drawingsOf = (hanzi: string): Drawing[] | null => {
+  const all = [...hanzi].map((c) => drawings.get(c));
+  return all.every((d) => !!d) ? (all as Drawing[]) : null;
+};
+
+/** The data counts from the bottom left, and a drawing from the top left. */
+const PAPER = 'translate(0 900) scale(1 -1)';
+const outline = (d: string, cls = ''): SVGElement => svg('path', { d, class: cls });
+const drawn = (...inside: SVGElement[]): SVGElement => svg('svg', { viewBox: '0 0 1024 1024', 'aria-hidden': 'true' }, svg('g', { transform: PAPER }, ...inside));
+
+/** Seconds for one stroke, by its length, and between two of them. */
+const secondsFor = (length: number): number => 0.12 + length / 2400;
+const REST = 0.07;
+/** A long word is written faster, so that it never takes longer than this. */
+const LONGEST = 4.5;
+
+let clips = 0;
+
+/** The whole word in a pale colour, and then every stroke of it in ink, one after the other. */
+function writing(all: Drawing[]): SVGElement[] {
+  const lengths = all.map(({ medians }) => medians.map((m) => m.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - m[i]![0], y - m[i]![1]), 0)));
+  const total = lengths.flat().reduce((sum, length) => sum + secondsFor(length) + REST, 0);
+  const speed = Math.min(1, LONGEST / total);
+  let at = 0.25;
+  return all.map(({ strokes, medians }, n) => {
+    const ink = strokes.flatMap((stroke, i) => {
+      const length = Math.round(lengths[n]![i]!);
+      const time = secondsFor(length) * speed;
+      const id = `stroke-${++clips}`;
+      const clip = svg('clipPath', { id }, outline(stroke));
+      const brush = svg('path', {
+        class: 'brush',
+        d: `M${medians[i]!.map((point) => point.join(' ')).join('L')}`,
+        'clip-path': `url(#${id})`,
+        style: `--length:${length + 200};animation-duration:${time.toFixed(2)}s;animation-delay:${at.toFixed(2)}s`,
+      });
+      at += time;
+      const dry = outline(stroke, 'dry');
+      dry.setAttribute('style', `animation-delay:${at.toFixed(2)}s`);
+      at += REST * speed;
+      return [clip, brush, dry];
+    });
+    return drawn(...strokes.map((stroke) => outline(stroke, 'pale')), ...ink);
+  });
+}
+
+/** A square with a character in the phone's font, or as a drawing. The text stays there for screen readers. */
+const cell = (char: string, drawing?: SVGElement): HTMLElement =>
+  drawing ? h('span', { class: 'cell' }, drawing, h('span', { class: 'visually-hidden' }, char)) : h('span', { class: 'cell' }, char);
+
+/**
+ * A word in large characters, each in its square as in a Chinese exercise book. A sentence is only large.
+ * With `write`, the word is written in front of the learner, once more with every tap.
+ */
+export function big(hanzi: string, write = false): HTMLElement {
+  if (!isWord(hanzi)) return fitted(zh(hanzi, 'huge long'));
+  const chars = [...hanzi];
+  const view = h('span', { lang: 'zh-CN', class: 'huge cells', style: `--count:${chars.length}` });
+  const draw = (): boolean => {
+    const all = drawingsOf(hanzi);
+    const pictures = all && (write ? writing(all) : all.map(({ strokes }) => drawn(...strokes.map((stroke) => outline(stroke)))));
+    view.replaceChildren(...chars.map((c, i) => cell(c, pictures?.[i])));
+    return !!all;
+  };
+  // A word that is only read does not change any more once it is there.
+  if (!draw() && write) void readyToDraw([hanzi]).then(() => drawingsOf(hanzi) && draw());
+  if (write) view.addEventListener('click', draw);
+  return view;
+}

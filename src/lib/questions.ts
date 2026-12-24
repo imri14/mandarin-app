@@ -12,6 +12,7 @@ import type { Outcome, Pick, SkillResults } from './scheduler';
 import { readSentence, SENTENCE_PROGRESS, type Sentence } from './sentences';
 import { readTones, TONES_PROGRESS, type Tones } from './tones';
 import type { Answer, Mode, Mistake, Skill, State, Word } from './types';
+import { choicesFor } from './wordCheck';
 import { shareMeaning, showMeanings } from './words';
 
 export const MODE_NAMES: Record<Mode, string> = {
@@ -41,8 +42,8 @@ export interface Question extends Pick {
   choices?: Answer[];
   /** The same in English only. */
   options?: string[];
-  /** English answers use the normal keyboard. `chinese` gets the tone buttons. */
-  input: 'english' | 'chinese' | 'digits' | 'choice' | 'options' | 'tiles' | 'tones' | 'new' | 'say';
+  /** `chinese` is typed, with the tone buttons. */
+  input: 'chinese' | 'digits' | 'choice' | 'options' | 'tiles' | 'tones' | 'new' | 'say';
   /** Said by the speaker button before answering. Only set when it does not give the answer away. */
   sayFirst?: string;
   /** Said at normal speed, not slowed down. */
@@ -66,10 +67,14 @@ export interface Feedback {
   outcome: Outcome;
   /** One line on what went wrong, or a small note on a right answer. */
   message?: string;
+  /** Right, but in plain letters, so the tones are worth a look. */
+  toneless?: boolean;
   /** Shown when some syllables were wrong. */
   syllables?: SyllableCheck[];
   /** The same for an answer in characters: which ones of the right answer were missing. */
   missing?: boolean[];
+  /** And which ones of what was typed do not belong there. */
+  extra?: boolean[];
   answer: { hanzi?: string; pinyin?: string; english?: string };
   /** What was typed instead, in Chinese, to compare the two by ear. */
   yours?: Answer & { say: string };
@@ -121,7 +126,7 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     case 'sandhi': {
       const s = find(sandhi, pick.itemId);
       return s
-        ? { ...base, ask: 'How is it actually said? Type the tones too', hanzi: s.hanzi, pinyin: s.written, english: s.english }
+        ? { ...base, ask: 'How do you really say it? Type the tones', hanzi: s.hanzi, pinyin: s.written, english: s.english }
         : null;
     }
   }
@@ -141,7 +146,8 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     case 'say':
       return { ...pick, input: 'say', ask: 'Say it out loud in Chinese', text: showMeanings(w), word: w };
     case 'meaning':
-      return { ...pick, input: 'english', ask: 'What does it mean in English?', hanzi: w.hanzi, pinyin: w.pinyin, sayFirst: w.hanzi };
+      // Tapped, not typed, because this asks for the Chinese and not for the English spelling.
+      return { ...pick, input: 'options', ask: 'What does it mean?', hanzi: w.hanzi, pinyin: w.pinyin, sayFirst: w.hanzi, options: choicesFor(w, state.words).map(showMeanings) };
     case 'toPinyin':
       return { ...base, ask: 'Type the pinyin', hanzi: w.hanzi };
     case 'fromEnglish':
@@ -155,27 +161,22 @@ const TONE_NAMES = ['neutral tone', 'tone 1', 'tone 2', 'tone 3', 'tone 4'];
 const toneName = (syllable: string) => TONE_NAMES[readPinyin(syllable).tones[0]?.tone ?? 0]!;
 const plain = (syllable: string) => syllable.normalize('NFD').replace(/[\u0300\u0301\u0304\u030c]/g, '').normalize('NFC');
 
-/** Explains the first syllable that is off. */
-function explain(r: PinyinResult): { message: string; detail?: string } {
-  if (r.verdict === 'spelling' && r.syllables.length > 1 && r.syllables.every((s) => s.status === 'spelling')) {
-    return { message: 'This is the right answer:' };
-  }
+/** Explains the first syllable that is off, unless all of them are. */
+function explain(r: PinyinResult): { message?: string; detail?: string } {
+  if (r.verdict === 'spelling' && r.syllables.length > 1 && r.syllables.every((s) => s.status === 'spelling')) return {};
   const i = r.syllables.findIndex((s) => s.status !== 'ok');
   const s = r.syllables[i]!;
-  const where = r.syllables.length > 1 ? `syllable ${i + 1}` : 'it';
+  const where = r.syllables.length > 1 ? `Syllable ${i + 1}` : 'It';
   if (r.verdict === 'tone') {
-    if (s.status === 'missing-tone') return { message: `Type the tones too: ${where} is ${s.want}.`, detail: 'tone left out' };
-    return {
-      message: `Right spelling, wrong tone: ${s.want} is ${toneName(s.want)}, you typed ${toneName(s.got)}.`,
-      detail: `${s.want} typed as ${s.got}`,
-    };
+    if (s.status === 'missing-tone') return { message: `Type the tones too. ${where} is ${s.want}.`, detail: 'tone left out' };
+    return { message: `${s.want} is ${toneName(s.want)}. You typed ${toneName(s.got)}.`, detail: `${s.want} typed as ${s.got}` };
   }
   const want = plain(s.want);
   // nu for nü is worth its own hint.
   const dots = s.got === want.replace(/ü/g, 'u') ? ' Type ü with the ü button, or as v.' : '';
   return s.got
-    ? { message: `Wrong spelling: ${where} is ${want}, not ${s.got}.${dots}`, detail: `${want} typed as ${s.got}` }
-    : { message: `Wrong spelling: ${s.want} is missing.`, detail: `${want} left out` };
+    ? { message: `${where} is ${want}, not ${s.got}.${dots}`, detail: `${want} typed as ${s.got}` }
+    : { message: `${s.want} is missing.`, detail: `${want} left out` };
 }
 
 const FORM_NOTES = {
@@ -185,19 +186,14 @@ const FORM_NOTES = {
 
 function gradePinyin(r: PinyinResult, skill: Skill, answer: Feedback['answer'], say: string): Feedback {
   if (r.verdict === 'correct') {
-    const message = r.form
-      ? FORM_NOTES[r.form]
-      : r.tonesTyped
-        ? undefined
-        : 'No tones typed, so check them below.';
     const skills = { [skill]: true, ...(r.tonesTyped ? { tone: true } : {}) };
-    return { outcome: 'correct', answer, say, skills, ...(message ? { message } : {}) };
+    return { outcome: 'correct', answer, say, skills, ...(r.form ? { message: FORM_NOTES[r.form] } : {}), ...(r.tonesTyped ? {} : { toneless: true }) };
   }
-  const { message, detail } = explain(r);
+  const { detail, ...message } = explain(r);
   if (r.verdict === 'tone') {
-    return { outcome: 'almost', message, syllables: r.syllables, answer, say, skills: { [skill]: true, tone: false }, mistake: { skill: 'tone', ...(detail ? { detail } : {}) } };
+    return { outcome: 'almost', ...message, syllables: r.syllables, answer, say, skills: { [skill]: true, tone: false }, mistake: { skill: 'tone', ...(detail ? { detail } : {}) } };
   }
-  return { outcome: 'wrong', message, syllables: r.syllables, answer, say, skills: { [skill]: false }, mistake: { skill, ...(detail ? { detail } : {}) } };
+  return { outcome: 'wrong', ...message, syllables: r.syllables, answer, say, skills: { [skill]: false }, mistake: { skill, ...(detail ? { detail } : {}) } };
 }
 
 const wrong = (skill: Skill, answer: Feedback['answer'], say: string, message?: string): Feedback => ({
@@ -284,7 +280,7 @@ function gradeDrill(input: string, drill: Drill): Feedback {
   return {
     ...graded,
     ...(message ? { message } : {}),
-    ...(han && !far ? { missing: missingCharacters(typed, model.hanzi) } : {}),
+    ...(han && !far ? { missing: missingCharacters(typed, model.hanzi), extra: missingCharacters(model.hanzi, typed) } : {}),
     why: drill.why,
   };
 }
@@ -318,8 +314,9 @@ const withoutEr = ({ hanzi, pinyin }: Word): Answer[] =>
 function gradeWord(state: State, q: Question, w: Word, input: string): Feedback {
   const answer = { hanzi: w.hanzi, pinyin: w.pinyin, english: showMeanings(w) };
   if (q.mode === 'meaning') {
-    if (matchEnglish(input, w.meanings)) return { outcome: 'correct', answer, say: w.hanzi, skills: { meaning: true } };
-    return { ...wrong('meaning', answer, w.hanzi), canOverrule: true };
+    if (input === showMeanings(w)) return { outcome: 'correct', answer, say: w.hanzi, skills: { meaning: true } };
+    const other = state.words.find((o) => showMeanings(o) === input);
+    return wrong('meaning', answer, w.hanzi, other && `“${input}” is ${other.hanzi} ${other.pinyin}.`);
   }
 
   const skill: Skill = q.mode === 'listening' ? 'listening' : 'spelling';
@@ -339,7 +336,7 @@ function gradeWord(state: State, q: Question, w: Word, input: string): Feedback 
     // By ear, the tone is half of the word.
     return {
       outcome: 'almost',
-      message: 'The letters are right. Type the tone too, that is what your ear needs.',
+      message: 'The letters are right. Type the tone too.',
       answer,
       say: w.hanzi,
       skills: { listening: true },
@@ -372,7 +369,7 @@ function gradeWord(state: State, q: Question, w: Word, input: string): Feedback 
     const mixedUp = others.find((o) => checkPinyin(input, o.pinyin, { hanzi: o.hanzi }).verdict === 'correct');
     if (mixedUp) {
       const graded = gradePinyin(r, skill, answer, w.hanzi);
-      return { ...graded, message: `${graded.message} You typed ${mixedUp.hanzi} ${mixedUp.pinyin}, ${showMeanings(mixedUp)}.` };
+      return { ...graded, message: `${graded.message ?? ''} You typed ${mixedUp.hanzi} ${mixedUp.pinyin}, ${showMeanings(mixedUp)}.`.trim() };
     }
   }
   return gradePinyin(r, skill, answer, w.hanzi);
@@ -389,7 +386,7 @@ function gradeSentence(input: string, { english, model, accepted, why }: Sentenc
   const sameWords = [...input].sort().join('') === [...want].sort().join('');
   return {
     ...wrong('grammar', answer, model.hanzi, sameWords ? 'The right words, in another order.' : undefined),
-    ...(sameWords ? {} : { missing: missingCharacters(input, model.hanzi).map((m, i) => m && hasHan(model.hanzi[i]!)) }),
+    ...(sameWords ? {} : { missing: missingCharacters(input, model.hanzi).map((m, i) => m && hasHan(model.hanzi[i]!)), extra: missingCharacters(model.hanzi, input) }),
     why,
   };
 }
@@ -419,7 +416,7 @@ export function grade(state: State, q: Question, input: string): Feedback {
       };
       const graded: Feedback = right
         ? { outcome: 'correct', answer, say: answer.hanzi, skills: { grammar: true } }
-        : wrong('grammar', answer, answer.hanzi, `Wrong: use ${g.answers.join(' or ')}, not ${input}.`);
+        : wrong('grammar', answer, answer.hanzi, `Use ${g.answers.join(' or ')}, not ${input}.`);
       return { ...graded, why: g.why };
     }
     case 'drill': {

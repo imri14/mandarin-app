@@ -157,8 +157,8 @@ function align(typed: string, want: Syllable[]): string[] {
       for (let from = 0; from <= to; from++) {
         if (costs[from] === Infinity) continue;
         const piece = typed.slice(from, to);
-        // The small extra cost prefers pieces that are real syllables.
-        const cost = costs[from]! + editDistance(piece, syllable.letters) + (SYLLABLES.has(piece) ? 0 : 0.1);
+        // The small extra costs prefer pieces that are the right syllable, and then those that are a real one.
+        const cost = costs[from]! + editDistance(piece, syllable.letters) + (piece === syllable.letters ? 0 : 0.5) + (SYLLABLES.has(piece) ? 0 : 0.1);
         if (cost < next[to]!) {
           next[to] = cost;
           cut[to] = from;

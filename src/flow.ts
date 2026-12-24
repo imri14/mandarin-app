@@ -1,15 +1,15 @@
 import { app, go, leave, startSession } from './app';
 import { buildNumbers } from './lib/byEar';
 import { dayOf } from './lib/dates';
-import { isShortDay, newMilestones, nextStep, recallMode, stepMinutes, stepsFor, type Step } from './lib/goals';
-import { dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
+import { isShortDay, newMilestones, nextStep, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
+import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
 import { buildKnownSession, buildListening, buildModeSession, buildSession, streak, type Pick } from './lib/scheduler';
 import { canSpeak } from './lib/speech';
 import { save, state } from './lib/store';
 import type { Part } from './lib/types';
 import { flower, lookOf, paint, tile } from './look';
 import { restOf } from './rounds';
-import { button, confetti, h, icon, ICONS, py, type Child } from './ui';
+import { button, confetti, h, icon, ICONS, plural, py, type Child } from './ui';
 
 export const todayText = (): string => dayOf(new Date());
 
@@ -57,6 +57,12 @@ export function dayView(today: string): DayView {
   return { steps, next: nextStep(steps) };
 }
 
+/** Which of these steps makes the day count, by the minutes of each and those that are done already. */
+export function flowerAfter(minutes: number[], done = 0): number {
+  const place = minutes.findIndex((m) => (done += m) >= DAY_MINUTES);
+  return place < 0 ? minutes.length - 1 : place;
+}
+
 /** Whether a step was begun today and still has a part to do. */
 export const begun = (step: Step): boolean => step.have > 0 || !!restOf(step.part, todayText());
 export function minutesLeft(step: Step): number {
@@ -75,13 +81,23 @@ const PRAISE = [
   ['真厉害！', 'Zhēn lìhai!', 'Amazing!'],
 ] as const;
 
+/** The steps of today in small, to see how far the day is. */
+function strip(today: string, steps: Step[], next: Step | null, counts: boolean): HTMLElement {
+  const place = flowerAfter(steps.map(stepMinutes));
+  return h('div', { class: 'strip', role: 'img', 'aria-label': `${steps.filter(stepDone).length} of ${plural(steps.length, 'step')} done today` },
+    ...steps.flatMap((s, i) => [
+      h('span', { class: s === next ? 'now' : stepDone(s) ? 'done' : 'later' }, tile(lookOf(s.part, today), stepDone(s))),
+      ...(i === place ? [flower(counts ? '' : 'grey')] : []),
+    ]));
+}
+
 const COURAGE = ['加油！', 'Jiāyóu!', 'Keep going!'] as const;
 
 /** The end of a step: what is done, and one button for the next thing. */
 export function closing(part: Part, result: string, more: Child[] = [], hard = false): HTMLElement {
   const today = todayText();
   const plan = state.plan!;
-  const { next } = dayView(today);
+  const { steps, next } = dayView(today);
   const day = dayRecord(state, today);
   const complete = !next && part !== 'extra';
   const counts = dayCounts(day);
@@ -93,39 +109,34 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
   if (first) plan.reached.push('flower');
   save();
 
-  paint(complete ? 'red' : undefined, true);
-  const run = streak(state, today);
+  paint(complete || starts ? 'red' : undefined, true);
   const finished = Object.values(day.done ?? {}).reduce((a, b) => a + b, 0);
   const [hanzi, pinyin, english] = hard ? COURAGE : PRAISE[finished % PRAISE.length]!;
-  const banner = complete
-    ? h('section', { class: 'banner' },
-        h('span', { class: 'badge' }, flower()),
-        h('h1', {}, `${dayName(today)} done`),
-        h('p', {}, 'That was everything for today. See you tomorrow!'))
-    : h('section', { class: 'banner' },
-        h('span', { class: 'badge' }, icon(ICONS.check)),
-        h('h1', { lang: 'zh-CN' }, hanzi),
-        h('p', {}, py(pinyin), ` ${english}`),
-        h('p', { class: 'result' }, result));
+  const bloom = first ? 'Children in China get a 小红花 for good work. This is your first one.' : `You have ${flowersSoFar(state)} now.`;
+  const banner = h('section', { class: 'banner' },
+    h('span', { class: 'badge' }, complete || starts ? flower('opens') : icon(ICONS.check)),
+    ...(complete
+      ? [h('h1', {}, `${dayName(today)} done`), h('p', {}, 'That was everything for today. See you tomorrow!')]
+      : starts
+        ? [h('h1', {}, 'Today’s flower!'), h('p', {}, bloom)]
+        : [h('h1', { lang: 'zh-CN' }, hanzi), h('p', {}, py(pinyin), ` ${english}`)]),
+    !complete && h('p', { class: 'result' }, result));
 
   const step = next && part !== 'extra' && h('section', { class: `upnext hue ${lookOf(next.part, today).colour}` },
-    h('h2', {}, 'Next'),
-    h('div', { class: 'step' }, tile(lookOf(next.part, today)), next.title, h('span', { class: 'end' }, `${minutesLeft(next)} min`)),
+    h('div', { class: 'step' }, tile(lookOf(next.part, today)), h('h2', {}, h('span', { class: 'muted' }, 'Next'), next.title), h('span', { class: 'end' }, `${minutesLeft(next)} min`)),
     button('Continue', () => startPart(next.part), 'primary next'));
-  const back = () => leave();
+  const run = streak(state, today);
+  const stars = complete && run > 1 && !cheers.length ? [`${run} days in a row`] : cheers;
 
   return h('div', { class: 'closing' },
     banner,
     h('div', { class: 'sheet' },
       complete && confetti(),
-      starts && h('p', { class: 'gained' }, flower(), h('span', {},
-        first
-          ? 'You get today’s red flower. Children in China get a 小红花 for good work.'
-          : `You get today’s red flower. You have ${flowersSoFar(state)} now.`)),
-      ...cheers.map((c) => h('p', { class: 'gained' }, icon(ICONS.star), h('strong', {}, c))),
-      complete && run > 1 && h('p', { class: 'gained' }, icon(ICONS.star), h('strong', {}, `${run} days in a row`)),
+      part !== 'extra' && strip(today, steps, next, counts),
+      complete && starts && h('p', { class: 'gained' }, flower(), h('span', {}, `Today’s flower! ${bloom}`)),
+      ...stars.map((s) => h('p', { class: 'gained' }, icon(ICONS.star), h('strong', {}, s))),
       step,
-      step ? button('That’s enough for now', () => go('today'), 'quiet') : button('Done', back, 'primary next'),
+      step ? button('That’s enough for now', () => go('today'), 'quiet') : button('Done', leave, 'primary next'),
       ...more));
 }
 

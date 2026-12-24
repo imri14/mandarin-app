@@ -41,7 +41,7 @@ The words of lessons 5 to 15 come by themselves, week by week. For your own, ope
 
 Check the preview of the list, then tap **Save**. Lines that could not be read stay in the box so you can fix them.
 
-Separate several meanings with a slash, not a comma. Text in brackets is a hint and does not need to be typed. You can write tones as numbers (`hai2zi`). A word you already have is merged and keeps its progress. Using the name of an existing lesson adds the words to it, and `Lesson 5` is enough for `Lesson 5: I'm off today`.
+Separate several meanings with a slash, not a comma. Text in brackets is a hint. You can write tones as numbers (`hai2zi`). A word you already have is merged and keeps its progress. Using the name of an existing lesson adds the words to it, and `Lesson 5` is enough for `Lesson 5: I'm off today`.
 
 The word check shows the words you have not practised yet, forty at a time, in characters only, with four meanings to choose from. A word you know at once comes back after one to three weeks. The others are taught as new words.
 
@@ -78,10 +78,12 @@ npm run build
 
 ## How answers are judged and repeated
 
+- What a word means is asked with four choices. Its Chinese is typed, in pinyin or characters.
+- After a right answer the app says it and goes on by itself. A tap goes on at once. After a wrong one it waits for **Next**.
 - Spelling is checked first. A wrong spelling is wrong, and the app shows which syllable.
 - Right spelling with a wrong tone is "almost": it counts in the score, is logged as a tone mistake, and comes back tomorrow.
 - Leaving tones out is accepted, except by ear and in the tone changes quiz.
-- After an answer the voice says the right one. **I can't listen now** changes the rest of a round to writing, for words and numbers, without the voice, and nothing counts as wrong.
+- **I can't listen now** changes the rest of a round to writing, for words and numbers, without the voice, and nothing counts as wrong.
 - Numbers by ear are right or wrong. Commas and spaces do not matter, and 8:05, 805 and 20:05 are the same time. An answer that is not finished, such as a date without the day, gets a hint and is not judged yet.
 - Words come back after 0, 1, 3, 7, 14, 30, 60, 120 or 240 days. A wrong answer moves a word back two steps.
 - A new word is never asked before it was taught: first its card, then you say it twice, then it joins the rounds.
@@ -95,6 +97,7 @@ The files are in `src/data`. Run `npm test` after an edit: it checks that the pi
 - `units.json`: the weeks of the plan, with their words, talk and numbers.
 - `dialogues.json`: each line is speaker, characters, pinyin and English, separated by `|`. The first answer to a question is the right one.
 - `patterns.json`: sentences with gaps such as `{weekday}` for random numbers, times and dates. `or` lists other right orders.
+- `pictures.json`: the emoji on the card of a word.
 - `vocab.json`, `grammar.json`, `translations.json` and `sandhi.json`: the first lessons and the exercises. In a grammar item, `＿` marks the blank.
 
 New words reach phones that already use the app, and a word that was pasted in there before is not added again. A correction to an existing one also needs a line in `CORRECTED` in `src/lib/words.ts`, or you can edit the word on the Words screen.
@@ -102,3 +105,5 @@ New words reach phones that already use the app, and a word that was pasted in t
 The kinds of random questions are listed in `src/lib/drills.ts`, and how they are asked by ear in `src/lib/byEar.ts`. How numbers are said is in `src/lib/numerals.ts`, and times and dates are in `src/lib/timesAndDates.ts`. The steps of a day are in `src/lib/goals.ts`, and the plan behind them in `src/lib/plan.ts`.
 
 Each step has a colour and a character, in `src/look.ts` and at the top of `src/styles.css`. The outlines in `glyphs.json` are drawn from the font [LXGW WenKai](https://github.com/lxgw/LxgwWenKai), and the letters are [Onest](https://fontsource.org/fonts/onest). Both are under the SIL Open Font License 1.1.
+
+The strokes of the characters come from [Make Me a Hanzi](https://github.com/skishore/makemeahanzi), through the package [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data). They are under the Arphic Public License, which the build puts next to them as `strokes/LICENSE.txt`. The build has the 3,755 most common characters in a small file each, and a phone loads only the ones it shows. `src/characters.ts` draws them.

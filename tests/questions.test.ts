@@ -14,7 +14,7 @@ const item = (mode: Mode, itemId: string, typed: string) => grade(state, makeQue
 
 describe('word questions', () => {
   it('calls out the spelling mix-ups from real lessons', () => {
-    expect(word('toPinyin', '学生', 'xueshang')).toMatchObject({ outcome: 'wrong', message: 'Wrong spelling: syllable 2 is sheng, not shang.' });
+    expect(word('toPinyin', '学生', 'xueshang')).toMatchObject({ outcome: 'wrong', message: 'Syllable 2 is sheng, not shang.' });
     expect(word('toPinyin', '他', 'he')).toMatchObject({ outcome: 'wrong', message: '“he” is the English. The pinyin is tā.' });
     const ban = word('toPinyin', '本', 'ban');
     expect(ban).toMatchObject({ outcome: 'wrong', mistake: { skill: 'spelling', detail: 'ben typed as ban' } });
@@ -45,11 +45,20 @@ describe('word questions', () => {
       expect(word('fromEnglish', '面条儿', typed)).toMatchObject({ outcome: 'correct', answer: { hanzi: '面条儿', pinyin: 'miàntiáor' } });
     }
     expect(word('fromEnglish', '面条儿', 'miǎntiáo').outcome).toBe('almost');
-    expect(word('toPinyin', '面条儿', 'miàntiáo')).toMatchObject({ outcome: 'wrong', message: 'Wrong spelling: r is missing.' });
+    expect(word('toPinyin', '面条儿', 'miàntiáo')).toMatchObject({ outcome: 'wrong', message: 'r is missing.' });
     expect(word('fromEnglish', '哪儿', '哪').outcome).toBe('wrong');
     expect(word('fromEnglish', '哪儿', 'nǎ').outcome).toBe('wrong');
   });
-  it('lets a wrong English answer be overruled', () => expect(word('meaning', '学生', 'pupil')).toMatchObject({ outcome: 'wrong', canOverrule: true }));
+  it('asks for the meaning with choices, and names the word that was mixed up', () => {
+    const { input, options } = makeQuestion(state, { mode: 'meaning', itemId: state.words[0]!.id })!;
+    expect(input).toBe('options');
+    expect(options).toHaveLength(4);
+    expect(options).toContain('student');
+    expect(word('meaning', '学生', 'student').outcome).toBe('correct');
+    expect(word('meaning', '学生', 'noodles')).toMatchObject({ outcome: 'wrong', message: '“noodles” is 面条儿 miàntiáor.' });
+    expect(word('meaning', '学生', '?')).toMatchObject({ outcome: 'wrong' });
+  });
+  it('lets a wrong translation be overruled', () => expect(item('translation', 't01', 'wo you er ge jiejie')).toMatchObject({ outcome: 'wrong', canOverrule: true }));
 });
 
 describe('exercises', () => {
@@ -100,6 +109,7 @@ describe('exercises', () => {
   });
   it('underlines the characters that are missing', () => {
     expect(item('drill', 'n99999:35020', '三万五千二十').missing).toEqual([false, false, false, false, true, false, false]);
+    expect(item('drill', 'part:15:15', '上午三点一刻')).toMatchObject({ missing: [true, false, false, false, false, false], extra: [true, false, false, false, false, false] });
     expect(item('drill', 'monthDay:12-25', '十二月二五日')).toMatchObject({ answer: { hanzi: '十二月二十五日' }, missing: [false, false, false, false, true, false, false] });
   });
   it('accepts a less usual way, and shows the usual one', () => {
@@ -123,5 +133,5 @@ describe('exercises', () => {
 });
 
 it('does not pick at syllables when the answer is completely different', () => {
-  expect(item('drill', 'n9999:2000', 'ni hao').message).toBe('This is the right answer:');
+  expect(item('drill', 'n9999:2000', 'ni hao').message).toBeUndefined();
 });

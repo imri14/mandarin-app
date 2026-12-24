@@ -1,8 +1,12 @@
+import { phrases } from './lib/phrases';
 import { numbersToMarks, toneBefore, type Tone } from './lib/pinyin';
 import { canSpeak, speak } from './lib/speech';
 
 export type Child = Node | string | false | null | undefined;
 type Props = Record<string, unknown>;
+
+/** The children that are really there, because a condition leaves a false or null behind. */
+export const only = (children: Child[]): (Node | string)[] => children.filter((c): c is Node | string => c !== false && c !== null && c !== undefined);
 
 /** Makes an element. Text always goes in as text, so pasted words can never run as HTML. */
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
@@ -14,11 +18,17 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
     else if (name === 'value') (el as HTMLInputElement).value = String(value);
     else el.setAttribute(name, value === true ? '' : String(value));
   }
-  el.append(...children.filter((c): c is Node | string => c !== false && c !== null && c !== undefined));
+  el.append(...only(children));
   return el;
 }
 
-export const zh = (text: string, cls = ''): HTMLElement => h('span', { lang: 'zh-CN', class: `zh ${cls}`.trim() }, text);
+export const zh = (text: string, cls = ''): HTMLElement =>
+  h('span', { lang: 'zh-CN', class: `zh ${cls}`.trim() }, ...phrases(text).flatMap((part, i) => (i ? [h('wbr'), part] : [part])));
+/** Tells the styles how long a Chinese line is, so that it gets smaller before it breaks. */
+export function fitted(line: HTMLElement): HTMLElement {
+  line.style.setProperty('--count', String([...line.textContent!].length));
+  return line;
+}
 export const py = (text: string, cls = ''): HTMLElement => h('span', { lang: 'zh-Latn-pinyin', class: `py ${cls}`.trim() }, text);
 
 export function button(label: string, onclick: () => void, cls = '', props: Props = {}): HTMLButtonElement {
@@ -42,9 +52,13 @@ export const ICONS = {
   star: 'M12 4l2.3 4.9 5.2.7-3.8 3.7.9 5.3L12 16.1l-4.6 2.5.9-5.3L4.5 9.6l5.2-.7z',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   play: 'M8 5.5v13l10.5-6.5z',
-  stop: 'M7 7h10v10H7z',
+  pause: 'M9 6.5v11M15 6.5v11',
+  light: 'M9.5 18h5M10.5 21h3M12 3.5a5.8 5.8 0 0 0-3.4 10.5c.6.5.9 1.1.9 1.8h5c0-.7.3-1.3.9-1.8A5.8 5.8 0 0 0 12 3.5',
   mic: 'M12 14.5a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3M6 11.5a6 6 0 0 0 12 0M12 17.5V21',
 } as const;
+
+/** Takes the place of the question once it is answered. */
+export const rightLine = (text = 'Right'): HTMLElement => h('p', { class: 'ask right', role: 'status' }, icon(ICONS.check), text);
 
 /** A circle that fills up, with a number or an icon inside. */
 export function ring(have: number, need: number, ...inside: Child[]): HTMLElement {
@@ -89,13 +103,6 @@ export function askToStop(text: string, stop: () => void): void {
   document.body.append(box);
   box.showModal();
 }
-
-const cell = (c: string): HTMLElement => h('span', { class: 'cell' }, c);
-/** A word in large characters, each in its square as in a Chinese exercise book. A sentence is only large. */
-export const big = (hanzi: string): HTMLElement => {
-  const chars = [...hanzi];
-  return chars.length <= 4 && /^\p{Script=Han}+$/u.test(hanzi) ? h('span', { lang: 'zh-CN', class: 'huge cells', style: `--count:${chars.length}` }, ...chars.map(cell)) : zh(hanzi, 'huge long');
-};
 
 export const SPEAKER = 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11';
 

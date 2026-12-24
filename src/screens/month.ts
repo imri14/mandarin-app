@@ -11,25 +11,32 @@ export const shortDate = (day: string): string => toDate(day).toLocaleDateString
 const NAMES: Record<MonthDay['state'], string> = { full: 'red flower', done: 'red flower', saved: 'rest day', missed: 'no practice', today: 'today', later: 'to come' };
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-/** The week before the first month, if something was done in it. */
+/** The week before the first month, from the first day on which something was done. */
 function warmUp(today: string): MonthDay[] {
   const { start, month } = state.plan!;
   const from = addDays(weekStart(start), -7);
   const days = Array.from({ length: 14 }, (_, i) => addDays(from, i)).filter((day) => day < start);
-  if (month > 1 || !days.some((day) => day === today || dayCounts(state.days[day]))) return [];
-  return days.map((day) => ({ day, state: dayCounts(state.days[day]) ? 'done' : day === today ? 'today' : 'later' }));
+  const first = days.findIndex((day) => day === today || dayCounts(state.days[day]));
+  if (month > 1 || first < 0) return [];
+  return days.slice(first).map((day) => ({ day, state: dayCounts(state.days[day]) ? 'done' : day === today ? 'today' : day < today ? 'missed' : 'later' }));
 }
 
-/** The month on trial, with a red flower for each day that is done. */
+/** The month on trial as a garden: every day to come is a pale flower, and turns red once it is done. */
 export function monthGrid(today: string): HTMLElement {
   const days = [...warmUp(today), ...monthDays(state, today)];
   // The columns are the days of the week, so the first row may start later.
   const gap = (toDate(days[0]!.day).getDay() + 6) % 7;
+  const inside = (day: string, s: MonthDay['state'], i: number) => {
+    const date = toDate(day);
+    const month = (!i || date.getDate() === 1) && h('small', {}, date.toLocaleDateString('en-GB', { month: 'short' }));
+    if (s === 'full' || s === 'done') return [month, flower()];
+    return [month, (s === 'today' || s === 'later') && flower('pale'), h('b', {}, String(date.getDate()))];
+  };
   return h('div', {},
     h('div', { class: 'weekdays', 'aria-hidden': 'true' }, ...WEEKDAYS.map((name) => h('span', {}, name[0]!))),
     h('ol', { class: 'days' }, ...days.map(({ day, state: s }, i) =>
       h('li', { class: `${s} ${day === today ? 'now' : ''}`.trim(), style: i === 0 && gap ? `grid-column-start:${gap + 1}` : undefined, 'aria-label': `${shortDate(day)}: ${NAMES[s]}` },
-        s === 'full' || s === 'done' ? flower() : String(toDate(day).getDate())))),
+        ...inside(day, s, i)))),
     days.some((d) => d.state === 'saved') && h('p', { class: 'legend' }, 'Green is a rest day.'));
 }
 

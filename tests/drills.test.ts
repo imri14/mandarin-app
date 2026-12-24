@@ -48,8 +48,8 @@ describe('dates', () => {
     ['dayTime:7 12:15', '星期天中午十二点一刻'],
   ])('%s is %s', (id, hanzi) => expect(usual(id)).toBe(hanzi));
   it('shows the date in English', () => {
-    expect(readDrill('fullDate:2026-12-25')!.text).toBe('December 25, 2026');
-    expect(readDrill('fullDate:2026-12-25 weekday')!.text).toBe('Friday, December 25');
+    expect(readDrill('fullDate:2026-12-25')!.text).toBe('25\u00a0December 2026');
+    expect(readDrill('fullDate:2026-12-25 weekday')!.text).toBe('Friday 25\u00a0December');
     expect(readDrill('dayTime:5 19:30')!.text).toBe('Friday, 7:30 p.m.');
   });
 });

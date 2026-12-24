@@ -84,12 +84,18 @@ function editForm(w: Word, done: () => void): HTMLElement {
   );
 }
 
+/** How many of these words are known, being learned and new, as one line in three colours. */
+function levelBar(words: Word[]): HTMLElement {
+  const count = (level: Filter) => words.filter((w) => levelOf(state.progress[w.id]) === level).length;
+  return h('span', { class: 'levels', 'aria-hidden': 'true' }, ...FILTERS.filter(([level]) => count(level)).map(([level]) => h('i', { class: level, style: `flex:${count(level)}` })));
+}
+
 export function libraryScreen(): HTMLElement {
   const list = h('div');
   const weak = weakWords(state).length;
   const weakRow = h('ul', { class: 'list' }, linkRow('Weak words', () => go('weak'), String(weak)));
-  const levels = h('div', { class: 'levels', 'aria-hidden': 'true' });
-  const filters = h('div', { class: 'filters', role: 'group', 'aria-label': 'Show' });
+  const levels = h('div', {});
+  const filters = h('div', { class: 'filters counted', role: 'group', 'aria-label': 'Show' });
   const box = h('input', {
     type: 'search',
     class: 'field',
@@ -119,6 +125,7 @@ export function libraryScreen(): HTMLElement {
   const open = new Set<string>();
   function lessonRow(id: string, name: string, words: Word[]): HTMLElement {
     const fold = foldOut([name, String(words.length)]);
+    fold.querySelector('summary')!.append(levelBar(words));
     const inside = fold.lastElementChild!;
     // The words are only drawn once they are looked at.
     fold.addEventListener('toggle', () => {
@@ -136,7 +143,7 @@ export function libraryScreen(): HTMLElement {
 
   function draw(): void {
     const count = (level: Filter) => (level === 'all' ? state.words : wordsAt(state, level)).length;
-    levels.replaceChildren(...FILTERS.filter(([level]) => level !== 'all' && count(level)).map(([level]) => h('i', { class: level, style: `flex:${count(level)}` })));
+    levels.replaceChildren(levelBar(state.words));
     filters.replaceChildren(
       ...FILTERS.filter(([level]) => level === filter || count(level)).map(([level, label]) =>
         h('button', { type: 'button', 'aria-pressed': String(level === filter), onclick: () => {

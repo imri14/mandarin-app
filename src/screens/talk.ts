@@ -101,9 +101,9 @@ export function talkScreen(): HTMLElement {
   /** One sentence is put right before the second take. */
   function mend(sound: Blob | null): void {
     show(topic, '', stop,
-      h('h1', {}, 'Which sentence was hardest?'),
+      h('h1', {}, 'Say the hardest sentence three times'),
       sound && player(sound, 'Round 1'),
-      h('p', { class: 'muted' }, 'Play that sentence, and say it three times.'),
+      h('p', { class: 'muted' }, 'Listen to each sentence before you say it.'),
       models(lines),
       h('div', { class: 'onward' }, button('Next: 45 seconds', () => speak(1), 'primary next')));
   }

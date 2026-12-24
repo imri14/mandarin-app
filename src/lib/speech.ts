@@ -47,6 +47,7 @@ export function speak(text: string, { rate = 0.8, pitch = 1 }: { rate?: number |
   });
 }
 
+/** Stops the voice. Never while nothing is playing, for the reason above. */
 export const hush = (): void => {
-  if (voice) speechSynthesis.cancel();
+  if (voice && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
 };

@@ -61,8 +61,7 @@ export function writeScreen(): HTMLElement {
       } },
         field.input,
         field.tones,
-        chips.length > 0 && h('p', { class: 'muted' }, 'Tap a word to use it.'),
-        h('div', { class: 'chips' }, ...chips.map((c) => c.chip)),
+        chips.length > 0 && h('div', { class: 'chips sideways', role: 'group', 'aria-label': 'Words to use' }, ...chips.map((c) => c.chip)),
         next));
     scrollTo(0, 0);
     field.input.focus({ preventScroll: true });
@@ -73,7 +72,7 @@ export function writeScreen(): HTMLElement {
     const copy = async () => {
       const text = `Please correct my Chinese sentences and explain each mistake in one line:\n${texts.map((t, i) => `${i + 1}. ${t}`).join('\n')}`;
       copied.textContent = await navigator.clipboard.writeText(text).then(
-        () => 'Copied. Paste it to your tutor or to Claude.',
+        () => 'Copied. Now send it to your tutor or to Claude.',
         () => 'This browser does not allow copying. Select the text by hand.',
       );
     };

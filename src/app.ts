@@ -1,3 +1,4 @@
+import { hush } from './lib/speech';
 import type { Colour } from './look';
 import type { Pick } from './lib/scheduler';
 import type { Part } from './lib/types';
@@ -28,7 +29,10 @@ export function go(screen: string): void {
   if (location.hash === `#${screen}`) dispatchEvent(new HashChangeEvent('hashchange'));
   else location.hash = screen;
 }
-export const leave = (): void => go(app.last);
+export function leave(): void {
+  hush();
+  go(app.last);
+}
 
 export function startSession(picks: Pick[], part: Part = 'extra', colour: Colour = 'blue', rest?: Rest): void {
   if (!picks.length && !rest) return;

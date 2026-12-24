@@ -60,7 +60,8 @@ const current = (): string => {
   return name in SCREENS ? name : 'today';
 };
 
-function render(): void {
+/** `arrives` is for a new screen, and not for the same one with new data. */
+function render(arrives = false): void {
   const name = current();
   const asking = ASKING.includes(name);
   if (!asking) {
@@ -78,11 +79,11 @@ function render(): void {
       ),
     );
   const problem = saveProblem ? h('p', { class: 'notice bad', role: 'alert' }, saveProblem) : null;
-  root.replaceChildren(h('main', { class: name }, problem, SCREENS[name]!()), ...(nav ? [nav] : []));
+  root.replaceChildren(h('main', { class: `${name} ${arrives ? 'arrives' : ''}` }, problem, SCREENS[name]!()), ...(nav ? [nav] : []));
   scrollTo(0, 0);
 }
 
-addEventListener('hashchange', render);
+addEventListener('hashchange', () => render(true));
 /** Draws the screen again, but never in the middle of a question or some typing. */
 const refresh = (): void => {
   if (!ASKING.includes(current()) && current() !== 'add') render();
@@ -90,6 +91,25 @@ const refresh = (): void => {
 // The speaker buttons appear once a voice loads.
 onVoiceChange(refresh);
 onOtherTab(refresh);
+/** Someone who taps twice means the button that was there first, and not the one that has come in its place. */
+const TWICE = 400;
+let tapped = { button: document.body as Element, time: -TWICE, x: 0, y: 0 };
+addEventListener('click', (e) => {
+  const time = performance.now();
+  const same = Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 40;
+  // A key on a keyboard has no `detail`.
+  if (e.detail && same && time - tapped.time < TWICE && !tapped.button.isConnected) {
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
+  const target = e.target as Element;
+  tapped = { button: target.closest('a, button, summary, label') ?? target, time, x: e.clientX, y: e.clientY };
+}, true);
+// The ring around the chosen button is for someone who moves with the Tab key, not for someone who taps.
+const { classList } = document.documentElement;
+addEventListener('pointerdown', () => classList.add('taps'), true);
+addEventListener('keydown', (e) => e.key === 'Tab' && classList.remove('taps'), true);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', matchBar);
 // When the app is reopened on another day, other words are due.
 let lastDay = todayText();
@@ -102,4 +122,4 @@ document.addEventListener('visibilitychange', () => {
   refresh();
 });
 if (current() === 'quiz') go('today');
-render();
+render(true);
