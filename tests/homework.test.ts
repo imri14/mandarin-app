@@ -169,6 +169,18 @@ describe('the homework as a step of the day', () => {
     expect(step(state, '2026-12-25')).toMatchObject({ need: 2, have: 2 });
     expect(nextPart(state, homework)).toBeUndefined();
   });
+  it('goes on with its next part, also when it was begun before the word check', () => {
+    const state = emptyState();
+    seedStarterWords(state, NOW);
+    state.plan = newPlan(TODAY);
+    const next = (after?: Part) => nextStep(steps(state, TODAY), after)?.part;
+    finish(state, TODAY);
+    expect(next('homework')).toBe('homework');
+    // On Today the order stays.
+    expect(next()).toBe('check');
+    for (let i = 1; i < partsOf(homework).length; i++) finish(state, TODAY);
+    expect(next('homework')).toBe('check');
+  });
   it('stays on the list until the end of the day it was done, and is gone the next day', () => {
     const state = on(TODAY);
     const before = parts(state, TODAY);

@@ -47,8 +47,14 @@ export interface Step {
 
 export const stepMinutes = (s: Step): number => s.minutes * s.need;
 export const stepDone = (s: Step): boolean => s.have >= s.need;
-/** The lesson has its own time of day, so nothing waits for it. */
-export const nextStep = (steps: Step[]): Step | null => steps.find((s) => s.part !== 'lesson' && !stepDone(s)) ?? null;
+/**
+ * The first step that is open. After one part of a step, the rest of it comes first, also when it was done out of turn.
+ * The lesson has its own time of day, so nothing waits for it.
+ */
+export function nextStep(steps: Step[], after?: Part): Step | null {
+  const open = steps.filter((s) => s.part !== 'lesson' && !stepDone(s));
+  return open.find((s) => s.part === after) ?? open[0] ?? null;
+}
 
 /** Words that were never asked. This week's are left out, because each of them gets its card. */
 export function wordsToCheck(state: State, today: string): Word[] {

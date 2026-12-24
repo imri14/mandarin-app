@@ -58,9 +58,9 @@ export interface DayView {
   steps: Step[];
   next: Step | null;
 }
-export function dayView(today: string): DayView {
+export function dayView(today: string, after?: Part): DayView {
   const steps = stepsFor(state, today, canSpeak());
-  return { steps, next: nextStep(steps) };
+  return { steps, next: nextStep(steps, after) };
 }
 
 /** Which of these steps makes the day count, by the minutes of each and those that are done already. */
@@ -104,7 +104,7 @@ const COURAGE = ['加油！', 'Jiāyóu!', 'Keep going!'] as const;
 export function closing(part: Part, result: string, more: Child[] = [], hard = false): HTMLElement {
   const today = todayText();
   const plan = state.plan!;
-  const { steps, next } = dayView(today);
+  const { steps, next } = dayView(today, part);
   const day = dayRecord(state, today);
   const complete = !next && part !== 'extra';
   const counts = dayCounts(day);
