@@ -76,8 +76,10 @@ export interface Feedback {
   /** And which ones of what was typed do not belong there. */
   extra?: boolean[];
   answer: { hanzi?: string; pinyin?: string; english?: string };
-  /** What was typed instead, in Chinese, to compare the two by ear. */
-  yours?: Answer & { say: string };
+  /** What was written, in Chinese, if only a word was tapped or digits were typed. A number can be heard, too. */
+  yours?: { hanzi: string; pinyin?: string; say?: string };
+  /** The number that was written in Chinese instead, in digits. */
+  amount?: string;
   why?: string;
   say: string;
   skills: SkillResults;
@@ -207,44 +209,52 @@ const wrong = (skill: Skill, answer: Feedback['answer'], say: string, message?: 
 
 /** Grades characters or pinyin against several stored answers. */
 function gradeChinese(input: string, answers: Answer[], skill: Skill): Feedback {
-  const first = answers[0]!;
   if (hasHan(input)) {
     const typed = hanOnly(input);
     const match = answers.find((a) => hanOnly(a.hanzi) === typed);
     if (match) return { outcome: 'correct', answer: match, say: match.hanzi, skills: { [skill]: true } };
-    return wrong(skill, first, first.hanzi);
+    const near = nearest(typed, answers, (a) => hanOnly(a.hanzi));
+    return { ...wrong(skill, near, near.hanzi), ...differences(input, near.hanzi) };
   }
+  const letters = (text: string) => readPinyin(text).letters;
   const r = checkAnyPinyin(input, answers);
-  // A far-off answer is compared with the main one, not with whichever variant happens to be nearest.
-  const answer = r.verdict === 'spelling' ? first : answers[r.index]!;
-  const shown = r.verdict === 'spelling' ? checkPinyin(input, first.pinyin, { hanzi: first.hanzi }) : r;
-  return gradePinyin(shown, skill, answer, answer.hanzi);
+  if (r.verdict !== 'spelling') return gradePinyin(r, skill, answers[r.index]!, answers[r.index]!.hanzi);
+  const near = nearest(letters(input), answers, (a) => letters(a.pinyin));
+  return gradePinyin(checkPinyin(input, near.pinyin, { hanzi: near.hanzi }), skill, near, near.hanzi);
 }
 
-/** For each character of the answer, whether it is missing from what was typed. */
-function missingCharacters(typed: string, want: string): boolean[] {
-  // How many characters the rest of both texts have in common, in the same order.
-  const common = Array.from({ length: typed.length + 1 }, () => new Array<number>(want.length + 1).fill(0));
+/** The right answer that is nearest to what was typed, or the usual one if none of them is near. So 二十五日 is not marked down for not being 二十五号. */
+function nearest(typed: string, answers: Answer[], plain: (a: Answer) => string): Answer {
+  const [near, distance] = answers.map((a): [Answer, number] => [a, editDistance(typed, plain(a))]).sort((a, b) => a[1] - b[1])[0]!;
+  return distance > plain(near).length / 2 ? answers[0]! : near;
+}
+
+/** Which characters of the right answer are missing, and which ones of what was typed are wrong or in the wrong place. Nothing if most of it is wrong. */
+function differences(typed: string, want: string): Pick_<Feedback, 'missing' | 'extra'> {
+  // What the rest of both texts have in common, in the same order: 100 points for a character, and one more if it comes right after another.
+  // That keeps a mistake in one piece. In 二十五号十二月 it is 十二月 that is in the wrong place.
+  const table = () => Array.from({ length: typed.length + 1 }, () => new Array<number>(want.length + 1).fill(0));
+  const rest = table();
+  const restAfter = table();
+  const take = (i: number, j: number) => (typed[i] === want[j] ? 100 + restAfter[i + 1]![j + 1]! : -Infinity);
+  const skip = (i: number, j: number) => Math.max(rest[i + 1]![j]!, rest[i]![j + 1]!);
   for (let i = typed.length - 1; i >= 0; i--) {
     for (let j = want.length - 1; j >= 0; j--) {
-      common[i]![j] = typed[i] === want[j] ? common[i + 1]![j + 1]! + 1 : Math.max(common[i + 1]![j]!, common[i]![j + 1]!);
+      rest[i]![j] = Math.max(take(i, j), skip(i, j));
+      restAfter[i]![j] = Math.max(take(i, j) + 1, skip(i, j));
     }
   }
-  const missing: boolean[] = [];
-  let i = 0;
-  for (let j = 0; j < want.length; j++) {
-    while (i < typed.length && typed[i] !== want[j] && common[i + 1]![j]! > common[i]![j + 1]!) i++;
-    missing.push(typed[i] !== want[j]);
-    if (typed[i] === want[j]) i++;
+  const isWord = (c: string) => /[\p{L}\p{N}]/u.test(c);
+  const missing = Array.from(want, isWord);
+  const extra = Array.from(typed, isWord);
+  for (let i = 0, j = 0, after = 0; i < typed.length && j < want.length; ) {
+    const same = take(i, j) + after >= skip(i, j);
+    if (same) extra[i++] = missing[j++] = false;
+    else if (rest[i + 1]![j]! > rest[i]![j + 1]!) i++;
+    else j++;
+    after = same ? 1 : 0;
   }
-  return missing;
-}
-
-/** Says what a wrong number means, which shows the mistake better than the spelling does. */
-function numberMessage(input: string, want: number): string | undefined {
-  const got = readNumber(input);
-  if (got === null) return undefined;
-  return got === want ? 'The amount is right, but it is said a little differently.' : `You wrote ${got.toLocaleString('en-US')}.`;
+  return missing.filter(Boolean).length > want.length / 2 ? {} : { missing, extra };
 }
 
 /** Grades a random number, time or date, which can be said in many ways. */
@@ -262,25 +272,21 @@ function gradeDrill(input: string, drill: Drill): Feedback {
     return loose ? { ...graded, answer: usual, say: usual.hanzi, message: 'That is right too. The usual way is below.' } : graded;
   }
 
-  // Compared with the nearest right answer, so that 二十五日 is not marked down for not being 二十五号.
-  const [near, distance] = drill.answers
-    .map((a): [Answer, number] => [a, editDistance(typed, plain(a))])
-    .sort((a, b) => a[1] - b[1])[0]!;
-  const far = distance > plain(near).length / 2;
-  const model = far ? usual : near;
+  const model = nearest(typed, drill.answers, plain);
   const digits = /\d/.test(input) && (han || !typed);
-  const message = digits
-    ? 'Write it in characters or pinyin, without digits.'
-    : drill.number === undefined
-      ? undefined
-      : numberMessage(input, drill.number);
-  const graded = han
+  const { message: spelling, ...graded } = han
     ? wrong('grammar', model, model.hanzi)
     : gradePinyin(checkPinyin(input, model.pinyin, { hanzi: model.hanzi }), 'grammar', model, model.hanzi);
+  // What a wrong number means shows the mistake better than the spelling does.
+  const number = drill.number === undefined || digits ? null : readNumber(input);
+  const message = digits
+    ? 'Write it in characters or pinyin, without digits.'
+    : number === null ? spelling : number === drill.number ? 'The amount is right, but it is said a little differently.' : undefined;
   return {
     ...graded,
     ...(message ? { message } : {}),
-    ...(han && !far ? { missing: missingCharacters(typed, model.hanzi), extra: missingCharacters(model.hanzi, typed) } : {}),
+    ...(number !== null && number !== drill.number ? { amount: number.toLocaleString('en-US') } : {}),
+    ...(han ? differences(input.replace(/〇/g, '零'), model.hanzi) : {}),
     why: drill.why,
   };
 }
@@ -299,7 +305,7 @@ function gradeByEar(input: string, itemId: string): Feedback {
   const typed = result?.typed;
   return {
     ...wrong('listening', answer, say),
-    ...(typed ? { yours: { ...typed.answers[0]!, say: spoken(typed) } } : {}),
+    ...(typed ? { yours: { ...typed.answers[0]!, say: spoken(typed) }, ...differences(typed.answers[0]!.hanzi, answer.hanzi) } : {}),
     mistake: { skill: 'listening', detail: `${drill.text} heard as ${input.trim()}` },
     why: drill.why,
   };
@@ -362,7 +368,7 @@ function gradeWord(state: State, q: Question, w: Word, input: string): Feedback 
         message: `${twin.hanzi} ${twin.pinyin} also fits. The word asked for is below.`,
       };
     }
-    if (hasHan(input)) return wrong(skill, answer, w.hanzi);
+    if (hasHan(input)) return { ...wrong(skill, answer, w.hanzi), ...differences(input, w.hanzi) };
     if (matchEnglish(input, w.meanings)) {
       return wrong(skill, answer, w.hanzi, `“${input.trim()}” is the English. The pinyin is ${w.pinyin}.`);
     }
@@ -376,17 +382,14 @@ function gradeWord(state: State, q: Question, w: Word, input: string): Feedback 
 }
 
 /** The tiles in the order they were tapped, against every right order. */
-function gradeSentence(input: string, { english, model, accepted, why }: Sentence): Feedback {
-  const answer = { ...model, english };
-  if (accepted.has(input)) {
-    const same = input === hanOnly(model.hanzi);
-    return { outcome: 'correct', answer: same ? answer : { hanzi: input, english }, say: input, skills: { grammar: true } };
-  }
-  const want = hanOnly(model.hanzi);
+function gradeSentence(input: string, { english, orders, accepted, why }: Sentence): Feedback {
+  const near = nearest(input, orders, (a) => hanOnly(a.hanzi));
+  const want = hanOnly(near.hanzi);
+  if (accepted.has(input)) return { outcome: 'correct', answer: input === want ? { ...near, english } : { hanzi: input, english }, say: input, skills: { grammar: true } };
   const sameWords = [...input].sort().join('') === [...want].sort().join('');
   return {
-    ...wrong('grammar', answer, model.hanzi, sameWords ? 'The right words, in another order.' : undefined),
-    ...(sameWords ? {} : { missing: missingCharacters(input, model.hanzi).map((m, i) => m && hasHan(model.hanzi[i]!)), extra: missingCharacters(model.hanzi, input) }),
+    ...wrong('grammar', { ...near, english }, near.hanzi, sameWords ? 'The right words, in another order.' : undefined),
+    ...differences(input, near.hanzi),
     why,
   };
 }
@@ -409,14 +412,11 @@ export function grade(state: State, q: Question, input: string): Feedback {
       const g = find(grammar, q.itemId)!;
       const right = g.answers.includes(input);
       const best = g.choices.find((c) => c.hanzi === (right ? input : g.answers[0]))!;
-      const answer = {
-        hanzi: g.sentence.replace('＿', best.hanzi),
-        pinyin: g.pinyin.replace('＿', best.pinyin),
-        english: g.english,
-      };
+      const whole = (word: string) => g.sentence.replace('＿', word);
+      const answer = { hanzi: whole(best.hanzi), pinyin: g.pinyin.replace('＿', best.pinyin), english: g.english };
       const graded: Feedback = right
         ? { outcome: 'correct', answer, say: answer.hanzi, skills: { grammar: true } }
-        : wrong('grammar', answer, answer.hanzi, `Use ${g.answers.join(' or ')}, not ${input}.`);
+        : { ...wrong('grammar', answer, answer.hanzi), yours: { hanzi: whole(input) }, ...differences(whole(input), answer.hanzi) };
       return { ...graded, why: g.why };
     }
     case 'drill': {

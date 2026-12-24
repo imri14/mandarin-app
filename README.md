@@ -86,7 +86,7 @@ npm run build
 ## How answers are judged and repeated
 
 - What a word means is asked with four choices. Its Chinese is typed, in pinyin or characters.
-- After a right answer the app says it and goes on by itself. A tap goes on at once. After a wrong one it waits for **Next**.
+- After a right answer the app says it and goes on by itself. A tap goes on at once. After a wrong one it shows what you wrote below the right answer, with the wrong words underlined, and waits for **Next**.
 - Spelling is checked first. A wrong spelling is wrong, and the app shows which syllable.
 - Right spelling with a wrong tone is "almost": it counts in the score, is logged as a tone mistake, and comes back tomorrow.
 - Leaving tones out is accepted, except by ear and in the tone changes quiz.

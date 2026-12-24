@@ -22,9 +22,11 @@ describe('sentences from tiles', () => {
     for (const { itemId } of buildSentences(late(), 1500, TODAY, random)) {
       const s = readSentence(itemId, random)!;
       seen.add(itemId.split(':')[0]!);
-      const want = hanOnly(s.model.hanzi);
-      expect(s.accepted).toContain(want);
-      fits(s.model.hanzi, s.model.pinyin);
+      const want = hanOnly(s.orders[0]!.hanzi);
+      for (const { hanzi, pinyin } of s.orders) {
+        expect(s.accepted).toContain(hanOnly(hanzi));
+        fits(hanzi, pinyin);
+      }
       s.tiles.forEach((t) => fits(t.hanzi, t.pinyin));
       // The tiles have every character of the usual sentence, as often as it needs them.
       const left = s.tiles.map((t) => t.hanzi).join('').split('');
@@ -48,9 +50,9 @@ describe('sentences from tiles', () => {
     const state = emptyState();
     const ask = (itemId: string, typed: string) => grade(state, makeQuestion(state, { mode: 'build', itemId })!, typed);
     const id = buildSentences(late(), 1, TODAY, seeded(7))[0]!.itemId;
-    const { accepted, model } = readSentence(id)!;
+    const { accepted, orders } = readSentence(id)!;
     for (const right of accepted) expect(ask(id, right).outcome).toBe('correct');
-    const mixed = [...hanOnly(model.hanzi)].reverse().join('');
+    const mixed = [...hanOnly(orders[0]!.hanzi)].reverse().join('');
     expect(ask(id, mixed)).toMatchObject({ outcome: 'wrong', message: 'The right words, in another order.' });
     expect(ask(id, '?').outcome).toBe('wrong');
   });

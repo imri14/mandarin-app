@@ -11,6 +11,12 @@ const word = (mode: Mode, hanzi: string, typed: string) => {
   return grade(state, makeQuestion(state, { mode, itemId })!, typed);
 };
 const item = (mode: Mode, itemId: string, typed: string) => grade(state, makeQuestion(state, { mode, itemId })!, typed);
+/** What is underlined in the right answer, and in what was written. */
+const underlined = (mode: Mode, itemId: string, typed: string) => {
+  const { answer, yours, missing, extra } = item(mode, itemId, typed);
+  const pick = (text: string, marked: boolean[] = []) => [...text].filter((_, i) => marked[i]).join('');
+  return [pick(answer.hanzi!, missing), pick(yours?.hanzi ?? typed, extra)];
+};
 
 describe('word questions', () => {
   it('calls out the spelling mix-ups from real lessons', () => {
@@ -71,6 +77,12 @@ describe('exercises', () => {
     expect(item('blank', 'g05', '没有').outcome).toBe('correct');
     expect(item('blank', 'g05', '有')).toMatchObject({ outcome: 'wrong', why: expect.any(String) });
   });
+  it('shows the whole sentence with the word that was chosen', () => {
+    expect(item('blank', 'g01', '没')).toMatchObject({ answer: { hanzi: '我有一个姐姐。' }, yours: { hanzi: '我没一个姐姐。' } });
+    expect(underlined('blank', 'g01', '没')).toEqual(['有', '没']);
+    // Only 没 is missing here.
+    expect(underlined('blank', 'g05', '有')).toEqual(['没', '']);
+  });
   it.each([
     ['n99:22', '二十二', 'correct'],
     ['n999:102', 'yi1 bai3 ling2 er4', 'correct'],
@@ -101,8 +113,9 @@ describe('exercises', () => {
     ['dayTime:5 19:30', '星期五晚上七点半', 'correct'],
   ])('drill %s: %s is %s', (id, typed, outcome) => expect(item('drill', id, typed).outcome).toBe(outcome));
   it('says which number was written instead', () => {
-    expect(item('drill', 'n99999:35020', '三万五千二百').message).toBe('You wrote 35,200.');
-    expect(item('drill', 'n99999:35020', 'sanwan wuqian erbai').message).toBe('You wrote 35,200.');
+    expect(item('drill', 'n99999:35020', '三万五千二百').amount).toBe('35,200');
+    expect(item('drill', 'n99999:35020', 'sanwan wuqian erbai').amount).toBe('35,200');
+    expect(item('drill', 'n99999:35020', 'sanwan wuqian erbai').message).toBeUndefined();
     // Counting in thousands, as English does.
     expect(item('drill', 'n99999:35020', '三十五千零二十').message).toBe('The amount is right, but it is said a little differently.');
     expect(item('drill', 'n99999:35020', '35020').message).toBe('Write it in characters or pinyin, without digits.');
@@ -112,6 +125,25 @@ describe('exercises', () => {
     expect(item('drill', 'part:15:15', '上午三点一刻')).toMatchObject({ missing: [true, false, false, false, false, false], extra: [true, false, false, false, false, false] });
     expect(item('drill', 'monthDay:12-25', '十二月二五日')).toMatchObject({ answer: { hanzi: '十二月二十五日' }, missing: [false, false, false, false, true, false, false] });
   });
+  it('underlines the wrong words of a sentence, but no punctuation', () => {
+    expect(underlined('translation', 't05', '你有两个兄弟姐妹?')).toEqual(['几', '两']);
+    expect(underlined('build', 'a7:2 cat', '我有二只猫')).toEqual(['两', '二']);
+    // 明天我有课 is right too, so only 两 is wrong.
+    expect(underlined('translation', 't13', '明天我有两课')).toEqual(['', '两']);
+    expect(item('translation', 't13', 'mingtian wo you ka')).toMatchObject({ answer: { hanzi: '明天我有课。' }, message: 'Syllable 5 is ke, not ka.' });
+  });
+  it('underlines the word that is in the wrong place', () => {
+    expect(item('build', 'b4:3|18:30', '我下午六点半星期三下班').message).toBe('The right words, in another order.');
+    expect(underlined('build', 'b4:3|18:30', '我下午六点半星期三下班')).toEqual(['星期三', '星期三']);
+    expect(underlined('blank', 'g31', '八半点')).toEqual(['点', '点']);
+    // In one piece, although 十, 月 and 二 would be as many characters.
+    expect(underlined('drill', 'monthDay:12-25', '二十五号十二月')).toEqual(['十二月', '十二月']);
+    // The day can come first too, so only the part of the day is wrong here.
+    expect(item('build', 'b4:3|18:30', '星期三我早上六点半下班').answer).toMatchObject({ hanzi: '星期三我下午六点半下班。', pinyin: 'Xīngqīsān wǒ xiàwǔ liù diǎn bàn xiàbān.' });
+    expect(underlined('build', 'b4:3|18:30', '星期三我早上六点半下班')).toEqual(['下午', '早上']);
+  });
+  it('underlines what was heard wrong', () => expect(underlined('numberEar', 'n999:350', '351')).toEqual(['', '一']));
+  it('underlines nothing if most of it is wrong', () => expect(underlined('translation', 't05', '我是学生')).toEqual(['', '']));
   it('accepts a less usual way, and shows the usual one', () => {
     expect(item('drill', 'n999:150', '一百五')).toMatchObject({ outcome: 'correct', answer: { hanzi: '一百五十' }, message: 'That is right too. The usual way is below.' });
     expect(item('drill', 'hour:8:45', '差一刻九点')).toMatchObject({ outcome: 'correct', answer: { hanzi: '八点四十五分' } });

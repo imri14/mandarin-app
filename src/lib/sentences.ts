@@ -27,7 +27,8 @@ export interface Sentence {
   english: string;
   /** The words to choose from, with one or two that do not belong. */
   tiles: Answer[];
-  model: Answer;
+  /** The right orders, the usual one first. */
+  orders: Answer[];
   /** Every right sentence, without spaces or a full stop. */
   accepted: Set<string>;
   why: string;
@@ -120,8 +121,15 @@ export function readSentence(itemId: string, random: Random = Math.random): Sent
   // Gaps can hold spaces, so they become numbers before the words are split.
   const usual = pattern.zh.replace(GAP, () => `{${++n}}`).split(' ');
   const gapAt = (token: string) => (token.startsWith('{') ? gaps[Number(token[1]) - 1]! : null);
-  const model = usual.flatMap((t) => gapAt(t)?.answers[0] ?? word(t));
   const orders = [usual, ...(pattern.or ?? []).map((o) => o.split(' '))];
+  // The other orders give the pinyin only for words that the usual one does not have.
+  const known = new Map(orders.flat().filter((t) => t.includes('/')).map((t) => [word(t).hanzi, word(t)]));
+  const [stop, dot] = pattern.en.includes('?') ? ['？', '?'] : ['。', '.'];
+  const whole = (tokens: string[]): Answer => {
+    const words = tokens.flatMap((t) => gapAt(t)?.answers[0] ?? known.get(word(t).hanzi)!);
+    const pinyin = words.map((a) => a.pinyin).join(' ');
+    return { hanzi: words.map((a) => a.hanzi).join('') + stop, pinyin: pinyin[0]!.toUpperCase() + pinyin.slice(1) + dot };
+  };
   const accepted = new Set(
     orders.flatMap((tokens) =>
       tokens.reduce<string[]>((texts, t) => {
@@ -134,12 +142,10 @@ export function readSentence(itemId: string, random: Random = Math.random): Sent
   const needed = usual.flatMap((t) => (gapAt(t) ? cut(gapAt(t)!.answers[0]!) : [word(t)]));
   // A word that only another order uses, such as 是 in 今天是…, is there too.
   const optional = orders.slice(1).flat().filter((t) => t.includes('/')).map(word);
-  const ask = pattern.en.includes('?');
-  const pinyin = model.map((a) => a.pinyin).join(' ');
   return {
     english,
     tiles: shuffle([...needed, ...optional, ...strays([...needed, ...optional], accepted, random)], random),
-    model: { hanzi: model.map((a) => a.hanzi).join('') + (ask ? '？' : '。'), pinyin: pinyin[0]!.toUpperCase() + pinyin.slice(1) + (ask ? '?' : '.') },
+    orders: orders.map(whole),
     accepted,
     why: pattern.why
       ?? (gapsOf(pattern.zh).some(([kind]) => TIME_KINDS.includes(kind))

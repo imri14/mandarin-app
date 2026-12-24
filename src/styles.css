@@ -338,7 +338,7 @@ main:is(.quiz, .homework, .check, .listen, .talk, .record, .write) { display: fl
 .tap, .typing, .answered { display: flex; flex-direction: column; }
 .tap, .answered { flex: 1; }
 /* The question has the same place on every screen, and the answers are at the bottom, near the thumb. */
-.prompt { margin: 0 0 1rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.35rem; }
+.prompt { margin: 0 0 1rem; display: flex; flex-direction: column; align-items: center; text-align: center; text-wrap: balance; gap: 0.35rem; }
 .prompt::before { content: ''; flex: 0 1 3.5rem; }
 .prompt > p { margin: 0; }
 .tap > .prompt { flex: 1 1 0; min-height: min-content; max-height: 21rem; }
@@ -350,7 +350,7 @@ main:is(.quiz, .homework, .check, .listen, .talk, .record, .write) { display: fl
 .work h1 { margin: 0.6rem 0 0.5rem; }
 .question { text-align: center; text-wrap: balance; }
 .question + .options, .options + .next { margin-top: 0.75rem; }
-.prompt > .ask { color: var(--muted); margin-bottom: 0.6rem; font-weight: 600; text-wrap: balance; }
+.prompt > .ask { color: var(--muted); margin-bottom: 0.6rem; font-weight: 600; }
 .huge { font-size: 3.4rem; line-height: 1.2; }
 .huge.long { font-size: clamp(1.55rem, calc((100vw - 2 * var(--side)) / var(--count, 10)), 2.05rem); line-height: 1.4; text-wrap: balance; }
 /* The squares of a Chinese exercise book. */

@@ -5,9 +5,9 @@ import { characterKeys, isDigits } from '../keys';
 import { sandhi } from '../lib/content';
 import type { KeySet } from '../lib/drills';
 import { phrases } from '../lib/phrases';
-import { grade, makeQuestion, unfinished, type Feedback, type Question } from '../lib/questions';
-import { hasHan } from '../lib/pinyin';
+import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
+import { grade, makeQuestion, unfinished, type Feedback, type Question } from '../lib/questions';
 import { loadRecordings } from '../lib/recordings';
 import { isFresh, updateProgress, type Pick } from '../lib/scheduler';
 import { canSpeak, hush, speak } from '../lib/speech';
@@ -400,8 +400,8 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
   const { hanzi, pinyin, english } = f.answer;
   const asked = ASKS_ENGLISH.includes(q.mode);
   const marked = f.syllables?.some((s) => s.status === 'ok');
-  // The one that was tapped is in the message already.
-  const wrote = outcome !== 'shown' && (q.mode === 'numberEar' || !['choice', 'options', 'tones'].includes(q.input));
+  // The meaning or tone that was tapped is in the message already.
+  const wrote = outcome !== 'shown' && (f.yours || !['options', 'tones'].includes(q.input));
   return h(
     'div',
     { class: `verdict-sheet ${outcome}` },
@@ -424,7 +424,7 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
         ),
         speakerButton(f.say),
       ),
-      wrote && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, ...theirs(typed, q, f)), f.yours && speakerButton(f.yours.say)),
+      wrote && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, ...theirs(typed, q, f)), f.yours?.say && speakerButton(f.yours.say)),
       f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, line))),
     ),
     button('Next', next, 'primary next'),
@@ -432,12 +432,12 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
   );
 }
 
-/** What was written, to compare it with the right answer. A wrong number can be heard, too. */
-function theirs(typed: string, q: Question, { yours, extra }: Feedback): HTMLElement[] {
-  const label = h('span', { class: 'muted' }, `You ${ANSWERED[q.input] ?? 'wrote'} ${yours ? typed : ''}`);
-  if (yours) return [label, zh(yours.hanzi), py(yours.pinyin)];
-  if (extra?.length === typed.length) return [label, markedCharacters(typed, extra)];
-  return [label, hasHan(typed) ? zh(typed) : py(typed)];
+/** What was written, to compare it with the right answer. */
+function theirs(typed: string, q: Question, { yours, amount, extra, syllables }: Feedback): Child[] {
+  const label = h('span', { class: 'muted' }, `You ${ANSWERED[q.input] ?? 'wrote'} ${(yours?.say ? typed : amount) ?? ''}`);
+  const hanzi = yours?.hanzi ?? (hasHan(typed) && typed);
+  if (!hanzi) return [label, syllables?.some((s) => s.status === 'ok') ? markedTyping(typed, syllables) : py(typed)];
+  return [label, extra?.length === hanzi.length ? markedCharacters(hanzi, extra) : zh(hanzi), yours?.pinyin && py(yours.pinyin)];
 }
 
 /** Characters with some of them underlined: the missing ones of the right answer, or the wrong ones of theirs. */
@@ -445,6 +445,19 @@ function markedCharacters(hanzi: string, missing: boolean[]): HTMLElement {
   const out = zh('');
   let i = 0;
   for (const part of phrases(hanzi)) out.append(h('wbr'), ...[...part].map((c) => (missing[i++] ? h('mark', {}, c) : c)));
+  return out;
+}
+
+/** The pinyin that was typed, with the wrong syllables underlined. */
+function markedTyping(typed: string, syllables: SyllableCheck[]): HTMLElement {
+  const wrong = syllables.flatMap((s) => [...s.got].map(() => s.status !== 'ok'));
+  const out = py('');
+  let at = -1;
+  for (const c of typed.normalize('NFC')) {
+    // A tone number belongs to the letter before it.
+    if (readPinyin(c).letters) at++;
+    out.append(wrong[at] && /[\p{L}\p{N}]/u.test(c) ? h('mark', {}, c) : c);
+  }
   return out;
 }
 
