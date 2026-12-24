@@ -66,7 +66,7 @@ Phone browsers can clear a site's data if it is not used for a while, so save a 
 
 ## Deploy
 
-Every push to `main` runs the tests and updates the site on GitHub Pages.
+Every push to `main` runs the tests and updates the site on GitHub Pages. The build also writes `files.json`, which lists every file with the start of its SHA-256. An iPhone app around the site uses it to load only what has changed.
 
 To put a copy in another repository, make it public, push this folder to its `main` branch, and set **Settings > Pages > Source** to **GitHub Actions**. Then run **Deploy to GitHub Pages** in the **Actions** tab.
 

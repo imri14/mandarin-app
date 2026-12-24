@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 /** The 3,755 characters that are used most, in the order of the old Chinese standard GB 2312. */
@@ -34,6 +36,19 @@ function strokes(): Plugin {
   };
 }
 
+/** Lists every file with the start of its hash. The iPhone app keeps a copy of them all, and loads only what has changed. */
+function fileList(): Plugin {
+  return {
+    name: 'file-list',
+    apply: 'build',
+    writeBundle({ dir }) {
+      const files = readdirSync(dir!, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name)).sort();
+      const hash = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 12);
+      writeFileSync(join(dir!, 'files.json'), JSON.stringify(Object.fromEntries(files.map((file) => [relative(dir!, file), hash(file)]))));
+    },
+  };
+}
+
 // A relative base lets the same build work on Netlify and under /repo-name/ on GitHub Pages.
 // The two font files are small enough to go inside the styles, so letters never change while loading.
-export default defineConfig({ base: './', build: { assetsInlineLimit: 100_000 }, plugins: [strokes()] });
+export default defineConfig({ base: './', build: { assetsInlineLimit: 100_000 }, plugins: [strokes(), fileList()] });
