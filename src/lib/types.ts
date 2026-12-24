@@ -72,12 +72,15 @@ export interface GrammarItem {
   choices: Answer[];
   answers: string[];
   why: string;
+  /** Asked more often in the week of this lesson. */
+  lesson?: number;
 }
 
 export interface TranslationItem {
   id: string;
   english: string;
   answers: Answer[];
+  lesson?: number;
 }
 
 export interface SandhiItem {
@@ -94,6 +97,7 @@ export type Part =
   | 'check'
   | 'known'
   | 'session'
+  | 'homework'
   | 'listening'
   | 'recall'
   | 'dialogue'
@@ -144,6 +148,8 @@ export interface PlanRecord {
   sentences: { day: string; text: string }[];
   /** Milestones that were already celebrated. */
   reached: string[];
+  /** By homework, the day on which each of its parts was finished. */
+  homework?: Record<string, string[]>;
 }
 
 export interface State {

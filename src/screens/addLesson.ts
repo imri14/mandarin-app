@@ -1,10 +1,10 @@
 import { todayText } from '../flow';
+import { shortDate } from '../lib/dates';
 import { parseLine, parseVocab } from '../lib/parseVocab';
 import { hasHan } from '../lib/pinyin';
 import { save, state } from '../lib/store';
 import { addWords, lessonNamed, wordKey } from '../lib/words';
 import { foldOut, h, pageHead, pinyinField, plural, py, zh } from '../ui';
-import { shortDate } from './month';
 
 const EXAMPLE = '孩子 háizi,child\n姐姐 jiějie,older sister';
 /** Where single words go. */

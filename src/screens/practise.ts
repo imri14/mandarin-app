@@ -1,7 +1,8 @@
-import { go, startSession } from '../app';
+import { app, go, startSession } from '../app';
 import { startPart, todayText } from '../flow';
 import { buildByEar } from '../lib/byEar';
 import { DRILLS } from '../lib/drills';
+import { homeworkOfWeek, homeworkToday, nextPart, type Homework } from '../lib/homework';
 import { MODE_NAMES } from '../lib/questions';
 import { shuffle } from '../lib/random';
 import { buildModeSession, buildWordSession, isFresh, weakWords, type Pick } from '../lib/scheduler';
@@ -23,6 +24,13 @@ export function practiseScreen(): HTMLElement {
   const round = (mode: Mode, count = 10): Pick[] => (mode === 'numberEar' ? buildByEar(state, DRILLS) : buildModeSession(state, mode, today, Math.random, count));
   const extra = (picks: Pick[], colour: Colour) => startSession(picks, 'extra', colour);
   const words = () => extra(met.length ? buildWordSession(state, met, today, listen) : round('meaning'), 'blue');
+  /** One at a time, and those that are done. */
+  const homework = homeworkOfWeek(state).filter((x) => !nextPart(state, x) || x === homeworkToday(state, today));
+  const openHomework = (x: Homework) => {
+    if (x === homeworkToday(state, today)) return startPart('homework');
+    app.homework = x.id;
+    go('homework');
+  };
   const sentences = () => extra(shuffle([...round('build', 5), ...round('blank', 3), ...round('sandhi', 2)]), 'teal');
 
   const card = (char: Look['char'], colour: Colour, title: string, note: string, open: () => void) =>
@@ -39,6 +47,8 @@ export function practiseScreen(): HTMLElement {
       card('句', 'teal', 'Sentences', 'Build and fill in', sentences),
       card('听', 'coral', 'Dialogues', listen ? 'Listen and repeat' : 'Read out loud', () => go('dialogues')),
       card('说', 'green', 'Talk', 'On your own', () => startPart('talk'))),
-    foldOut('Choose one exercise', h('ul', { class: 'list' }, ...MODES.filter((m) => listen || !BY_EAR.includes(m)).map((mode) =>
+    foldOut('Choose one exercise', h('ul', { class: 'list' },
+      ...homework.map((x) => linkRow('Homework', () => openHomework(x), x.title)),
+      ...MODES.filter((m) => listen || !BY_EAR.includes(m)).map((mode) =>
       linkRow(MODE_NAMES[mode], () => extra(round(mode), 'blue'))))));
 }

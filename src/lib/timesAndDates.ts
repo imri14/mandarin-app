@@ -94,8 +94,13 @@ export function weekdayWays(day: number): Ways {
 export const weekdayWhy = (day: number): string =>
   day < 7 ? `Days are numbered from Monday, so this is day ${day}.` : 'Sunday has no number: 星期天, or 星期日.';
 
+export const monthWays = (month: number): Ways => ({
+  answers: join([belowHundred(month)], [say('月', 'yuè')]),
+  also: join([belowHundred(month)], [say('月份', 'yuèfèn')]),
+});
+
 export const monthDayWays = (month: number, day: number): Ways =>
-  only(...join(join([belowHundred(month)], [say('月', 'yuè')]), join([belowHundred(day)], [say('号', 'hào'), say('日', 'rì')])));
+  only(...join(monthWays(month).answers, join([belowHundred(day)], [say('号', 'hào'), say('日', 'rì')])));
 export const monthDayWhy = (month: number, day: number): string[] => [
   'Number + 月, then number + 号. 日 is the written form of 号.',
   ...(month === 2 || day === 2 ? ['Dates use 二, not 两.'] : []),

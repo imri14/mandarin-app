@@ -1,6 +1,6 @@
 import { go } from '../app';
 import { todayText } from '../flow';
-import { addDays } from '../lib/dates';
+import { addDays, shortDate } from '../lib/dates';
 import { dialoguesOf, monthTargets, weekTargets } from '../lib/goals';
 import { courseLink, dayNumber, flowersSoFar, hoursSoFar, MONTH_DAYS, moveOn, phase, UNITS, unitName, unitOf, unitWords } from '../lib/plan';
 import { streak } from '../lib/scheduler';
@@ -9,7 +9,7 @@ import { showMeanings } from '../lib/words';
 import { flower, paint } from '../look';
 import { button, foldOut, h, icon, ICONS, pageHead, plural, wordRow } from '../ui';
 import { dialogueList } from './dialogues';
-import { monthGrid, shortDate, targetList } from './month';
+import { monthGrid, targetList } from './month';
 
 /** What to ask a tutor for. It names nobody, because the app is public. */
 const LESSON: [string, string][] = [

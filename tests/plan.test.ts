@@ -5,6 +5,7 @@ import {
   addOldMinutes, addUnitWords, dayCounts, dayNumber, daysDone, drillKinds, drillsToday, finishPart, monthDays, moveOn, newPlan, phase, UNITS, unitOf, unitWords, weekIsOver,
 } from '../src/lib/plan';
 import { daysToSave, newWords, updateProgress } from '../src/lib/scheduler';
+import { HOMEWORK, partsOf } from '../src/lib/homework';
 import { emptyState, parseState } from '../src/lib/store';
 import type { State } from '../src/lib/types';
 import { deleteWord, seedStarterWords } from '../src/lib/words';
@@ -12,11 +13,12 @@ import { NOW, TODAY } from './helpers';
 
 const MONDAY = '2026-12-28';
 const at = (day: string) => new Date(`${day}T09:00:00`);
-/** The app as it is on a day, with every word from before the plan checked and known. */
+/** The app as it is on a day, with every word from before the plan checked and known, and all homework done. */
 function on(day: string): State {
   const state = emptyState();
   seedStarterWords(state, NOW);
   state.plan = newPlan(TODAY);
+  state.plan.homework = Object.fromEntries(HOMEWORK.map((x) => [x.id, partsOf(x).map(() => TODAY)]));
   addUnitWords(state, day, at(day));
   for (const w of wordsToCheck(state, day)) state.progress[w.id] = { box: 5, dueDate: '2027-02-01', lastSeen: TODAY, skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
   return state;
@@ -78,7 +80,7 @@ describe('the words of the weeks', () => {
     expect(added).toBeGreaterThan(before);
     addUnitWords(state, MONDAY, at(MONDAY));
     expect(state.words).toHaveLength(added);
-    expect(unitWords(state, UNITS[0]!)).toHaveLength(25);
+    expect(unitWords(state, UNITS[0]!)).toHaveLength(26);
   });
   it('does not bring back a deleted word', () => {
     const state = on(MONDAY);
@@ -121,7 +123,7 @@ describe('the words of the weeks', () => {
     const state = on(MONDAY);
     UNITS.forEach((unit, i) => {
       moveOn(state, i, addDays(MONDAY, 7 * i), at(addDays(MONDAY, 7 * i)));
-      expect(unitWords(state, unit).length).toBe((unit.words?.length ?? (unit.lesson ? 17 : 0)) + (unit.small?.length ?? 0));
+      expect(unitWords(state, unit).length).toBe((unit.words?.length ?? (unit.lesson ? 18 : 0)) + (unit.small?.length ?? 0));
     });
     expect(parseState(JSON.stringify(state))).toEqual(state);
   });
@@ -140,10 +142,10 @@ describe('the steps of a day', () => {
     const state = emptyState();
     seedStarterWords(state, NOW);
     state.plan = newPlan(TODAY);
-    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Words you know', 'Numbers', 'Record yourself']);
+    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Homework', 'Words you know', 'Record yourself']);
     expect(next(state, '2026-12-24')).toBe('check');
     finishPart(state, 'check', '2026-12-24');
-    expect(next(state, '2026-12-24')).toBe('known');
+    expect(next(state, '2026-12-24')).toBe('homework');
     expect(next(state, '2026-12-25')).toBe('check');
     expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Numbers', 'Record yourself']);
   });
@@ -226,7 +228,7 @@ describe('the steps of a day', () => {
     finishPart(state, 'session', MONDAY);
     finishPart(state, 'lesson', MONDAY);
     state.plan!.talks[0] = 3;
-    expect(weekTargets(state, MONDAY).map((t) => t.have)).toEqual([5, 1, 1]);
+    expect(weekTargets(state, MONDAY).map((t) => t.have)).toEqual([6, 1, 1]);
     expect(monthTargets(state, MONDAY).map((t) => t.need)).toEqual([24, 220, 9, 4, 1]);
   });
 });

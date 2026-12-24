@@ -96,6 +96,7 @@ export function todayScreen(): HTMLElement {
         draw();
       });
     }
+    if (step.part === 'homework' && done) return button('Open it again', () => startPart('homework'));
     const words = Math.min(CHECK_ROUND, uncheckedCount(state, today));
     if (step.part === 'check' && !words) return button('See your words', () => go('library'));
     const label = !done ? (begun(step) ? 'Go on' : 'Start') : step.part === 'check' ? `Check ${words} more` : begun(step) && minutesLeft(step) < stepMinutes(step) ? 'Go on' : 'Do it again';

@@ -15,11 +15,25 @@ function withStore<T>(mode: IDBTransactionMode, use: (store: IDBObjectStore) => 
   });
 }
 
-/** False when this browser keeps nothing, as in a private tab. */
+/** Kept as bytes, because some iPhones cannot keep a Blob in a private tab. */
+interface Kept {
+  bytes: ArrayBuffer;
+  type: string;
+  /** When it was recorded. */
+  at: number;
+}
+
+/** False when this browser keeps nothing. */
 export const saveRecording = (id: string, sound: Blob): Promise<boolean> =>
-  withStore('readwrite', (s) => s.put(sound, id)).then(() => true, () => false);
+  sound.arrayBuffer()
+    .then((bytes) => withStore('readwrite', (s) => s.put({ bytes, type: sound.type, at: Date.now() } satisfies Kept, id)))
+    .then(() => true, () => false);
+/** A File, which knows when it was recorded. The first ones were kept as a Blob, without that time. */
 export const loadRecording = (id: string): Promise<Blob | null> =>
-  withStore<Blob | undefined>('readonly', (s) => s.get(id)).then((sound) => sound ?? null, () => null);
+  withStore<Kept | Blob | undefined>('readonly', (s) => s.get(id)).then(
+    (kept) => (!kept || kept instanceof Blob ? kept ?? null : new File([kept.bytes], id, { type: kept.type, lastModified: kept.at })),
+    () => null,
+  );
 
 export interface Recording {
   /** Null if nothing was recorded. */

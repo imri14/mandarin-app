@@ -64,7 +64,7 @@
   "kind": "lesson",
   "title": "I’m studying at university",
   "lesson": 11,
-  "words": ["饭店 fàndiàn,restaurant / hotel", "正在 zhèngzài,in the middle of / right now", "找 zhǎo,to look for", "开车 kāichē,to drive", "车 chē,car / vehicle", "读 dú,to read / to attend (a school)", "大学 dàxué,university / college", "大学生 dàxuéshēng,university student / college student", "学 xué,to study / to learn", "医 yī,medicine (the subject)", "睡 shuì,to sleep", "那里 nàlǐ,there", "昨天 zuótiān,yesterday", "问 wèn,to ask", "小朋友 xiǎopéngyǒu,child / kid"],
+  "words": ["饭店 fàndiàn,restaurant / hotel", "正在 zhèngzài,in the middle of / right now", "找 zhǎo,to look for", "开车 kāichē,to drive", "车 chē,car / vehicle", "读 dú,to read / to attend (a school)", "大学 dàxué,university / college", "大学生 dàxuéshēng,university student / college student", "学 xué,to study / to learn", "医 yī,medicine (the subject)", "睡 shuì,to sleep", "那里 nàlǐ,there", "问 wèn,to ask", "小朋友 xiǎopéngyǒu,child / kid"],
   "also": ["对 duì,to / towards (someone)"],
   "talk": {"topic": "What I’m doing now and what I want to study", "minutes": 1, "cover": ["What are you learning now?", "Why?", "What do you want to learn next?"], "lines": ["我在学习中文。|Wǒ zài xuéxí Zhōngwén.|I am learning Chinese.", "因为我喜欢中国电影。|Yīnwèi wǒ xǐhuān Zhōngguó diànyǐng.|Because I like Chinese films.", "我还想学习音乐。|Wǒ hái xiǎng xuéxí yīnyuè.|I also want to study music."]},
   "numbers": {"focus": "Up to 9,999", "kinds": ["n9999"]}

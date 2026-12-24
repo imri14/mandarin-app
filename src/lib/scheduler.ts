@@ -106,10 +106,11 @@ function urgency(p: Progress | undefined): number {
   return 2 ** (BOX_DAYS.length - (p?.box ?? 1)) * (isWeak(p) ? 2 : 1);
 }
 
-/** Due items first, then whatever is due soonest. */
-function pickItems<T extends { id: string }>(state: State, items: T[], count: number, today: string, random: Random): T[] {
+/** Due items first, then whatever is due soonest. Exercises for the lesson of this week come up more often. */
+function pickItems<T extends { id: string; lesson?: number }>(state: State, items: T[], count: number, today: string, random: Random): T[] {
+  const lesson = state.plan && unitOf(state.plan).lesson;
   const due = items.filter((x) => isDue(state.progress[x.id], today));
-  const picked = pickWeighted(due, (x) => urgency(state.progress[x.id]), count, random);
+  const picked = pickWeighted(due, (x) => urgency(state.progress[x.id]) * (x.lesson && x.lesson === lesson ? 8 : 1), count, random);
   const later = items
     .filter((x) => !isDue(state.progress[x.id], today))
     .sort((a, b) => state.progress[a.id]!.dueDate.localeCompare(state.progress[b.id]!.dueDate));

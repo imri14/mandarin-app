@@ -2,7 +2,7 @@ import { DIGITS, joinWays, LIANG, numberWays, numberWhy, say, type Ways } from '
 import { between, oneOf, pickWeighted, type Random } from './random';
 import type { Pick } from './scheduler';
 import {
-  clockWays, clockWhy, everydayWays, monthDayWays, monthDayWhy, partsAt, partWays, partWhy, timetableWays, weekdayWays, weekdayWhy, yearWays,
+  clockWays, clockWhy, everydayWays, monthDayWays, monthDayWhy, monthWays, partsAt, partWays, partWhy, timetableWays, weekdayWays, weekdayWhy, yearWays,
   type Part,
 } from './timesAndDates';
 import type { Answer, Mode, Progress, State } from './types';
@@ -211,6 +211,22 @@ export const DRILLS: DrillKind[] = [
         text: [WEEKDAYS[Number(day) - 1], part].filter(Boolean).join(' '),
         why: lines(weekdayWhy(Number(day)), part ? 'The part of the day comes after it.' : []),
         keys: 'weekday',
+      };
+    },
+  },
+  {
+    id: 'month',
+    group: 'dates',
+    name: 'Months',
+    draw: (r) => String(between(1, 12, r)),
+    read: (value) => {
+      const month = Number(value);
+      return {
+        ...monthWays(month),
+        ask: 'Write this month in Chinese',
+        text: english(utc(2024, month, 1), { month: 'long' }),
+        why: `The months have numbers: ${month} + 月.`,
+        keys: 'date',
       };
     },
   },

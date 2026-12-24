@@ -28,7 +28,8 @@ function talkUnit(today: string): Unit {
 
 const modelLine = (l: Line): HTMLElement =>
   h('li', { class: 'word sentence' }, h('div', {}, zh(l.hanzi), py(l.pinyin), h('span', { class: 'muted' }, l.english)), speakerButton(l.hanzi));
-const models = (lines: string[]) => h('ul', { class: 'words' }, ...lines.map(readLine).map(modelLine));
+export const lineList = (lines: Line[]): HTMLElement => h('ul', { class: 'words' }, ...lines.map(modelLine));
+const models = (lines: string[]) => lineList(lines.map(readLine));
 const questions = (cover: string[]) => h('ol', { class: 'cover' }, ...cover.map((c) => h('li', {}, c)));
 
 function tonePair(pair: string): HTMLElement {
@@ -37,10 +38,12 @@ function tonePair(pair: string): HTMLElement {
 }
 
 /** Offers to send a recording to someone, where the phone can. */
-function shareButton(sound: Blob, name: string): HTMLElement | null {
-  const file = new File([sound], `${name}.${sound.type.includes('mp4') ? 'm4a' : 'webm'}`, { type: sound.type });
+export function shareButton(sound: Blob, name: string, label = 'Share it'): HTMLElement | null {
+  // Chrome refuses a type with more to it, such as audio/webm;codecs=opus.
+  const [type = ''] = sound.type.split(';');
+  const file = new File([sound], `${name}.${type.includes('mp4') ? 'm4a' : 'webm'}`, { type });
   if (!navigator.canShare?.({ files: [file] })) return null;
-  return button('Share it', () => void navigator.share({ files: [file] }).catch(() => {}), 'wide');
+  return button(label, () => void navigator.share({ files: [file] }).catch(() => {}), 'wide');
 }
 
 export function talkScreen(): HTMLElement {

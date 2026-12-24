@@ -16,6 +16,7 @@
  {"id": "b7", "unit": 1, "en": "I don’t have class on {weekday part}.", "zh": "我/wǒ {weekday part} 不/bú 上课/shàngkè", "or": ["{1} 我 不 上课"]},
  {"id": "b8", "unit": 1, "en": "Do you have class on {weekday}?", "zh": "你/nǐ {weekday} 上课/shàngkè 吗/ma", "or": ["{1} 你 上课 吗"]},
  {"id": "b9", "unit": 1, "en": "They are all at home on {weekday}.", "zh": "他们/tāmen {weekday} 都/dōu 在/zài 家/jiā", "or": ["{1} 他们 都 在 家"]},
+ {"id": "b10", "unit": 1, "en": "Yesterday was {weekday}.", "zh": "昨天/zuótiān {weekday}", "or": ["昨天 是/shì {1}"]},
  {"id": "c1", "unit": 2, "en": "We go to the supermarket on {weekday}.", "zh": "我们/wǒmen {weekday} 去/qù 超市/chāoshì", "or": ["{1} 我们 去 超市"]},
  {"id": "c2", "unit": 2, "en": "We eat dinner at {part 18-20}.", "zh": "我们/wǒmen {part 18-20} 吃/chī 晚饭/wǎnfàn", "or": ["{1} 我们 吃 晚饭"]},
  {"id": "c3", "unit": 2, "en": "The taxi arrives at {part 7-22}.", "zh": "出租车/chūzūchē {part 7-22} 到/dào", "or": ["{1} 出租车 到"]},

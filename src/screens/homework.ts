@@ -1,0 +1,131 @@
+import { app, go, leave, startSession } from '../app';
+import { big, readyToDraw } from '../characters';
+import { credit, finish, todayText } from '../flow';
+import { dayOf, shortDate } from '../lib/dates';
+import { HOMEWORK, homeworkPicks, homeworkToday, lastDay, linesToRead, nextPart, partsOf, talkAnswers, talkQuestions, wordsToCopy, type Homework } from '../lib/homework';
+import type { Line } from '../lib/plan';
+import { loadRecording, saveRecording } from '../lib/recorder';
+import { speak } from '../lib/speech';
+import { state } from '../lib/store';
+import type { Word } from '../lib/types';
+import { lookOf, paint } from '../look';
+import { dropRest, keepRest, restOf } from '../rounds';
+import { stage } from '../stage';
+import { button, h, py, speakerButton, zh, type Child } from '../ui';
+import { card } from './answers';
+import { player, take } from './take';
+import { lineList, shareButton } from './talk';
+
+/** The tutor asks for 30 to 45 seconds. */
+const TALK_SECONDS = 45;
+
+/** One card after the other. After the last one, this part of the homework is done. */
+function cards(list: (() => Child[])[], line: string): HTMLElement {
+  const today = todayText();
+  const total = list.length;
+  const { view, progress, show } = stage(leave);
+  const open = (at: number): void => {
+    const make = list[at];
+    if (!make) {
+      dropRest('homework', today);
+      return finish('homework', line);
+    }
+    progress(at, total);
+    // Left in the middle, it goes on from here.
+    if (at) keepRest('homework', today, { queue: [], total, finished: at, results: [], taught: [] });
+    show(h('div', { class: 'tap' }, ...make(), button(at + 1 < total ? 'Next' : 'Done', () => open(at + 1), 'primary next')));
+  };
+  open(restOf('homework', today)?.finished ?? 0);
+  return view;
+}
+
+const copyCard = (word: Word): Child[] => [
+  card(word, 'Write it three times on paper'),
+  h('p', { class: 'muted center' }, 'Tap it to see it written again.'),
+];
+
+function readCard({ hanzi, pinyin, english }: Line): Child[] {
+  void speak(hanzi);
+  return [h('section', { class: 'prompt card' },
+    h('p', { class: 'ask' }, 'Read it out loud three times'),
+    big(hanzi),
+    py(pinyin, 'under'),
+    h('p', { class: 'muted' }, english),
+    speakerButton(hanzi, 'large'))];
+}
+
+/**
+ * All answers in one recording, and then right ones to compare with. When the homework is done, it opens with
+ * the recording, to send it, to play it in the lesson, or to make a better one.
+ */
+function talk(homework: Homework, line: string): HTMLElement {
+  const over = !nextPart(state, homework);
+  const id = `homework-${homework.id}`;
+  const questions = talkQuestions(homework);
+  const { view, progress, show } = stage(leave);
+  const page = (at: number, ...content: Child[]): void => {
+    progress(at, 3);
+    show(h('div', { class: 'tap' }, ...content));
+  };
+  const again = () => startSession(homeworkPicks(homework), 'extra', lookOf('homework', todayText()).colour);
+  const onward = (label: string, open: () => void) => h('div', { class: 'onward' }, button(label, open, 'primary next'));
+
+  const listen = () => page(0,
+    h('h1', {}, 'Answer out loud'),
+    h('p', { class: 'muted' }, 'Listen first. Then you record your answers.'),
+    lineList(questions),
+    onward('I’m ready', record));
+  const record = () => page(1,
+    h('p', { class: 'muted' }, 'All answers in one go, in 30 to 45 seconds.'),
+    h('ol', { class: 'cover' }, ...questions.map((l) => h('li', {}, h('div', {}, zh(l.hanzi), ' ', py(l.pinyin, 'muted'))))),
+    take(TALK_SECONDS, 'Start recording', heard, 'Short pauses are fine.'));
+  const compare = (sound: Blob | null, day: string) => page(over ? 3 : 2,
+    h('h1', {}, sound ? 'Listen and compare' : 'Compare your answers'),
+    sound && player(sound, 'Your answers'),
+    sound && shareButton(sound, `homework-${day}`, 'Send it to your tutor'),
+    h('h2', {}, `Right answers for ${shortDate(day)}`),
+    lineList(talkAnswers(homework, day)),
+    button('Record it again', record, 'quiet'),
+    over && homework.questions ? onward('Ask me the questions again', again) : onward('Done', () => finish('homework', line, 0)));
+
+  let counted = over;
+  function heard(sound: Blob | null): void {
+    // It counts as soon as it is made, and only once.
+    if (!counted) credit('homework');
+    counted = true;
+    if (sound) void saveRecording(id, sound);
+    compare(sound, todayText());
+  }
+
+  // The right answers depend on the day of the recording.
+  if (over) void loadRecording(id).then((sound) => compare(sound, sound instanceof File ? dayOf(new Date(sound.lastModified)) : lastDay(state, homework)!));
+  else listen();
+  return view;
+}
+
+/** The parts of the homework that are not questions. */
+export function homeworkScreen(): HTMLElement {
+  const today = todayText();
+  const homework = HOMEWORK.find((x) => x.id === app.homework) ?? homeworkToday(state, today);
+  app.homework = null;
+  const part = homework ? nextPart(state, homework) ?? 'talk' : 'questions';
+  if (!homework || part === 'questions') {
+    queueMicrotask(() => go('today'));
+    return h('div');
+  }
+  paint(lookOf('homework', today).colour);
+  const parts = partsOf(homework);
+  const at = parts.indexOf(part) + 1;
+  const line = at < parts.length ? `Part ${at} of ${parts.length} is done.` : 'All of your homework is done.';
+  if (part === 'talk') return talk(homework, line);
+  if (part === 'copy') {
+    const words = wordsToCopy(state, homework);
+    void readyToDraw(words.map((w) => w.hanzi));
+    return cards(words.map((w) => () => copyCard(w)), line);
+  }
+  const { readAlso } = homework;
+  return cards([
+    ...linesToRead(homework).map((l) => () => readCard(l)),
+    ...(readAlso ? [() => [h('section', { class: 'prompt card' }, h('p', { class: 'ask' }, 'Read this out loud three times too'), h('p', { class: 'text' }, readAlso))]] : []),
+  ], line);
+}

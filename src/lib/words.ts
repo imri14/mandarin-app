@@ -74,7 +74,10 @@ export function lessonNamed(state: State, name: string, now: Date): Lesson {
 }
 
 /** Starter words whose English was put right later: the characters, the old text and the new one. */
-const CORRECTED = [['吗', 'yes / no question particle', 'question particle (for yes-no questions)']] as const;
+const CORRECTED = [
+  ['吗', 'yes / no question particle', 'question particle (for yes-no questions)'],
+  ['休息', 'to rest', 'to rest / to have a day off'],
+] as const;
 
 /** Adds starter words that this phone has not had yet, so new ones in vocab.json also arrive later. */
 export function seedStarterWords(state: State, now: Date): void {

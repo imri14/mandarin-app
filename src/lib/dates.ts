@@ -7,6 +7,9 @@ export function dayOf(date: Date): string {
 /** Noon avoids trouble on days when the clocks change. */
 export const toDate = (day: string): Date => new Date(`${day}T12:00:00`);
 
+/** Such as 24 December. */
+export const shortDate = (day: string): string => toDate(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+
 export function addDays(day: string, n: number): string {
   const d = toDate(day);
   d.setDate(d.getDate() + n);

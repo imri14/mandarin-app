@@ -19,11 +19,13 @@ export const app: {
   finished: { part: Part; line?: string } | null;
   /** A dialogue that was chosen from a list, by its place in dialogues.json. */
   dialogue: number | null;
+  /** Homework that was chosen from a list, by its id. */
+  homework: string | null;
   /** The last screen with tabs, to go back to after an exercise. */
   last: string;
   /** Whether today already counted when that screen was open, to celebrate the moment it starts to. */
   counted: boolean;
-} = { session: null, finished: null, dialogue: null, last: 'today', counted: false };
+} = { session: null, finished: null, dialogue: null, homework: null, last: 'today', counted: false };
 
 export function go(screen: string): void {
   if (location.hash === `#${screen}`) dispatchEvent(new HashChangeEvent('hashchange'));

@@ -329,7 +329,7 @@ summary::-webkit-details-marker { display: none; }
 .points li { display: flex; align-items: center; gap: 0.9rem; line-height: 1.35; }
 
 /* Exercises */
-main:is(.quiz, .check, .listen, .talk, .record, .write) { display: flex; flex-direction: column; }
+main:is(.quiz, .homework, .check, .listen, .talk, .record, .write) { display: flex; flex-direction: column; }
 .work { flex: 1; display: flex; flex-direction: column; padding: calc(0.4rem + env(safe-area-inset-top)) var(--side) 0; }
 .bar { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; }
 .close { flex: none; display: grid; place-items: center; width: 3rem; min-height: 3rem; margin-left: -0.75rem; padding: 0; background: none; color: var(--muted); }

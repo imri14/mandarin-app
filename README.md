@@ -20,6 +20,7 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 | 说 Talk | 15 | The same talk three times: 60, 45 and 30 seconds, recorded |
 | 写 Write | 5 | Three sentences with the words of the week |
 
+- Homework from the tutor is a step of its own (作) in the week of its lesson, until it is done. It takes the place of steps like it, so the day does not get longer. You can do it in parts, also on different days.
 - Fifteen minutes give the day a red flower, like the ones children in China get for good work. The list shows after which step that is.
 - Any step can be tapped and done out of turn. **Short on time?** above the list makes it a 15-minute day, and Sunday is short by itself.
 - A round that is stopped in the middle goes on from there, until the end of the day.
@@ -104,7 +105,8 @@ The files are in `src/data`. Run `npm test` after an edit: it checks that the pi
 - `dialogues.json`: each line is speaker, characters, pinyin and English, separated by `|`. The first answer to a question is the right one.
 - `patterns.json`: sentences with gaps such as `{weekday}` for random numbers, times and dates. `or` lists other right orders.
 - `pictures.json`: the emoji on the card of a word.
-- `vocab.json`, `grammar.json`, `translations.json` and `sandhi.json`: the first lessons and the exercises. In a grammar item, `＿` marks the blank.
+- `vocab.json`, `grammar.json`, `translations.json` and `sandhi.json`: the first lessons and the exercises. In a grammar item, `＿` marks the blank. An exercise with a `lesson` comes up more often in the week of that lesson.
+- `homework.json`: homework from the tutor. `questions` has the ids of exercises, and dates or numbers such as `monthDay:3-8`. `copy` has words to copy by hand, `read` translations to read out loud, and `talk` questions to answer out loud, each with right answers. `{date}`, `{day}` and `{tomorrow}` are those of the day. `readAlso` names something to read that is not in the app. Only `talk` is always there.
 
 New words reach phones that already use the app, and a word that was pasted in there before is not added again. A correction to an existing one also needs a line in `CORRECTED` in `src/lib/words.ts`, or you can edit the word on the Words screen.
 

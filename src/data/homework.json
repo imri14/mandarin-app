@@ -1,0 +1,22 @@
+[
+ {
+  "id": "5.1",
+  "lesson": 5,
+  "title": "Lesson 5: dates and days",
+  "copy": ["今天", "号", "月", "日", "星期", "星期日", "星期天", "休息"],
+  "questions": [
+   {"mode": "drill", "items": ["month:1", "month:2", "month:3", "month:4", "month:5", "month:6", "month:7", "month:8", "month:9", "month:10", "month:11", "month:12", "weekday:1", "weekday:2", "weekday:3", "weekday:4", "weekday:5", "weekday:6", "weekday:7"]},
+   {"mode": "blank", "items": ["g36", "g37", "g38", "g39"]},
+   {"mode": "drill", "items": ["monthDay:3-8", "monthDay:6-1", "monthDay:10-1", "monthDay:12-25"]},
+   {"mode": "translation", "items": ["t14", "t15", "t16", "t17", "t18"]}
+  ],
+  "read": ["t14", "t15", "t16", "t17", "t18"],
+  "readAlso": "The dialogue in your homework file",
+  "talk": [
+   ["今天几号？|Jīntiān jǐ hào?|What is the date today?", "今天{date}。|Jīntiān {date}.|Today is {date}."],
+   ["今天星期几？|Jīntiān xīngqī jǐ?|What day of the week is it today?", "今天{day}。|Jīntiān {day}.|Today is {day}."],
+   ["今天你休息吗？|Jīntiān nǐ xiūxi ma?|Are you off today?", "今天我休息。|Jīntiān wǒ xiūxi.|I’m off today.", "今天我不休息。|Jīntiān wǒ bù xiūxi.|I’m not off today."],
+   ["明天星期几？|Míngtiān xīngqī jǐ?|What day of the week is it tomorrow?", "明天{tomorrow}。|Míngtiān {tomorrow}.|Tomorrow is {tomorrow}."]
+  ]
+ }
+]

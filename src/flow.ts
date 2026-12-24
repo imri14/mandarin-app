@@ -2,6 +2,7 @@ import { app, go, leave, startSession } from './app';
 import { buildNumbers } from './lib/byEar';
 import { dayOf } from './lib/dates';
 import { isShortDay, newMilestones, nextStep, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
+import { finishHomeworkPart, homeworkPicks, homeworkToday, nextPart } from './lib/homework';
 import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
 import { buildKnownSession, buildListening, buildModeSession, buildSession, streak, type Pick } from './lib/scheduler';
 import { canSpeak } from './lib/speech';
@@ -29,15 +30,20 @@ const ROUNDS: Partial<Record<Part, (today: string, listen: boolean) => Pick[]>> 
 /** Opens whatever finishes a step of the day. A round that was stopped goes on where it was. */
 export function startPart(part: Part): void {
   const today = todayText();
-  const round = ROUNDS[part];
-  if (!round) return go(part === 'dialogue' ? 'listen' : ['check', 'talk', 'record', 'write'].includes(part) ? part : 'today');
+  const homework = part === 'homework' && homeworkToday(state, today);
+  // The questions of the homework are a round like any other. The rest of it has a screen of its own.
+  const round = homework && nextPart(state, homework) === 'questions' ? () => homeworkPicks(homework) : ROUNDS[part];
+  if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'talk', 'record', 'write'].includes(part) ? part : 'today');
   const rest = restOf(part, today);
   startSession(rest ? [] : round(today, canSpeak()), part, lookOf(part, today).colour, rest);
 }
 
 /** Writes down a finished step. */
 export function credit(part: Part, times = 1): void {
-  finishPart(state, part, todayText(), times);
+  const today = todayText();
+  const homework = part === 'homework' && times > 0 && homeworkToday(state, today);
+  if (homework) finishHomeworkPart(state, homework, today);
+  finishPart(state, part, today, times);
   save();
 }
 
@@ -67,8 +73,9 @@ export function flowerAfter(minutes: number[], done = 0): number {
 export const begun = (step: Step): boolean => step.have > 0 || !!restOf(step.part, todayText());
 export function minutesLeft(step: Step): number {
   const rest = restOf(step.part, todayText());
-  if (rest) return Math.max(1, Math.round(step.minutes * (1 - rest.finished / rest.total)));
-  return step.minutes * (step.need - step.have) || stepMinutes(step);
+  const left = step.need - step.have;
+  if (rest) return Math.max(1, Math.round(step.minutes * ((left || 1) - rest.finished / rest.total)));
+  return step.minutes * left || stepMinutes(step);
 }
 export const dayName = (today: string): string => (phase(state.plan!, today) === 'warmup' ? 'Warm-up' : `Day ${dayNumber(state.plan!, today)}`);
 

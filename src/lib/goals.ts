@@ -1,6 +1,7 @@
 import dialoguesJson from '../data/dialogues.json';
 import { addDays, weekStart } from './dates';
-import { daysDone, daysToStart, MONTH_DAYS, MONTH_GOAL, phase, strongKinds, UNITS, unitOf, unitWords, weekday, type Unit } from './plan';
+import { homeworkToday, partsToday } from './homework';
+import { daysDone, daysToStart, MONTH_DAYS, MONTH_GOAL, PART_MINUTES, phase, strongKinds, UNITS, unitOf, unitWords, weekday, type Unit } from './plan';
 import { dueCount, isFresh, learnedCount, newWords, streak } from './scheduler';
 import type { Mode, Part, State, Word } from './types';
 
@@ -96,12 +97,17 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
   const record = done.record || !ever(state, 'record') ? [step('record', 'Record yourself', 'Two minutes about you, to compare later', 5)] : [];
   // It happens outside the app, so it is ticked by hand.
   const lesson = plan.lessonDays.includes(weekday(today)) ? [step('lesson', 'Lesson with your tutor', 'Begin with the talk you practised.', 50)] : [];
+  const given = homeworkToday(state, today);
+  const homework = given ? [step('homework', 'Homework', given.title, PART_MINUTES.homework, partsToday(state, given, today))] : [];
+  /** Homework takes the place of steps like it, so that the day does not get longer. One that is done already stays. */
+  const unlessHomework = (s: Step): Step[] => (given && !s.have ? [] : [s]);
 
   if (phase(plan, today) === 'warmup') {
     return [
       ...(unchecked || done.check ? [check] : []),
+      ...homework,
       step('known', 'Words you know', 'Type them, to see which ones stick', 10),
-      step('numbers', 'Numbers', 'Numbers, times and dates, mixed', 5),
+      ...unlessHomework(step('numbers', 'Numbers', 'Numbers, times and dates, mixed', 5)),
       ...record,
       ...lesson,
     ];
@@ -111,19 +117,20 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
   const short = isShortDay(state, today);
   const half = plan.minutes === 30 && !short;
   const main = [...(unchecked >= 20 || done.check ? [check] : []), step('session', ...wordsToday(state, today), 10)];
-  const talk = step('talk', 'Talk', unit.kind === 'review' ? 'One of your two weakest talks' : unit.talk.topic, 5, short ? 1 : half ? 2 : 3);
+  const talk = step('talk', 'Talk', unit.kind === 'review' ? 'One of your two weakest talks' : unit.talk.topic, 5, short || (half && given) ? 1 : half ? 2 : 3);
   if (short) return [...main, talk, ...record, ...lesson];
   const video = isVideoDay(state, today);
   const dialogue = step('dialogue', video ? 'Watch a video' : 'Dialogue', video ? VIDEO_DAYS[weekday(today)]! : dialogueToday(state, today).title, half ? 10 : 15);
-  if (half) return [...main, dialogue, talk, ...record, ...lesson];
+  if (half) return [...main, ...homework, ...unlessHomework(dialogue), talk, ...record, ...lesson];
   return [
     ...main,
+    ...homework,
     canListen ? step('listening', 'Tones and listening', 'Hear it, then answer', 5) : step('listening', 'Meanings', 'What does each word mean?', 5),
-    recallMode(today) === 'toPinyin' ? step('recall', 'Read the characters', 'Ten words without pinyin', 5) : step('recall', 'English to Chinese', 'Ten words from memory', 5),
+    ...unlessHomework(recallMode(today) === 'toPinyin' ? step('recall', 'Read the characters', 'Ten words without pinyin', 5) : step('recall', 'English to Chinese', 'Ten words from memory', 5)),
     dialogue,
-    step('numbers', 'Numbers', unit.numbers.focus, 5),
+    ...unlessHomework(step('numbers', 'Numbers', unit.numbers.focus, 5)),
     talk,
-    step('write', 'Write', 'Three sentences of your own', 5),
+    ...unlessHomework(step('write', 'Write', 'Three sentences of your own', 5)),
     ...record,
     ...lesson,
   ];

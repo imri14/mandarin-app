@@ -1,4 +1,4 @@
-import { addDays, toDate, weekStart } from '../lib/dates';
+import { addDays, shortDate, toDate, weekStart } from '../lib/dates';
 import { dayCounts, monthDays, type MonthDay } from '../lib/plan';
 import type { Target } from '../lib/goals';
 import { state } from '../lib/store';
@@ -6,7 +6,6 @@ import { flower } from '../look';
 import { button, h, icon, ICONS } from '../ui';
 
 export const longDate = (day: string): string => toDate(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-export const shortDate = (day: string): string => toDate(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
 const NAMES: Record<MonthDay['state'], string> = { full: 'red flower', done: 'red flower', saved: 'rest day', missed: 'no practice', today: 'today', later: 'to come' };
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];

@@ -17,6 +17,7 @@ const LOOKS: Record<Part, Look> = {
   check: { char: '认', colour: 'blue' },
   known: { char: '会', colour: 'violet' },
   session: { char: '词', colour: 'blue' },
+  homework: { char: '作', colour: 'amber' },
   listening: { char: '音', colour: 'violet' },
   recall: { char: '中', colour: 'pink' },
   dialogue: { char: '听', colour: 'coral' },

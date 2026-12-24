@@ -8,6 +8,7 @@ import { matchBar, paint } from './look';
 import { addLessonScreen } from './screens/addLesson';
 import { dialoguesScreen } from './screens/dialogues';
 import { doneScreen } from './screens/done';
+import { homeworkScreen } from './screens/homework';
 import { libraryScreen } from './screens/library';
 import { listenScreen } from './screens/listen';
 import { lookBackScreen } from './screens/lookBack';
@@ -37,6 +38,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   backup: settingsScreen,
   check: wordCheckScreen,
   quiz: quizScreen,
+  homework: homeworkScreen,
   listen: listenScreen,
   talk: talkScreen,
   record: recordScreen,
@@ -45,7 +47,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   lookback: lookBackScreen,
 };
 /** Screens in the middle of something: no tabs, and no drawing again. */
-const ASKING = ['quiz', 'check', 'listen', 'talk', 'record', 'write', 'done'];
+const ASKING = ['quiz', 'homework', 'check', 'listen', 'talk', 'record', 'write', 'done'];
 
 /** The last list has the screens that belong to a tab. */
 const TABS: [string, string, string, string[]][] = [

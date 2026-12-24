@@ -118,7 +118,7 @@
       {"hanzi": "上课", "pinyin": "shàngkè", "english": "to attend class / to have class"},
       {"hanzi": "回家", "pinyin": "huí jiā", "english": "to go home"},
       {"hanzi": "睡觉", "pinyin": "shuìjiào", "english": "to sleep"},
-      {"hanzi": "休息", "pinyin": "xiūxi", "english": "to rest"},
+      {"hanzi": "休息", "pinyin": "xiūxi", "english": "to rest / to have a day off"},
       {"hanzi": "呢", "pinyin": "ne", "english": "what about (question particle)"},
       {"hanzi": "早上", "pinyin": "zǎoshang", "english": "early morning"},
       {"hanzi": "然后", "pinyin": "ránhòu", "english": "then / after that"}
@@ -178,6 +178,7 @@
       {"hanzi": "星期", "pinyin": "xīngqī", "english": "week"},
       {"hanzi": "星期日", "pinyin": "xīngqīrì", "english": "Sunday"},
       {"hanzi": "星期天", "pinyin": "xīngqītiān", "english": "Sunday"},
+      {"hanzi": "昨天", "pinyin": "zuótiān", "english": "yesterday"},
       {"hanzi": "会", "pinyin": "huì", "english": "can / to be able to / to know how to"},
       {"hanzi": "做饭", "pinyin": "zuòfàn", "english": "to cook"},
       {"hanzi": "面条儿", "pinyin": "miàntiáor", "english": "noodles"},

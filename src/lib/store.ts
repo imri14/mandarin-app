@@ -29,7 +29,8 @@ const isPlan = (x: unknown): x is PlanRecord =>
   [x.talks, x.notes].every(isObject) &&
   isTextList(x.reached) &&
   Array.isArray(x.lessonDays) && x.lessonDays.every(isNumber) &&
-  Array.isArray(x.sentences) && x.sentences.every((s) => isObject(s) && isText(s.day) && isText(s.text));
+  Array.isArray(x.sentences) && x.sentences.every((s) => isObject(s) && isText(s.day) && isText(s.text)) &&
+  (x.homework === undefined || (isObject(x.homework) && Object.values(x.homework).every(isTextList)));
 
 /** Reads a backup or saved data. Throws a readable message if it is not from this app. */
 export function parseState(json: string): State {

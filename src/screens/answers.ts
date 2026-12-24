@@ -14,7 +14,7 @@ const picture = (word: Word): HTMLElement | null =>
   PICTURES[word.hanzi] ? h('span', { class: 'picture', 'aria-hidden': 'true' }, PICTURES[word.hanzi]!) : null;
 
 /** Everything about one word, with its sound. The characters are written stroke by stroke. */
-function card(word: Word, ask: string, twin?: Word): HTMLElement {
+export function card(word: Word, ask: string, twin?: Word): HTMLElement {
   void speak(word.hanzi);
   return h(
     'section',

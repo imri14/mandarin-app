@@ -84,9 +84,9 @@ export function quizScreen(): HTMLElement {
     scrollTo(0, 0);
   }
 
-  /** The round goes on from here later today, so leaving needs no question until most of it is done. */
+  /** The round goes on from here later today, so leaving needs no question until most of it is done. Homework is done when all of it is. */
   function stop(): void {
-    if (finished >= total * ENOUGH) askToStop('You have done most of this round, so it counts.', finish);
+    if (part !== 'homework' && finished >= total * ENOUGH) askToStop('You have done most of this round, so it counts.', finish);
     else leave();
   }
 
