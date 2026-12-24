@@ -5,10 +5,12 @@ import {
   clockWays, clockWhy, everydayWays, monthDayWays, monthDayWhy, partsAt, partWays, partWhy, timetableWays, weekdayWays, weekdayWhy, yearWays,
   type Part,
 } from './timesAndDates';
-import type { Answer, Progress, State } from './types';
+import type { Answer, Mode, Progress, State } from './types';
 
-/** Which character keys fit the answer. */
-export type KeySet = 'number' | 'clock' | 'time' | 'weekday' | 'date' | 'dayTime' | 'dateTime' | 'price' | 'count';
+/** Which keys fit the answer: characters to write it, or digits to type what was heard. */
+export type KeySet =
+  | 'number' | 'clock' | 'time' | 'weekday' | 'date' | 'dayTime' | 'dateTime' | 'price' | 'count'
+  | 'numberDigits' | 'digits' | 'clockDigits' | 'pointDigits';
 
 /** One random number, time or date to write in Chinese. */
 export interface Drill extends Ways {
@@ -19,7 +21,11 @@ export interface Drill extends Ways {
   keys: KeySet;
   /** Only for numbers, so that a wrong answer can be told which number it was. */
   number?: number;
+  /** What the voice has to read, if the characters alone would sound different. */
+  voice?: string;
 }
+/** What the voice says for the usual answer. */
+export const spoken = (drill: Drill): string => drill.voice ?? drill.answers[0]!.hanzi;
 
 export type DrillGroup = 'small' | 'big' | 'times' | 'dates' | 'daily';
 export const GROUP_NAMES: Record<DrillGroup, string> = {
@@ -71,7 +77,7 @@ const COMMON_MINUTES = [0, 0, 5, 10, 15, 15, 20, 30, 30, 30, 40, 45, 45, 50];
 /** The part of the day only needs a note where the choice is not obvious. */
 const everydayWhy = (hour: number, minute: number): string[] => [partWhy(partsAt(hour)[0]!), ...clockWhy(hour % 12 || 12, minute)];
 
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const DAY_PARTS: Record<string, Part[]> = { morning: ['上午', '早上'], afternoon: ['下午'], evening: ['晚上'] };
 
 /** A number in front of a measure word: 2 is 两, but 12 and 22 end in 二. */
@@ -306,10 +312,13 @@ export const DRILLS: DrillKind[] = [
     },
     read: (value) => {
       const long = value.length === 11;
+      const groups = long ? [value.slice(0, 3), value.slice(3, 7), value.slice(7)] : [value];
       return {
         ...digitWays(value),
         ask: long ? 'Write this phone number in Chinese' : 'Write this room number, digit by digit',
-        text: long ? `${value.slice(0, 3)} ${value.slice(3, 7)} ${value.slice(7)}` : value,
+        text: groups.join(' '),
+        // 幺 is always read yāo, and the commas are short stops.
+        voice: groups.map((g) => digitWays(g).answers[0]!.hanzi.replace(/一/g, '幺')).join('，'),
         why: lines('Say it digit by digit, with no 十 or 百.', value.includes('1') ? '1 is yāo here, so that nobody hears 七 qī.' : [], value.includes('2') ? '2 is 二, never 两.' : []),
         keys: 'number',
       };
@@ -367,8 +376,9 @@ export function readDrill(itemId: string): Drill | null {
   return kind ? kind.read(itemId.slice(kind.id.length + 1)) : null;
 }
 
-/** A random value never comes back, so progress is kept for the whole kind. */
+/** A random value never comes back, so progress is kept for the whole kind: once for writing it, once for hearing it. */
 export const drillProgressId = (kind: { id: string }): string => `drill:${kind.id}`;
+export const earProgressId = (kind: { id: string }): string => `ear:${kind.id}`;
 export const progressIdOf = (itemId: string): string => drillProgressId(kindOf(itemId)!);
 
 /** From 0 to 1, over the last ten answers. A kind with fewer than five answers cannot be strong yet. */
@@ -377,20 +387,25 @@ export function strength(p: Progress | undefined): number {
   return recent.filter(Boolean).length / Math.max(5, recent.length);
 }
 
-/** The weakest kinds come up about six times as often as the strongest. */
-const weight = (state: State) => (kind: DrillKind) => 1.2 - strength(state.progress[drillProgressId(kind)]);
-const draw = (kind: DrillKind, random: Random): Pick => ({ mode: 'drill', itemId: `${kind.id}:${kind.draw(random)}` });
+/** The two ways to practise a kind: writing it, or hearing it. */
+export interface Way {
+  mode: Mode;
+  progressId: (kind: { id: string }) => string;
+  draw: (kind: DrillKind, random: Random) => string;
+}
+const WRITING: Way = { mode: 'drill', progressId: drillProgressId, draw: (kind, random) => kind.draw(random) };
 
-/** A practice round. The same kind can come up several times, the same value only once. */
-export function buildDrillSession(state: State, kinds: DrillKind[], random: Random = Math.random, count = 10): Pick[] {
+/**
+ * Random questions. The weakest kinds come up about six times as often as the strongest.
+ * The same kind can come up several times, the same value only once.
+ */
+export function drawDrills(state: State, kinds: DrillKind[], count: number, random: Random, way = WRITING): Pick[] {
+  const weight = (kind: DrillKind) => 1.2 - strength(state.progress[way.progressId(kind)]);
   const picks = new Map<string, Pick>();
   for (let tries = 0; picks.size < count && tries < count * 20; tries++) {
-    const pick = draw(pickWeighted(kinds, weight(state), 1, random)[0]!, random);
-    picks.set(pick.itemId, pick);
+    const kind = pickWeighted(kinds, weight, 1, random)[0]!;
+    const itemId = `${kind.id}:${way.draw(kind, random)}`;
+    picks.set(itemId, { mode: way.mode, itemId });
   }
   return [...picks.values()];
 }
-
-/** For the mixed session on the Today screen: every one of a different kind. */
-export const mixedDrills = (state: State, count: number, random: Random): Pick[] =>
-  pickWeighted(DRILLS, weight(state), count, random).map((kind) => draw(kind, random));

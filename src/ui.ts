@@ -76,9 +76,9 @@ export const foldOut = (title: string, ...children: Child[]): HTMLElement =>
 const SPEAKER = 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11';
 
 /** Null when the phone has no Chinese voice, so the button is simply not there. */
-export function speakerButton(text: string, cls = ''): HTMLButtonElement | null {
+export function speakerButton(text: string, cls = '', rate?: number): HTMLButtonElement | null {
   if (!canSpeak()) return null;
-  return h('button', { type: 'button', class: `speaker ${cls}`.trim(), 'aria-label': `Play ${text}`, onclick: () => void speak(text) }, icon(SPEAKER));
+  return h('button', { type: 'button', class: `speaker ${cls}`.trim(), 'aria-label': `Play ${text}`, onclick: () => void speak(text, { rate }) }, icon(SPEAKER));
 }
 
 /** A second tap confirms, instead of a pop-up. */

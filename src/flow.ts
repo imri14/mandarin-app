@@ -1,6 +1,7 @@
 import { app, go, startSession } from './app';
+import { buildNumbers } from './lib/byEar';
 import { dayOf } from './lib/dates';
-import { buildDrillSession, DRILLS } from './lib/drills';
+import { DRILLS } from './lib/drills';
 import { dayCounts, dayNumber, dayRecord, drillKinds, finishPart, phase, unitOf } from './lib/plan';
 import { goalDone, goalMinutes, goalsFor, isShortDay, newMilestones, nextStep, recallMode, type Goal } from './lib/goals';
 import { MODE_NAMES } from './lib/questions';
@@ -45,11 +46,11 @@ export function startPart(part: Part): void {
   }
 }
 
-/** Eight of this week's numbers, then three sentences that use them. */
+/** Eight of this week's numbers, half of them by ear, then three sentences that use them. */
 export function numbersRound(today: string): Pick[] {
   const { plan } = state;
   const kinds = plan && phase(plan, today) !== 'warmup' ? drillKinds(unitOf(plan)) : DRILLS;
-  return [...buildDrillSession(state, kinds, Math.random, 8), ...buildModeSession(state, 'build', today, Math.random, 3)];
+  return [...buildNumbers(state, kinds, canSpeak(), 8), ...buildModeSession(state, 'build', today, Math.random, 3)];
 }
 
 /** Writes down a finished part and shows what comes next. */

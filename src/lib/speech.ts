@@ -30,7 +30,7 @@ export const canSpeak = (): boolean => voice !== null;
 export const onVoiceChange = (f: () => void): void => void listeners.add(f);
 
 /** Ends when the voice does. A dialogue has two speakers, one of them lower. */
-export function speak(text: string, { rate = 0.8, pitch = 1 } = {}): Promise<void> {
+export function speak(text: string, { rate = 0.8, pitch = 1 }: { rate?: number | undefined; pitch?: number } = {}): Promise<void> {
   if (!voice) return Promise.resolve();
   // Some browsers drop the next word if this is called while nothing is playing.
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();

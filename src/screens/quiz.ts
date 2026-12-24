@@ -1,17 +1,17 @@
 import { app, go, startSession } from '../app';
 import { credit, todayText } from '../flow';
-import { characterKeys } from '../keys';
+import { characterKeys, isDigits } from '../keys';
 import type { KeySet } from '../lib/drills';
-import { grade, makeQuestion, type Feedback, type Question } from '../lib/questions';
+import { grade, makeQuestion, unfinished, type Feedback, type Question } from '../lib/questions';
 import { dayRecord } from '../lib/plan';
 import { updateProgress, type Pick } from '../lib/scheduler';
 import { canSpeak, speak } from '../lib/speech';
 import { save, state } from '../lib/store';
-import type { Progress, Word } from '../lib/types';
+import type { Mode, Progress, Word } from '../lib/types';
 import { checkedProgress } from '../lib/wordCheck';
 import { button, h, icon, ICONS, pinyinField, py, speakerButton, zh } from '../ui';
 import { newWord, sayIt, tileBoard, toneButtons } from './answers';
-import { summaryView, type Result } from './summary';
+import { ANSWERED, summaryView, type Result } from './summary';
 
 /** A missed question comes back this many questions later. */
 const RETRY_AFTER = 4;
@@ -22,6 +22,10 @@ const SAY_AFTER = [2, 7];
 const ENOUGH = 0.7;
 /** How long a right tone stays on the screen. */
 const PAUSE = 450;
+/** What to ask instead of a question by ear, for a learner who cannot listen right now. */
+const IN_WRITING: Partial<Record<Mode, Mode>> = { numberEar: 'drill', listening: 'fromEnglish' };
+const inWriting = ({ mode, itemId }: Pick): Pick => ({ mode: IN_WRITING[mode] ?? mode, itemId });
+const rateOf = (q: Question): number | undefined => (q.fast ? 1 : undefined);
 
 export function quizScreen(): HTMLElement {
   const session = app.session;
@@ -119,8 +123,12 @@ export function quizScreen(): HTMLElement {
     if (q.input === 'say') return view.replaceChildren(header(number, retry > 0), say(q, retry));
     view.replaceChildren(header(number, retry > 0), prompt(q), answerArea);
 
+    const hint = h('p', { class: 'muted center', role: 'status' });
     const submit = (typed: string) => {
       if (!typed.trim()) return;
+      const more = unfinished(q, typed);
+      hint.textContent = more;
+      if (more) return;
       const feedback = grade(state, q, typed);
       const today = todayText();
       record(q, feedback, typed, before, today, retry === 0);
@@ -138,8 +146,9 @@ export function quizScreen(): HTMLElement {
           setTimeout(() => chosen.isConnected && next(), PAUSE);
           return;
         }
-        void speak(feedback.say);
       }
+      // Once more, now that the answer is there to read along.
+      if (feedback.outcome === 'wrong' && (q.mode === 'tones' || q.mode === 'numberEar')) void speak(feedback.say);
       const queued =
         feedback.outcome === 'wrong' && retry < MAX_RETRIES && q.input !== 'tones'
           ? later({ mode: q.mode, itemId: q.itemId }, RETRY_AFTER, retry + 1)
@@ -158,7 +167,9 @@ export function quizScreen(): HTMLElement {
       };
       const showFeedback = (f: Feedback) => {
         answerArea.replaceChildren(feedbackView(f, typed, q, overrule, next));
-        view.replaceChildren(header(number, retry > 0), prompt(q, true), answerArea);
+        // The number that was only heard is now there to see.
+        const shown = q.mode === 'numberEar' ? { ...q, text: f.answer.english! } : q;
+        view.replaceChildren(header(number, retry > 0), prompt(shown, true), answerArea);
         const nextButton = answerArea.querySelector<HTMLElement>('.next')!;
         nextButton.focus({ preventScroll: true });
         nextButton.scrollIntoView({ block: 'nearest' });
@@ -175,9 +186,20 @@ export function quizScreen(): HTMLElement {
       return;
     }
 
-    const label = q.input === 'english' ? 'English' : q.mode === 'toPinyin' || q.mode === 'sandhi' ? 'Pinyin' : 'Pinyin or characters';
+    /** The rest of the round is in writing then, and nothing counts as wrong. */
+    const quiet = () => {
+      for (const item of queue) item.pick = inWriting(item.pick);
+      ask(makeQuestion(state, inWriting(q))!, retry);
+    };
+    const byEar = q.mode in IN_WRITING;
+    const ways = h('div', { class: 'row' }, button('I don’t know', () => submit('?'), 'quiet'), byEar && button('I can’t listen now', quiet, 'quiet'));
+    if (byEar) void speak(q.sayFirst!, { rate: rateOf(q) });
+    if (q.input === 'options') return answerArea.append(h('div', { class: 'options pairs' }, ...q.options!.map((o) => button(o, () => submit(o)))), ways);
+
+    const digits = q.input === 'digits';
+    const label = digits ? 'Digits' : q.input === 'english' ? 'English' : q.mode === 'toPinyin' || q.mode === 'sandhi' ? 'Pinyin' : 'Pinyin or characters';
     const field = pinyinField({ 'aria-label': label, placeholder: label, enterkeyhint: 'go' });
-    const input = q.input === 'english' ? plainField(label) : field.input;
+    const input = q.input === 'chinese' ? field.input : plainField(label, digits ? 'digits' : '');
     const form = h(
       'form',
       {
@@ -187,14 +209,14 @@ export function quizScreen(): HTMLElement {
         },
       },
       input,
+      digits && hint,
       q.input === 'chinese' && field.tones,
       h('button', { type: 'submit', class: 'primary' }, 'Check'),
-      h('div', { class: 'row' }, button('I don’t know', () => submit('?'), 'quiet')),
+      ways,
     );
     answerArea.append(form);
     if (q.keys) return addKeys(q.keys, form, input, field.tones);
     input.focus({ preventScroll: true });
-    if (q.mode === 'listening') void speak(q.sayFirst!);
   }
 
   // Once the view is on the page, or the answer field could not take the focus.
@@ -202,9 +224,10 @@ export function quizScreen(): HTMLElement {
   return view;
 }
 
-/** Phones start with the character keys, computers with the keyboard. Either can switch. */
+/** Phones start with the keys on the screen, computers with the keyboard. Either can switch, except for digits. */
 function addKeys(set: KeySet, form: HTMLElement, input: HTMLInputElement, tones: HTMLElement): void {
   const keys = characterKeys(set, input);
+  const digits = isDigits(set);
   const change = button('', () => {
     state.keyboard = input.readOnly;
     save();
@@ -212,24 +235,24 @@ function addKeys(set: KeySet, form: HTMLElement, input: HTMLInputElement, tones:
     show();
   }, 'quiet');
   const show = () => {
-    const typing = state.keyboard ?? !matchMedia('(pointer: coarse)').matches;
+    const typing = (digits ? undefined : state.keyboard) ?? !matchMedia('(pointer: coarse)').matches;
     // A field that cannot be edited does not open the phone's keyboard.
     input.readOnly = !typing;
     tones.hidden = !typing;
     keys.hidden = typing;
-    input.placeholder = typing ? 'Pinyin or characters' : 'Tap the characters';
+    input.placeholder = digits ? (typing ? 'Digits' : 'Tap the digits') : typing ? 'Pinyin or characters' : 'Tap the characters';
     change.textContent = typing ? 'Use character keys' : 'Use the keyboard';
     if (typing) input.focus({ preventScroll: true });
   };
-  tones.after(keys);
-  form.lastElementChild!.append(change);
+  form.querySelector('.primary')!.before(keys);
+  if (!digits) form.lastElementChild!.append(change);
   show();
 }
 
-const plainField = (label: string) =>
+const plainField = (label: string, cls = '') =>
   h('input', {
     type: 'text',
-    class: 'field',
+    class: `field ${cls}`.trim(),
     'aria-label': label,
     placeholder: label,
     autocomplete: 'off',
@@ -271,7 +294,7 @@ function withBlank(el: HTMLElement, text: string): HTMLElement {
 }
 
 function prompt(q: Question, answered = false): HTMLElement {
-  const listening = q.mode === 'listening' || q.mode === 'tones';
+  const listening = q.mode in IN_WRITING || q.mode === 'tones';
   const long = (q.hanzi ?? '').length > 6;
   return h(
     'section',
@@ -281,7 +304,8 @@ function prompt(q: Question, answered = false): HTMLElement {
     q.pinyin && withBlank(py('', 'under'), q.pinyin),
     q.text && h('p', { class: q.text.length > 24 ? 'text long' : 'text' }, q.text),
     q.english && h('p', { class: 'muted' }, q.english),
-    q.sayFirst && !answered && speakerButton(q.sayFirst, listening ? 'large' : ''),
+    q.sayFirst && !answered && speakerButton(q.sayFirst, listening ? 'large' : '', rateOf(q)),
+    q.fast && !answered && h('p', { class: 'muted' }, 'Normal speed'),
     listening && !canSpeak() && h('p', { class: 'muted' }, 'No Chinese voice is available.'),
   );
 }
@@ -312,11 +336,13 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
           { class: 'solution' },
           hanzi && (f.missing && !skipped ? markedCharacters(hanzi, f.missing) : zh(hanzi)),
           pinyin && (f.syllables && !skipped ? markedPinyin(pinyin, f) : py(pinyin)),
-          english && q.mode !== 'blank' && h('span', { class: 'muted' }, english),
+          english && q.mode !== 'blank' && q.mode !== 'numberEar' && h('span', { class: 'muted' }, english),
         ),
         speakerButton(f.say),
       ),
-      !skipped && f.outcome !== 'correct' && q.input !== 'choice' && q.input !== 'tones' && h('p', { class: 'muted' }, `You ${q.input === 'tiles' ? 'built' : 'typed'}: ${typed}`),
+      !skipped && f.outcome !== 'correct' && q.input !== 'choice' && q.input !== 'tones' && h('p', { class: 'muted' }, `You ${ANSWERED[q.input] ?? 'typed'}: ${typed}`),
+      // What was typed by mistake, to hear the difference.
+      f.yours && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, zh(f.yours.hanzi), py(f.yours.pinyin)), speakerButton(f.yours.say)),
       f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, line))),
     ),
     button('Next', next, 'primary next'),

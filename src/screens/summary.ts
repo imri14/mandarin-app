@@ -29,7 +29,7 @@ function resultRow({ question, feedback, typed }: Result): HTMLElement {
   );
 }
 
-const ANSWERED: Partial<Record<Question['input'], string>> = { choice: 'chose', tiles: 'built', tones: 'tapped' };
+export const ANSWERED: Partial<Record<Question['input'], string>> = { choice: 'chose', options: 'chose', tiles: 'built', tones: 'tapped' };
 
 const newRow = (w: Word): HTMLElement =>
   h('li', { class: 'word' }, h('div', {}, zh(w.hanzi), py(w.pinyin), h('span', { class: 'muted' }, showMeanings(w))), speakerButton(w.hanzi));

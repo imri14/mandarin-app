@@ -22,6 +22,8 @@ export type Mode =
   | 'fromEnglish'
   | 'blank'
   | 'drill'
+  /** Hear a number, time or date, and type it in digits. */
+  | 'numberEar'
   | 'translation'
   | 'sandhi'
   | 'listening'

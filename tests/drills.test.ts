@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LAYOUTS } from '../src/keys';
-import { buildDrillSession, drillProgressId, DRILLS, mixedDrills, readDrill } from '../src/lib/drills';
+import { drawDrills, drillProgressId, DRILLS, readDrill, spoken } from '../src/lib/drills';
 import { hanOnly, readPinyin } from '../src/lib/pinyin';
 import { grade, makeQuestion } from '../src/lib/questions';
 import { emptyState } from '../src/lib/store';
@@ -54,6 +54,20 @@ describe('dates', () => {
   });
 });
 
+describe('the voice', () => {
+  it.each([
+    ['phone:1024', '幺零二四'],
+    ['phone:13812345671', '幺三八，幺二三四，五六七幺'],
+    ['n99999:35020', '三万五千零二十'],
+    ['minute:8:05', '八点零五分'],
+  ])('%s is said as %s', (id, said) => expect(spoken(readDrill(id)!)).toBe(said));
+  it('says yāo after a phone number was written, too', () => {
+    const q = makeQuestion(emptyState(), { mode: 'drill', itemId: 'phone:1024' })!;
+    expect(grade(emptyState(), q, '一零二四')).toMatchObject({ outcome: 'correct', answer: { hanzi: '一零二四' }, say: '幺零二四' });
+    expect(grade(emptyState(), q, '一零四二')).toMatchObject({ outcome: 'wrong', say: '幺零二四' });
+  });
+});
+
 describe('every kind', () => {
   const state = emptyState();
   it.each(DRILLS)('$id asks what it can grade', (kind) => {
@@ -100,7 +114,7 @@ describe('a practice round', () => {
   it('has ten different questions, even when there are few to draw from', () => {
     const weekdays = DRILLS.filter((k) => k.id === 'weekday');
     for (const kinds of [DRILLS, weekdays]) {
-      const picks = buildDrillSession(emptyState(), kinds, seeded());
+      const picks = drawDrills(emptyState(), kinds, 10, seeded());
       expect(new Set(picks.map((p) => p.itemId)).size).toBe(10);
     }
   });
@@ -110,13 +124,9 @@ describe('a practice round', () => {
     state.progress[drillProgressId(good!)] = past(Array(10).fill(true));
     state.progress[drillProgressId(bad!)] = past(Array(10).fill(false));
     const random = seeded();
-    const asked = Array.from({ length: 60 }, () => buildDrillSession(state, [good!, bad!], random)).flat();
+    const asked = Array.from({ length: 60 }, () => drawDrills(state, [good!, bad!], 10, random)).flat();
     const share = asked.filter((p) => p.itemId.startsWith(`${bad!.id}:`)).length / asked.length;
     expect(share).toBeGreaterThan(0.75);
     expect(share).toBeLessThan(0.95);
-  });
-  it('mixes different kinds into the daily session', () => {
-    const kinds = mixedDrills(emptyState(), 4, seeded()).map((p) => p.itemId.split(':')[0]);
-    expect(new Set(kinds).size).toBe(4);
   });
 });

@@ -1,5 +1,7 @@
 import { startSession } from '../app';
-import { buildDrillSession, drillProgressId, DRILLS, readDrill, type DrillGroup, type DrillKind } from '../lib/drills';
+import { buildByEar, buildNumbers, canHear } from '../lib/byEar';
+import { drillProgressId, DRILLS, earProgressId, readDrill, spoken, type DrillGroup, type DrillKind } from '../lib/drills';
+import { canSpeak } from '../lib/speech';
 import { state } from '../lib/store';
 import { button, foldOut, h, py, speakerButton, zh } from '../ui';
 
@@ -57,26 +59,39 @@ const SECTIONS: { title: string; groups: DrillGroup[]; rules: Rule[] }[] = [
   },
 ];
 
-function record(kind: DrillKind): string {
-  const recent = state.progress[drillProgressId(kind)]?.recent ?? [];
-  if (!recent.length) return 'Not tried yet';
+function record(progressId: string): string {
+  const recent = state.progress[progressId]?.recent ?? [];
+  if (!recent.length) return 'not tried yet';
   const right = recent.filter(Boolean).length;
   return recent.length < 10 ? `${right} of ${recent.length} right` : `${right} of the last 10 right`;
 }
 
 function example(itemId: string): HTMLElement {
-  const { text, answers } = readDrill(itemId)!;
-  const { hanzi, pinyin } = answers[0]!;
-  return h('li', { class: 'word' }, h('div', {}, h('span', { class: 'muted' }, text), zh(hanzi), py(pinyin)), speakerButton(hanzi));
+  const drill = readDrill(itemId)!;
+  const { hanzi, pinyin } = drill.answers[0]!;
+  return h('li', { class: 'word' }, h('div', {}, h('span', { class: 'muted' }, drill.text), zh(hanzi), py(pinyin)), speakerButton(spoken(drill)));
+}
+
+function kindRow(kind: DrillKind, listen: boolean): HTMLElement {
+  const practise = () => startSession(kind.name, buildNumbers(state, [kind], listen));
+  const [writing, hearing] = [drillProgressId(kind), earProgressId(kind)];
+  const tried = [writing, hearing].some((id) => id in state.progress);
+  const both = tried && canHear(kind) && (listen || hearing in state.progress);
+  const notes = both ? [`Writing: ${record(writing)}`, `By ear: ${record(hearing)}`] : [tried ? record(writing) : 'Not tried yet'];
+  return h('li', { class: 'word' },
+    h('div', {}, kind.name, ...notes.map((text) => h('span', { class: 'note plain' }, text))),
+    button('Practise', practise, 'small', { 'aria-label': `Practise ${kind.name}` }));
 }
 
 export function numbersScreen(): HTMLElement {
+  const listen = canSpeak();
   return h(
     'div',
     {},
     h('h1', {}, 'Numbers, times and dates'),
     h('p', {}, 'Every question is random. The kinds you miss come up more often.'),
-    button('Practise a mix', () => startSession('Numbers, times and dates', buildDrillSession(state, DRILLS)), 'primary'),
+    button('Practise a mix', () => startSession('Numbers, times and dates', buildNumbers(state, DRILLS, listen)), 'primary'),
+    listen && button('Practise by ear', () => startSession('Numbers by ear', buildByEar(state, DRILLS)), 'wide'),
     ...SECTIONS.map(({ title, groups, rules }) => {
       const kinds = DRILLS.filter((k) => groups.includes(k.group));
       return h(
@@ -87,18 +102,7 @@ export function numbersScreen(): HTMLElement {
           `How ${title.toLowerCase()} work`,
           ...rules.map(([text, ...examples]) => h('div', { class: 'rule' }, h('p', {}, text), h('ul', { class: 'words' }, ...examples.map(example)))),
         ),
-        h(
-          'ul',
-          { class: 'words' },
-          ...kinds.map((kind) =>
-            h(
-              'li',
-              { class: 'word' },
-              h('div', {}, kind.name, h('span', { class: 'note plain' }, record(kind))),
-              button('Practise', () => startSession(kind.name, buildDrillSession(state, [kind])), 'small', { 'aria-label': `Practise ${kind.name}` }),
-            ),
-          ),
-        ),
+        h('ul', { class: 'words' }, ...kinds.map((kind) => kindRow(kind, listen))),
       );
     }),
   );

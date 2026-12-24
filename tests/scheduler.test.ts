@@ -46,7 +46,8 @@ describe('the session of the day', () => {
   it('is 16 reviews and 4 exercises when nothing is new', () => {
     const picks = buildSession(reviewed(40), TODAY, true, seeded());
     expect(picks).toHaveLength(20);
-    expect(modes(picks)).toMatchObject({ blank: 1, build: 1, drill: 1 });
+    expect(modes(picks)).toMatchObject({ blank: 1, build: 1 });
+    expect(picks.filter((p) => p.mode === 'drill' || p.mode === 'numberEar')).toHaveLength(1);
     expect(modes(picks).new).toBeUndefined();
   });
   it('asks nothing that was never taught, only shows its card', () => {

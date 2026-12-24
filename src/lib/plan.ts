@@ -1,7 +1,7 @@
 import unitsJson from '../data/units.json';
 import { starterLessons } from './content';
 import { addDays, toDate, weekStart } from './dates';
-import { DRILLS, drillProgressId, type DrillKind } from './drills';
+import { DRILLS, drillProgressId, earProgressId, type DrillKind } from './drills';
 import { parseLine, type ParsedWord } from './parseVocab';
 import type { Day, Part, PlanRecord, State, Word } from './types';
 import { addWords, lessonNamed, wordKey } from './words';
@@ -154,10 +154,11 @@ export const daysDone = (state: State, today: string): number => monthDays(state
 
 /** The kinds of numbers that the first month is about. */
 const MONTH_KINDS = ['weekday', 'monthDay', 'fullDate', 'hour', 'minute', 'part', 'phone', 'n99', 'n999'];
+/** Nine of ten right, with writing and hearing taken together. */
 export const strongKinds = (state: State): [strong: number, all: number] => [
   MONTH_KINDS.filter((id) => {
-    const recent = state.progress[drillProgressId({ id })]?.recent ?? [];
-    return recent.length >= 10 && recent.filter(Boolean).length >= 9;
+    const recent = [drillProgressId({ id }), earProgressId({ id })].flatMap((key) => state.progress[key]?.recent ?? []);
+    return recent.length >= 10 && recent.filter(Boolean).length >= recent.length * 0.9;
   }).length,
   MONTH_KINDS.length,
 ];

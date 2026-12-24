@@ -1,5 +1,6 @@
 import { grammar, sandhi, translations } from './content';
-import { progressIdOf, readDrill, type Drill, type KeySet } from './drills';
+import { earKind, isFast, judgeByEar } from './byEar';
+import { earProgressId, progressIdOf, readDrill, spoken, type Drill, type KeySet } from './drills';
 import { matchEnglish } from './english';
 import { readNumber } from './numerals';
 import {
@@ -19,6 +20,7 @@ export const MODE_NAMES: Record<Mode, string> = {
   fromEnglish: 'English to Chinese',
   blank: 'Fill in the blank',
   drill: 'Numbers, times and dates',
+  numberEar: 'Numbers by ear',
   translation: 'Translation',
   sandhi: 'Tone changes',
   listening: 'Listening',
@@ -37,11 +39,15 @@ export interface Question extends Pick {
   text?: string;
   english?: string;
   choices?: Answer[];
+  /** The same in English only. */
+  options?: string[];
   /** English answers use the normal keyboard. `chinese` gets the tone buttons. */
-  input: 'english' | 'chinese' | 'choice' | 'tiles' | 'tones' | 'new' | 'say';
+  input: 'english' | 'chinese' | 'digits' | 'choice' | 'options' | 'tiles' | 'tones' | 'new' | 'say';
   /** Said by the speaker button before answering. Only set when it does not give the answer away. */
   sayFirst?: string;
-  /** Character keys to answer with, instead of the phone's keyboard. */
+  /** Said at normal speed, not slowed down. */
+  fast?: boolean;
+  /** Keys to answer with, instead of the phone's keyboard. */
   keys?: KeySet;
   /** Where the progress is kept, if not under the item itself. */
   progressId?: string;
@@ -63,6 +69,8 @@ export interface Feedback {
   /** The same for an answer in characters: which ones of the right answer were missing. */
   missing?: boolean[];
   answer: { hanzi?: string; pinyin?: string; english?: string };
+  /** What was typed instead, in Chinese, to compare the two by ear. */
+  yours?: Answer & { say: string };
   why?: string;
   say: string;
   skills: SkillResults;
@@ -87,6 +95,21 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     case 'drill': {
       const d = readDrill(pick.itemId);
       return d ? { ...base, ask: d.ask, text: d.text, keys: d.keys, progressId: progressIdOf(pick.itemId) } : null;
+    }
+    case 'numberEar': {
+      const ear = earKind(pick.itemId);
+      if (!ear) return null;
+      const { task, keys, options } = ear;
+      return {
+        ...pick,
+        // The number itself is not in here, because the screen would show it.
+        ask: `Listen, say it back, then ${task}`,
+        ...(options ? { input: 'options', options } : { input: 'digits' }),
+        ...(keys ? { keys } : {}),
+        sayFirst: spoken(readDrill(pick.itemId)!),
+        fast: isFast(state, pick.itemId),
+        progressId: earProgressId({ id: pick.itemId.split(':')[0]! }),
+      };
     }
     case 'translation': {
       const t = find(translations, pick.itemId);
@@ -263,6 +286,26 @@ function gradeDrill(input: string, drill: Drill): Feedback {
   };
 }
 
+/** What to do first, if the digits are not a whole answer yet. Nothing is graded then. */
+export const unfinished = (q: Question, input: string): string | null =>
+  q.mode === 'numberEar' && input !== '?' && !judgeByEar(q.itemId, input) ? earKind(q.itemId)!.hint : null;
+
+/** A number that was heard. It is right or wrong, never almost. */
+function gradeByEar(input: string, itemId: string): Feedback {
+  const drill = readDrill(itemId)!;
+  const answer = { ...drill.answers[0]!, english: drill.text };
+  const say = spoken(drill);
+  const result = judgeByEar(itemId, input);
+  if (result?.right) return { outcome: 'correct', answer, say, skills: { listening: true } };
+  const typed = result?.typed;
+  return {
+    ...wrong('listening', answer, say),
+    ...(typed ? { yours: { ...typed.answers[0]!, say: spoken(typed) } } : {}),
+    mistake: { skill: 'listening', detail: `${drill.text} heard as ${input.trim()}` },
+    why: drill.why,
+  };
+}
+
 /** 面条儿 is also written 面条. After a single character, as in 哪儿, the 儿 makes a different word. */
 const withoutEr = ({ hanzi, pinyin }: Word): Answer[] =>
   /..儿$/u.test(hanzi) && splitPinyin(pinyin, hanzi).syllables.at(-1)?.letters === 'r'
@@ -376,8 +419,13 @@ export function grade(state: State, q: Question, input: string): Feedback {
         : wrong('grammar', answer, answer.hanzi, `Wrong: use ${g.answers.join(' or ')}, not ${input}.`);
       return { ...graded, why: g.why };
     }
-    case 'drill':
-      return gradeDrill(input, readDrill(q.itemId)!);
+    case 'drill': {
+      const drill = readDrill(q.itemId)!;
+      const graded = gradeDrill(input, drill);
+      return drill.voice ? { ...graded, say: drill.voice } : graded;
+    }
+    case 'numberEar':
+      return gradeByEar(input, q.itemId);
     case 'translation': {
       const t = find(translations, q.itemId)!;
       const graded = gradeChinese(input, t.answers, 'grammar');

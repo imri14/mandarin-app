@@ -1,6 +1,7 @@
+import { buildNumbers } from './byEar';
 import { grammar, sandhi, translations } from './content';
 import { addDays, weekStart } from './dates';
-import { mixedDrills } from './drills';
+import { DRILLS } from './drills';
 import { dayCounts, phase, unitOf, unitWords, weekday } from './plan';
 import { pickWeighted, shuffle, type Random } from './random';
 import { buildSentences } from './sentences';
@@ -168,10 +169,10 @@ const EXERCISES = { blank: grammar, translation: translations, sandhi } as const
 const pickReviews = (state: State, words: Word[], count: number, today: string, random: Random): Word[] =>
   pickItems(state, words.filter((w) => !isFresh(state.progress[w.id])), count, today, random);
 
-const others = (state: State, today: string, random: Random): Pick[] => {
+const others = (state: State, today: string, canListen: boolean, random: Random): Pick[] => {
   const one = (mode: keyof typeof EXERCISES): Pick[] =>
     pickItems<{ id: string }>(state, [...EXERCISES[mode]], 1, today, random).map((x) => ({ mode, itemId: x.id }));
-  return [...one('blank'), ...one(random() < 0.6 ? 'translation' : 'sandhi'), ...buildSentences(state, 1, today, random), ...mixedDrills(state, 1, random)];
+  return [...one('blank'), ...one(random() < 0.6 ? 'translation' : 'sandhi'), ...buildSentences(state, 1, today, random), ...buildNumbers(state, DRILLS, canListen && random() < 0.5, 1, random)];
 };
 
 /**
@@ -180,7 +181,7 @@ const others = (state: State, today: string, random: Random): Pick[] => {
  */
 export function buildSession(state: State, today: string, canListen: boolean, random: Random = Math.random): Pick[] {
   const fresh = newWords(state, today).map((w): Pick => ({ mode: 'new', itemId: w.id }));
-  const extra = others(state, today, random);
+  const extra = others(state, today, canListen, random);
   const room = Math.max(6, SESSION_SIZE - extra.length - 2 * fresh.length);
   const reviews = pickReviews(state, state.words, room, today, random);
   const picks: Pick[] = reviews.map((w) => ({ itemId: w.id, mode: modeFor(state.progress[w.id], canListen, random) }));

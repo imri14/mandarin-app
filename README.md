@@ -14,7 +14,7 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 |---|---|---|
 | Words | 20 | New words and reviews, tones and listening, English to Chinese |
 | Listen and copy | 15 | A short dialogue: listen, read along, repeat each line. A video on Tuesday and Saturday |
-| Numbers | 5 | The kind of the week, then in sentences |
+| Numbers | 5 | The kind of the week, by ear and in writing, then in sentences |
 | Talk | 15 | The same talk three times: 60, 45 and 30 seconds, recorded |
 | Write | 5 | Three sentences with the words of the week |
 
@@ -44,6 +44,8 @@ The word check shows each word you have not practised yet, in characters only, w
 ## Numbers, times and dates
 
 These questions are made up at random, so they never run out: numbers from 11 to 99,999,999, clock times, days, dates, years, phone numbers, prices and things to count. The kinds you miss come up more often. On a phone you answer with character keys, and **Use the keyboard** switches to typing. The rules are under **Practise > The rules, and how you are doing**.
+
+If the phone has a Chinese voice, every second one is said instead of shown: listen, say it back, and type the digits. A kind that goes well by ear is said at normal speed. Times with a part of the day, the 24-hour clock, full dates and things to count are only asked in writing.
 
 ## Put it on your phone
 
@@ -75,6 +77,8 @@ npm run build
 - Spelling is checked first. A wrong spelling is wrong, and the app shows which syllable.
 - Right spelling with a wrong tone is "almost": it counts in the score, is logged as a tone mistake, and comes back tomorrow.
 - Leaving tones out is accepted, except by ear and in the tone changes quiz.
+- **I can't listen now** changes the rest of a round to writing, for words and numbers, and nothing counts as wrong.
+- Numbers by ear are right or wrong. Commas and spaces do not matter, and 8:05, 805 and 20:05 are the same time. An answer that is not finished, such as a date without the day, gets a hint and is not judged yet.
 - Words come back after 0, 1, 3, 7, 14, 30, 60, 120 or 240 days. A wrong answer moves a word back two steps.
 - A new word is never asked before it was taught: first its card, then you say it twice, then it joins the rounds.
 - At most eight new words a day, those of the week first. None while more than 100 words are waiting for review, until fewer than 60 are left.
@@ -91,4 +95,4 @@ The files are in `src/data`. Run `npm test` after an edit: it checks that the pi
 
 New words reach phones that already use the app, and a word that was pasted in there before is not added again. A correction to an existing one also needs a line in `CORRECTED` in `src/lib/words.ts`, or you can edit the word on the Words screen.
 
-The kinds of random questions are listed in `src/lib/drills.ts`. How numbers are said is in `src/lib/numerals.ts`, and times and dates are in `src/lib/timesAndDates.ts`. The goals of a day are in `src/lib/goals.ts`, and the plan behind them in `src/lib/plan.ts`.
+The kinds of random questions are listed in `src/lib/drills.ts`, and how they are asked by ear in `src/lib/byEar.ts`. How numbers are said is in `src/lib/numerals.ts`, and times and dates are in `src/lib/timesAndDates.ts`. The goals of a day are in `src/lib/goals.ts`, and the plan behind them in `src/lib/plan.ts`.
