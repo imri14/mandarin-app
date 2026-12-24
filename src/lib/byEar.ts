@@ -12,6 +12,8 @@ interface EarKind {
   options?: string[];
   /** What was typed, written like the values of this kind. Null if it is not an answer yet. */
   read: (typed: string, value: string) => string | null;
+  /** How an answer looks, shown in the empty field. */
+  example?: string;
   /** Shown if it is not an answer yet. */
   hint: string;
   /** For a kind that is not drawn as it is for writing. */
@@ -25,6 +27,7 @@ const number: EarKind = {
   keys: 'numberDigits',
   // Commas, points and spaces between the digits don't matter.
   read: (typed) => String(Number(groups(typed).join(''))).replace(/^0$/, '') || null,
+  example: 'For example 350',
   hint: 'Type the number in digits, such as 350.',
 };
 
@@ -38,6 +41,7 @@ const clock: EarKind = {
     if (!hour || more !== undefined || Number(hour) > 24 || Number(minute) > 59) return null;
     return `${Number(hour) % 12 || 12}:${String(Number(minute)).padStart(2, '0')}`;
   },
+  example: 'For example 8:05',
   hint: 'Hour, then minutes: 8:05',
 };
 
@@ -69,12 +73,14 @@ const EAR: Record<string, EarKind> = {
       const turned = `${day}-${month}` === value && month !== day;
       return turned ? null : `${month}-${day}`;
     },
+    example: '25 December is 12.25',
     hint: 'First the month, then the day: 12.25',
   },
   year: {
     task: 'type the year',
     keys: 'digits',
     read: (typed) => (/^\d{4}$/.test(typed.trim()) ? typed.trim() : null),
+    example: 'For example 1998',
     hint: 'Four digits, such as 1998',
   },
   phone: {
@@ -93,6 +99,7 @@ const EAR: Record<string, EarKind> = {
       const value = `${Number(yuan)}.${cents.padEnd(2, '0')}`;
       return Number(value) ? value : null;
     },
+    example: 'For example 12.50',
     hint: 'Yuan, then the rest: 12.50',
   },
 };

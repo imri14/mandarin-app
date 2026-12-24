@@ -49,6 +49,8 @@ export interface Question extends Pick {
   fast?: boolean;
   /** Keys to answer with, instead of the phone's keyboard. */
   keys?: KeySet;
+  /** How an answer in digits looks. */
+  example?: string;
   /** Where the progress is kept, if not under the item itself. */
   progressId?: string;
   /** The words to build a sentence from. */
@@ -99,13 +101,14 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     case 'numberEar': {
       const ear = earKind(pick.itemId);
       if (!ear) return null;
-      const { task, keys, options } = ear;
+      const { task, keys, options, example } = ear;
       return {
         ...pick,
         // The number itself is not in here, because the screen would show it.
-        ask: `Listen, say it back, then ${task}`,
+        ask: `Listen, repeat it, then ${task}`,
         ...(options ? { input: 'options', options } : { input: 'digits' }),
         ...(keys ? { keys } : {}),
+        ...(example ? { example } : {}),
         sayFirst: spoken(readDrill(pick.itemId)!),
         fast: isFast(state, pick.itemId),
         progressId: earProgressId({ id: pick.itemId.split(':')[0]! }),
@@ -155,7 +158,7 @@ const plain = (syllable: string) => syllable.normalize('NFD').replace(/[\u0300\u
 /** Explains the first syllable that is off. */
 function explain(r: PinyinResult): { message: string; detail?: string } {
   if (r.verdict === 'spelling' && r.syllables.length > 1 && r.syllables.every((s) => s.status === 'spelling')) {
-    return { message: 'That is quite different from the answer.' };
+    return { message: 'This is the right answer:' };
   }
   const i = r.syllables.findIndex((s) => s.status !== 'ok');
   const s = r.syllables[i]!;

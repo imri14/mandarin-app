@@ -3,13 +3,12 @@ import { speak } from '../lib/speech';
 import type { Answer, Word } from '../lib/types';
 import { choicesFor, type CheckResult } from '../lib/wordCheck';
 import { showMeanings } from '../lib/words';
-import { button, h, py, speakerButton, zh } from '../ui';
+import { big, button, h, icon, py, speakerButton, zh } from '../ui';
 
-const big = (hanzi: string) => zh(hanzi, hanzi.length > 6 ? 'huge long' : 'huge');
 const only = <T>(...items: (T | null)[]): T[] => items.filter((x) => x !== null);
 
 /** Everything about one word, with its sound. */
-function card(word: Word, ask: string): HTMLElement {
+function card(word: Word, ask: string, twin?: Word): HTMLElement {
   void speak(word.hanzi);
   return h(
     'section',
@@ -19,6 +18,7 @@ function card(word: Word, ask: string): HTMLElement {
     py(word.pinyin, 'under'),
     h('p', { class: 'text' }, showMeanings(word)),
     speakerButton(word.hanzi, 'large'),
+    twin && h('p', { class: 'muted' }, zh(twin.hanzi), ' ', py(twin.pinyin), ' is right too.'),
   );
 }
 
@@ -27,9 +27,9 @@ function card(word: Word, ask: string): HTMLElement {
  * because guessing first makes a new word harder to remember.
  */
 export function newWord(word: Word, words: Word[], failed: boolean, known: (result: CheckResult) => void, taught: () => void): HTMLElement {
-  const view = h('div', { class: 'answer' });
+  const view = h('div', { class: 'tap' });
   const teach = (title = 'New word') => {
-    view.replaceChildren(card(word, title), h('p', { class: 'muted center' }, 'Say it out loud three times, like the voice.'), button('Next', taught, 'primary next'));
+    view.replaceChildren(card(word, title), h('p', { class: 'muted center' }, 'Say it out loud three times.'), button('Next', taught, 'primary next'));
     view.querySelector<HTMLElement>('.next')!.focus({ preventScroll: true });
   };
   const check = () => {
@@ -38,7 +38,7 @@ export function newWord(word: Word, words: Word[], failed: boolean, known: (resu
       helped = true;
       help.replaceChildren(py(word.pinyin, 'under'), ...only(speakerButton(word.hanzi)));
     }, 'small'));
-    const choose = (o: Word) => (o === word ? known(helped ? 'reading' : 'known') : teach('Not quite. This is what it means'));
+    const choose = (o: Word) => (o === word ? known(helped ? 'reading' : 'known') : teach('Not right. This is what it means'));
     view.replaceChildren(
       h('section', { class: 'prompt' }, h('p', { class: 'ask' }, 'What does it mean?'), big(word.hanzi), help),
       h('div', { class: 'options' }, ...choicesFor(word, words).map((o) => button(showMeanings(o), () => choose(o)))),
@@ -57,19 +57,22 @@ export function newWord(word: Word, words: Word[], failed: boolean, known: (resu
 }
 
 /** Say it first, then see and hear it, and judge for yourself. */
-export function sayIt(word: Word, answer: (gotIt: boolean) => void): HTMLElement {
-  const view = h('div', { class: 'answer' });
+export function sayIt(word: Word, twin: Word | undefined, answer: (gotIt: boolean) => void): HTMLElement {
+  const view = h('div', { class: 'tap' });
   view.append(
     h('section', { class: 'prompt' }, h('p', { class: 'ask' }, 'Say it out loud in Chinese'), h('p', { class: 'text' }, showMeanings(word))),
     button('Show it', () => {
       view.replaceChildren(
-        card(word, 'Was that it?'),
-        h('div', { class: 'row halves' }, button('Not yet', () => answer(false)), button('Got it', () => answer(true), 'primary')),
+        card(word, 'Did you say this?', twin),
+        h('div', { class: 'row halves' }, button('No', () => answer(false)), button('Yes', () => answer(true), 'primary')),
       );
     }, 'primary'),
   );
   return view;
 }
+
+/** How the voice moves in each tone. */
+const CONTOURS = ['M4 7h16', 'M4.5 18.5C11 17.5 16 12.5 19.5 5.5', 'M4 9.5c2.5 11 9 13 16-3', 'M4.5 5.5c6 1.5 11.5 6 15 13'];
 
 /** Four tones to tap. A right one moves on by itself. */
 export function toneButtons(q: Question, submit: (pinyin: string) => void): HTMLElement {
@@ -77,14 +80,14 @@ export function toneButtons(q: Question, submit: (pinyin: string) => void): HTML
   return h(
     'div',
     { class: 'tone-choices' },
-    ...q.tones!.map((pinyin, i) => h('button', { type: 'button', onclick: () => submit(pinyin) }, py(pinyin), h('span', { class: 'muted' }, `Tone ${i + 1}`))),
+    ...q.tones!.map((pinyin, i) => h('button', { type: 'button', onclick: () => submit(pinyin) }, icon(CONTOURS[i]!), py(pinyin), h('span', { class: 'muted' }, `Tone ${i + 1}`))),
   );
 }
 
 /** Words to tap into the right order. The sentence is said aloud before they appear. */
 export function tileBoard(q: Question, submit: (hanzi: string) => void): HTMLElement {
   const { tiles } = q.sentence!;
-  const view = h('div', { class: 'answer' });
+  const view = h('div', { class: 'tap' });
   const chosen: Answer[] = [];
   const line = h('div', { class: 'line', 'aria-live': 'polite' });
   const bank = h('div', { class: 'tiles' });
@@ -107,9 +110,7 @@ export function tileBoard(q: Question, submit: (hanzi: string) => void): HTMLEle
     check.disabled = !chosen.length;
   };
   draw();
-  view.append(
-    h('p', { class: 'muted center' }, 'Say the whole sentence out loud first.'),
-    button('I’ve said it', () => view.replaceChildren(line, bank, check, button('I don’t know', () => submit('?'), 'quiet')), 'primary'),
-  );
+  const start = h('p', { class: 'muted center' }, 'Say the whole sentence out loud first.');
+  view.append(start, button('I’ve said it', () => view.replaceChildren(line, bank, check, button('I don’t know', () => submit('?'), 'quiet')), 'primary'));
   return view;
 }

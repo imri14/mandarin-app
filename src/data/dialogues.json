@@ -37,7 +37,7 @@
  },
  {
   "unit": 1,
-  "title": "Which day is good?",
+  "title": "Two free days",
   "lines": [
    "A|你星期几休息？|Nǐ xīngqī jǐ xiūxi?|Which day are you off?",
    "B|星期天。你呢？|Xīngqītiān. Nǐ ne?|Sunday. And you?",
@@ -49,13 +49,13 @@
    "B|真好！我喜欢面条儿。|Zhēn hǎo! Wǒ xǐhuān miàntiáor.|Great! I like noodles."
   ],
   "ask": [
-   ["When is B off?", "Sunday", "Saturday", "Friday"],
+   ["Which day is B free?", "Sunday", "Saturday", "Friday"],
    ["Who can cook?", "A’s parents", "A", "B"]
   ]
  },
  {
   "unit": 1,
-  "title": "Dumplings at half past one",
+  "title": "Homemade dumplings",
   "lines": [
    "A|今天几号？|Jīntiān jǐ hào?|What’s the date today?",
    "B|十二月三十号，星期三。|Shí’èr yuè sānshí hào, xīngqīsān.|The thirtieth of December, Wednesday.",
@@ -91,7 +91,7 @@
  },
  {
   "unit": 2,
-  "title": "One or seven?",
+  "title": "A wrong number",
   "lines": [
    "A|你的手机号是多少？|Nǐ de shǒujī hào shì duōshao?|What’s your phone number?",
    "B|一三八，二零一一，五六七九。|Yāo sān bā, èr líng yāo yāo, wǔ liù qī jiǔ.|138 2011 5679.",
@@ -137,13 +137,13 @@
    "A|还有米饭！|Hái yǒu mǐfàn!|There’s still rice!"
   ],
   "ask": [
-   ["When does B get off work?", "6:30", "7:30", "6:00"],
+   ["When does B finish work?", "6:30", "7:30", "6:00"],
    ["What is left for B?", "Rice", "The dishes", "Nothing"]
   ]
  },
  {
   "unit": 3,
-  "title": "What time is the movie?",
+  "title": "Movie night",
   "lines": [
    "A|电影几点？|Diànyǐng jǐ diǎn?|What time is the movie?",
    "B|晚上七点一刻。|Wǎnshang qī diǎn yí kè.|A quarter past seven in the evening.",
@@ -192,12 +192,12 @@
   ],
   "ask": [
    ["What time does B’s father start work?", "7:30", "8:30", "7:00"],
-   ["Which day is he off?", "Sunday", "Saturday", "Monday"]
+   ["Which day is he free?", "Sunday", "Saturday", "Monday"]
   ]
  },
  {
   "unit": 4,
-  "title": "Where is the cat?",
+  "title": "The lost cat",
   "lines": [
    "A|你看见我的猫了吗？|Nǐ kànjiàn wǒ de māo le ma?|Have you seen my cat?",
    "B|没看见。它在房间里吗？|Méi kànjiàn. Tā zài fángjiān li ma?|No. Is it in the room?",
@@ -232,7 +232,7 @@
  },
  {
   "unit": 4,
-  "title": "Lunch at three",
+  "title": "A busy doctor",
   "lines": [
    "A|你妈妈做什么工作？|Nǐ māma zuò shénme gōngzuò?|What does your mother do?",
    "B|她是医生，在一个小医院工作。|Tā shì yīshēng, zài yí ge xiǎo yīyuàn gōngzuò.|She’s a doctor. She works at a small hospital.",
@@ -285,7 +285,7 @@
  },
  {
   "unit": 7,
-  "title": "Three apples left",
+  "title": "Cheap apples",
   "lines": [
    "A|苹果多少钱一斤？|Píngguǒ duōshao qián yì jīn?|How much is half a kilo of apples?",
    "B|这边的四块，那边的三块五。|Zhèbiān de sì kuài, nàbiān de sān kuài wǔ.|Four yuan for these here, three fifty for those over there.",
@@ -321,7 +321,7 @@
  },
  {
   "unit": 8,
-  "title": "Is Xiao Ming up?",
+  "title": "Good morning, Xiao Ming",
   "lines": [
    "A|小明在吗？我找他。|Xiǎo Míng zài ma? Wǒ zhǎo tā.|Is Xiao Ming in? I’m looking for him.",
    "B|他正在睡觉。|Tā zhèngzài shuìjiào.|He’s sleeping right now.",
@@ -339,7 +339,7 @@
  },
  {
   "unit": 8,
-  "title": "Right in front of you",
+  "title": "The new car",
   "lines": [
    "A|你在哪儿？我在饭店。|Nǐ zài nǎr? Wǒ zài fàndiàn.|Where are you? I’m at the restaurant.",
    "B|我正在开车。|Wǒ zhèngzài kāichē.|I’m driving right now.",
@@ -375,7 +375,7 @@
  },
  {
   "unit": 9,
-  "title": "Three days of rain",
+  "title": "Rain in Shanghai",
   "lines": [
    "A|上海天气怎么样？|Shànghǎi tiānqì zěnmeyàng?|What’s the weather like in Shanghai?",
    "B|在下雨，已经三天了！|Zài xià yǔ, yǐjīng sān tiān le!|It’s raining, for three days now!",
@@ -429,7 +429,7 @@
  },
  {
   "unit": 12,
-  "title": "Ten thousand characters",
+  "title": "Can she write?",
   "lines": [
    "A|你女儿上学了吗？|Nǐ nǚ’ér shàngxué le ma?|Does your daughter go to school yet?",
    "B|她是小学生，明年上中学。|Tā shì xiǎoxuéshēng, míngnián shàng zhōngxué.|She’s in primary school. Next year she starts middle school.",

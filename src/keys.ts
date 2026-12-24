@@ -48,7 +48,7 @@ export function characterKeys(set: KeySet, input: HTMLInputElement): HTMLElement
   };
   return h(
     'div',
-    { class: 'keys', role: 'group', 'aria-label': isDigits(set) ? 'Digits' : 'Characters', style: `grid-template-columns: repeat(${columns}, 1fr)` },
+    { class: `keys ${isDigits(set) ? 'pad' : ''}`.trim(), role: 'group', 'aria-label': isDigits(set) ? 'Digits' : 'Characters', style: `grid-template-columns: repeat(${columns}, 1fr)` },
     ...rows.flatMap((row) => {
       const labels = row.split(' ');
       return labels.map((label) => key(label, labels.length));

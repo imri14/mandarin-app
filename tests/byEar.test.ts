@@ -72,12 +72,14 @@ describe('every kind that can be heard', () => {
 
   it.each(kinds)('$id: what is said can be typed with its keys, and never shows first', (kind) => {
     const random = seeded(5);
+    const sameExample = ask(buildByEar(emptyState(), [kind], 1, seeded(1))[0]!.itemId).example;
     for (const { itemId } of Array.from({ length: 60 }, () => buildByEar(emptyState(), [kind], 5, random)).flat()) {
       const { text, answers } = readDrill(itemId)!;
       const q = ask(itemId);
       const shown = kind.id === 'monthDay' ? itemId.slice(9).replace('-', '.') : text.replace(' yuan', '').replaceAll(' ', '');
-      // Nothing but the voice may give it away.
-      const { itemId: _, sayFirst, progressId, options, keys, ...onScreen } = q;
+      // Nothing but the voice may give it away. The example is the same for every question.
+      const { itemId: _, sayFirst, progressId, options, keys, example, ...onScreen } = q;
+      expect(example).toBe(sameExample);
       expect(JSON.stringify(onScreen)).not.toMatch(/\d|\p{Script=Han}/u);
       expect([itemId, sayFirst, progressId]).toEqual([itemId, spoken(readDrill(itemId)!), `ear:${kind.id}`]);
       expect([itemId, answer(itemId, shown)]).toMatchObject([itemId, { outcome: 'correct', answer: { hanzi: answers[0]!.hanzi, english: text } }]);

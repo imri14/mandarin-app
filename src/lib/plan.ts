@@ -55,6 +55,10 @@ export const courseLink = (unit: Unit): string =>
   unit.link ?? `https://chinesemocktest.com/course/hsk1/lesson-${unit.lesson ?? unit.reviews![0]}`;
 export const drillKinds = (unit: Unit): DrillKind[] =>
   unit.numbers.kinds.length ? DRILLS.filter((k) => unit.numbers.kinds.includes(k.id)) : DRILLS;
+/** Before the first week only the short ones, because nothing about the long ones has been explained yet. */
+const EASY = ['n99', 'n999', 'hour', 'weekday', 'monthDay'];
+export const drillsToday = (plan: PlanRecord | undefined, today: string): DrillKind[] =>
+  plan && phase(plan, today) !== 'warmup' ? drillKinds(unitOf(plan)) : DRILLS.filter((k) => EASY.includes(k.id));
 
 const parse = (lines: string[] = []): ParsedWord[] => lines.map((l) => parseLine(l) as ParsedWord);
 
@@ -151,6 +155,9 @@ export function monthDays(state: State, today: string): MonthDay[] {
   });
 }
 export const daysDone = (state: State, today: string): number => monthDays(state, today).filter((d) => d.state === 'full' || d.state === 'done').length;
+
+/** Every day that ever counted, the warm-up too. */
+export const flowersSoFar = (state: State): number => Object.values(state.days).filter(dayCounts).length;
 
 /** The kinds of numbers that the first month is about. */
 const MONTH_KINDS = ['weekday', 'monthDay', 'fullDate', 'hour', 'minute', 'part', 'phone', 'n99', 'n999'];

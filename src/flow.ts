@@ -1,114 +1,132 @@
-import { app, go, startSession } from './app';
+import { app, go, leave, startSession } from './app';
 import { buildNumbers } from './lib/byEar';
 import { dayOf } from './lib/dates';
-import { DRILLS } from './lib/drills';
-import { dayCounts, dayNumber, dayRecord, drillKinds, finishPart, phase, unitOf } from './lib/plan';
-import { goalDone, goalMinutes, goalsFor, isShortDay, newMilestones, nextStep, recallMode, type Goal } from './lib/goals';
-import { MODE_NAMES } from './lib/questions';
+import { isShortDay, newMilestones, nextStep, recallMode, stepMinutes, stepsFor, type Step } from './lib/goals';
+import { dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
 import { buildKnownSession, buildListening, buildModeSession, buildSession, streak, type Pick } from './lib/scheduler';
 import { canSpeak } from './lib/speech';
 import { save, state } from './lib/store';
-import type { Mode, Part } from './lib/types';
-import { button, confetti, h, icon, ICONS, plural, ring } from './ui';
+import type { Part } from './lib/types';
+import { flower, lookOf, paint, tile } from './look';
+import { restOf } from './rounds';
+import { button, confetti, h, icon, ICONS, py, type Child } from './ui';
 
 export const todayText = (): string => dayOf(new Date());
 
-/** Opens whatever finishes a part of the day. */
+/** The questions of each step that is a round of them. */
+const ROUNDS: Partial<Record<Part, (today: string, listen: boolean) => Pick[]>> = {
+  known: (today, listen) => {
+    const known = buildKnownSession(state, today, listen);
+    return known.length ? known : buildSession(state, today, listen);
+  },
+  session: (today, listen) => buildSession(state, today, listen),
+  listening: (today, listen) => (listen ? buildListening(state, today) : buildModeSession(state, 'meaning', today)),
+  recall: (today) => buildModeSession(state, recallMode(today), today),
+  // Eight of this week's numbers, half of them by ear, then three sentences that use them.
+  numbers: (today, listen) => [...buildNumbers(state, drillsToday(state.plan, today), listen, 8), ...buildModeSession(state, 'build', today, Math.random, 3)],
+};
+
+/** Opens whatever finishes a step of the day. A round that was stopped goes on where it was. */
 export function startPart(part: Part): void {
   const today = todayText();
-  const listen = canSpeak();
-  const round = (mode: Mode) => startSession(MODE_NAMES[mode], buildModeSession(state, mode, today), part);
-  switch (part) {
-    case 'check':
-      return go('check');
-    case 'known': {
-      const known = buildKnownSession(state, today, listen);
-      return startSession('Words you know', known.length ? known : buildSession(state, today, listen), part);
-    }
-    case 'session':
-      return startSession('Words', buildSession(state, today, listen), part);
-    case 'listening':
-      return listen ? startSession('Tones and listening', buildListening(state, today), part) : round('meaning');
-    case 'recall':
-      return round(recallMode(today));
-    case 'numbers':
-      return startSession('Numbers', numbersRound(today), part);
-    case 'dialogue':
-      return go('listen');
-    case 'talk':
-      return go('talk');
-    case 'record':
-      return go('record');
-    case 'write':
-      return go('write');
-    default:
-      return go('today');
-  }
+  const round = ROUNDS[part];
+  if (!round) return go(part === 'dialogue' ? 'listen' : ['check', 'talk', 'record', 'write'].includes(part) ? part : 'today');
+  const rest = restOf(part, today);
+  startSession(rest ? [] : round(today, canSpeak()), part, lookOf(part, today).colour, rest);
 }
 
-/** Eight of this week's numbers, half of them by ear, then three sentences that use them. */
-export function numbersRound(today: string): Pick[] {
-  const { plan } = state;
-  const kinds = plan && phase(plan, today) !== 'warmup' ? drillKinds(unitOf(plan)) : DRILLS;
-  return [...buildNumbers(state, kinds, canSpeak(), 8), ...buildModeSession(state, 'build', today, Math.random, 3)];
+/** Writes down a finished step. */
+export function credit(part: Part, times = 1): void {
+  finishPart(state, part, todayText(), times);
+  save();
 }
 
-/** Writes down a finished part and shows what comes next. */
+/** Writes down a finished step and shows what comes next. */
 export function finish(part: Part, line?: string, times = 1): void {
   credit(part, times);
   app.finished = { part, ...(line ? { line } : {}) };
   go('done');
 }
 
-/** Only writes it down, for a part that has its own closing page. */
-export function credit(part: Part, times = 1): void {
-  finishPart(state, part, todayText(), times);
-  save();
-}
-
 export interface DayView {
-  goals: Goal[];
-  done: number;
-  complete: boolean;
+  steps: Step[];
+  next: Step | null;
 }
 export function dayView(today: string): DayView {
-  const goals = goalsFor(state, today, canSpeak());
-  const done = goals.filter(goalDone).length;
-  return { goals, done, complete: done === goals.length };
+  const steps = stepsFor(state, today, canSpeak());
+  return { steps, next: nextStep(steps) };
 }
 
-/** The end of a round: what is done, how far the day is, and one button for the next thing. */
-export function whatNext(part: Part): HTMLElement {
+/** Whether a step was begun today and still has a part to do. */
+export const begun = (step: Step): boolean => step.have > 0 || !!restOf(step.part, todayText());
+export function minutesLeft(step: Step): number {
+  const rest = restOf(step.part, todayText());
+  if (rest) return Math.max(1, Math.round(step.minutes * (1 - rest.finished / rest.total)));
+  return step.minutes * (step.need - step.have) || stepMinutes(step);
+}
+export const dayName = (today: string): string => (phase(state.plan!, today) === 'warmup' ? 'Warm-up' : `Day ${dayNumber(state.plan!, today)}`);
+
+/** What teachers say. A different one after each step. */
+const PRAISE = [
+  ['太棒了！', 'Tài bàng le!', 'Great!'],
+  ['很好！', 'Hěn hǎo!', 'Very good!'],
+  ['真不错！', 'Zhēn búcuò!', 'Really good!'],
+  ['做得好！', 'Zuò de hǎo!', 'Well done!'],
+  ['真厉害！', 'Zhēn lìhai!', 'Amazing!'],
+] as const;
+
+const COURAGE = ['加油！', 'Jiāyóu!', 'Keep going!'] as const;
+
+/** The end of a step: what is done, and one button for the next thing. */
+export function closing(part: Part, result: string, more: Child[] = [], hard = false): HTMLElement {
   const today = todayText();
-  const { goals, done, complete } = dayView(today);
-  const next = nextStep(goals);
-  const goal = goals.find((g) => g.steps.some((s) => s.part === part));
-  const cheers = newMilestones(state, today);
-  save();
-  const run = streak(state, today);
-  const sameGoal = next && goal && next.goal.id === goal.id;
-  const title = complete ? 'All goals done for today' : goal && goalDone(goal) ? `${goal.title}: done` : 'Well done';
   const plan = state.plan!;
-  return h(
-    'section',
-    { class: `next-up ${complete ? 'complete' : ''}` },
-    complete && confetti(),
-    h('div', { class: 'row' },
-      ring(done, goals.length, complete ? icon(ICONS.check) : `${done}/${goals.length}`),
-      h('div', {},
-        h('p', { class: 'big' }, title),
-        h('p', { class: 'muted' },
-          complete
-            ? [phase(plan, today) === 'warmup' ? 'Warm-up day finished' : `Day ${dayNumber(plan, today)} finished`, run > 1 && `${run} days in a row`].filter(Boolean).join('. ') + '.'
-            : dayCounts(dayRecord(state, today))
-              ? `${plural(goals.length - done, 'goal')} left. Today already counts.`
-              : `${plural(goals.length - done, 'goal')} left today.`))),
-    ...cheers.map((c) => h('p', { class: 'cheer' }, icon(ICONS.star), c)),
-    next
-      ? button(`Next: ${sameGoal ? next.step.label : next.goal.title}, ${sameGoal ? next.step.minutes : goalMinutes(next.goal)} min`, () => startPart(next.step.part), 'primary')
-      : button('See your day', () => go('today'), 'primary'),
-    next && button('Back to today', () => go('today'), 'quiet'),
-  );
+  const { next } = dayView(today);
+  const day = dayRecord(state, today);
+  const complete = !next && part !== 'extra';
+  const counts = dayCounts(day);
+  // Celebrated at the moment it happens, not after every step.
+  const starts = counts && !app.counted;
+  app.counted = counts;
+  const cheers = newMilestones(state, today);
+  const first = starts && !plan.reached.includes('flower');
+  if (first) plan.reached.push('flower');
+  save();
+
+  paint(complete ? 'red' : undefined, true);
+  const run = streak(state, today);
+  const finished = Object.values(day.done ?? {}).reduce((a, b) => a + b, 0);
+  const [hanzi, pinyin, english] = hard ? COURAGE : PRAISE[finished % PRAISE.length]!;
+  const banner = complete
+    ? h('section', { class: 'banner' },
+        h('span', { class: 'badge' }, flower()),
+        h('h1', {}, `${dayName(today)} done`),
+        h('p', {}, 'That was everything for today. See you tomorrow!'))
+    : h('section', { class: 'banner' },
+        h('span', { class: 'badge' }, icon(ICONS.check)),
+        h('h1', { lang: 'zh-CN' }, hanzi),
+        h('p', {}, py(pinyin), ` ${english}`),
+        h('p', { class: 'result' }, result));
+
+  const step = next && part !== 'extra' && h('section', { class: `upnext hue ${lookOf(next.part, today).colour}` },
+    h('h2', {}, 'Next'),
+    h('div', { class: 'step' }, tile(lookOf(next.part, today)), next.title, h('span', { class: 'end' }, `${minutesLeft(next)} min`)),
+    button('Continue', () => startPart(next.part), 'primary next'));
+  const back = () => leave();
+
+  return h('div', { class: 'closing' },
+    banner,
+    h('div', { class: 'sheet' },
+      complete && confetti(),
+      starts && h('p', { class: 'gained' }, flower(), h('span', {},
+        first
+          ? 'You get today’s red flower. Children in China get a 小红花 for good work.'
+          : `You get today’s red flower. You have ${flowersSoFar(state)} now.`)),
+      ...cheers.map((c) => h('p', { class: 'gained' }, icon(ICONS.star), h('strong', {}, c))),
+      complete && run > 1 && h('p', { class: 'gained' }, icon(ICONS.star), h('strong', {}, `${run} days in a row`)),
+      step,
+      step ? button('That’s enough for now', () => go('today'), 'quiet') : button('Done', back, 'primary next'),
+      ...more));
 }
 
 export const setShort = (short: boolean): void => {

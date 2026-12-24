@@ -82,6 +82,7 @@ describe('exercises', () => {
     ['part:15:15', '上午三点一刻', 'wrong'],
     ['timetable:14:05', '十四点零五分', 'correct'],
     ['weekday:7', '星期日', 'correct'],
+    ['weekday:4', '周四', 'correct'],
     ['weekday:7', 'xingqitian', 'correct'],
     ['monthDay:2-2', '二月二日', 'correct'],
     ['monthDay:2-2', '两月两号', 'wrong'],
@@ -122,5 +123,5 @@ describe('exercises', () => {
 });
 
 it('does not pick at syllables when the answer is completely different', () => {
-  expect(item('drill', 'n9999:2000', 'ni hao').message).toBe('That is quite different from the answer.');
+  expect(item('drill', 'n9999:2000', 'ni hao').message).toBe('This is the right answer:');
 });

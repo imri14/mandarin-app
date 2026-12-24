@@ -1,19 +1,27 @@
-import { go } from '../app';
-import { whatNext } from '../flow';
+import { closing, todayText } from '../flow';
+import { stepsFor } from '../lib/goals';
 import type { Feedback, Question } from '../lib/questions';
-import type { Pick } from '../lib/scheduler';
+import type { Outcome, Pick } from '../lib/scheduler';
+import { canSpeak } from '../lib/speech';
+import { state } from '../lib/store';
 import type { Part, Word } from '../lib/types';
 import { showMeanings } from '../lib/words';
-import { button, h, plural, py, speakerButton, zh } from '../ui';
+import { button, foldOut, h, plural, py, speakerButton, wordRow, zh } from '../ui';
 
-export interface Result {
-  question: Question;
-  feedback: Feedback;
+/** One answer, as plain data, because an unfinished round is saved with its answers. */
+export interface Result extends Pick {
+  input: Question['input'];
+  /** What was asked, if it was not Chinese. */
+  text?: string | undefined;
   typed: string;
+  outcome: Outcome;
+  answer: Feedback['answer'];
+  say: string;
 }
 
-function resultRow({ question, feedback, typed }: Result): HTMLElement {
-  const { hanzi, pinyin, english } = feedback.answer;
+export const ANSWERED: Partial<Record<Question['input'], string>> = { choice: 'chose', options: 'chose', tiles: 'built', tones: 'tapped' };
+
+function resultRow({ input, text, typed, answer: { hanzi, pinyin, english }, say }: Result): HTMLElement {
   return h(
     'li',
     { class: 'word' },
@@ -22,36 +30,30 @@ function resultRow({ question, feedback, typed }: Result): HTMLElement {
       {},
       hanzi && zh(hanzi),
       pinyin && py(pinyin),
-      h('span', { class: 'muted' }, english ?? question.text ?? ''),
-      h('span', { class: 'typed' }, typed === '?' ? 'You skipped it' : `You ${ANSWERED[question.input] ?? 'typed'}: ${typed}`),
+      h('span', { class: 'muted' }, english ?? text ?? ''),
+      h('span', { class: 'note bad' }, typed === '?' ? 'You skipped it' : `You ${ANSWERED[input] ?? 'typed'}: ${typed}`),
     ),
-    speakerButton(feedback.say),
+    speakerButton(say),
   );
 }
 
-export const ANSWERED: Partial<Record<Question['input'], string>> = { choice: 'chose', options: 'chose', tiles: 'built', tones: 'tapped' };
-
-const newRow = (w: Word): HTMLElement =>
-  h('li', { class: 'word' }, h('div', {}, zh(w.hanzi), py(w.pinyin), h('span', { class: 'muted' }, showMeanings(w))), speakerButton(w.hanzi));
-
-/** With a part, the round was long enough to count for the goals of the day. */
-export function summaryView(results: Result[], taught: Word[], part: Part | null, retry: (picks: Pick[]) => void): HTMLElement {
-  const wrong = results.filter((r) => r.feedback.outcome === 'wrong');
-  const tones = results.filter((r) => r.feedback.outcome === 'almost');
-  const right = results.length - wrong.length;
+/** The end of a round, with the mistakes and the new words folded away. */
+export function summaryView(results: Result[], taught: Word[], part: Part, retry: (picks: Pick[]) => void): HTMLElement {
+  const missed = results.filter((r) => r.outcome !== 'correct');
+  const right = results.filter((r) => r.outcome !== 'wrong').length;
   // The tones by ear are random, so there is nothing to repeat.
-  const again: Pick[] = [...wrong, ...tones].filter((r) => r.question.mode !== 'tones').map(({ question }) => ({ mode: question.mode, itemId: question.itemId }));
-  return h(
-    'div',
-    { class: 'summary' },
-    h('h1', {}, part ? 'Round done' : 'So far'),
-    results.length > 0 && h('p', { class: 'score' }, `${right} of ${results.length}`),
-    h('p', { class: 'muted' },
-      tones.length ? `${plural(tones.length, 'answer')} had the wrong tone but still counted.` : wrong.length ? 'The ones you missed come back soon.' : results.length ? 'No mistakes this time.' : ''),
-    part ? whatNext(part) : button('Back to today', () => go('today'), 'primary'),
-    again.length > 0 && button(`Retry ${plural(again.length, 'mistake')}`, () => retry(again)),
-    taught.length > 0 && h('section', {}, h('h2', {}, plural(taught.length, 'new word')), h('ul', { class: 'words' }, ...taught.map(newRow))),
-    wrong.length > 0 && h('section', {}, h('h2', {}, 'Got wrong'), h('ul', { class: 'words' }, ...wrong.map(resultRow))),
-    tones.length > 0 && h('section', {}, h('h2', {}, 'Wrong tone'), h('ul', { class: 'words' }, ...tones.map(resultRow))),
+  const again: Pick[] = missed.filter((r) => r.mode !== 'tones').map(({ mode, itemId }) => ({ mode, itemId }));
+  const name = stepsFor(state, todayText(), canSpeak()).find((s) => s.part === part)?.title;
+  const score = [taught.length && plural(taught.length, 'new word'), results.length && `${right} of ${results.length} right`].filter(Boolean).join(', ');
+  return closing(
+    part,
+    name && !taught.length ? `${name}: ${score}` : score,
+    [
+      missed.length > 0 && foldOut('Your mistakes',
+        h('ul', { class: 'words' }, ...missed.map(resultRow)),
+        again.length > 0 && button('Practise these again', () => retry(again), 'wide')),
+      taught.length > 0 && foldOut('Your new words', h('ul', { class: 'words' }, ...taught.map((w) => wordRow(w.hanzi, w.pinyin, showMeanings(w))))),
+    ],
+    right < results.length / 2,
   );
 }

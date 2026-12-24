@@ -5,8 +5,9 @@ import { monthTargets } from '../lib/goals';
 import { daysDone, MONTH_DAYS, MONTH_GOAL, phase } from '../lib/plan';
 import { loadRecording } from '../lib/recorder';
 import { save, state } from '../lib/store';
-import { button, h, plural } from '../ui';
-import { monthGrid, targetRow } from './month';
+import { flower, paint } from '../look';
+import { button, foldOut, h, pageHead } from '../ui';
+import { monthGrid, targetList } from './month';
 import { player } from './take';
 import { meId } from './talk';
 
@@ -34,18 +35,21 @@ export function lookBackScreen(): HTMLElement {
     void loadRecording(meId(month)).then((sound) => sound && slot.append(h('p', { class: 'muted' }, name), player(sound, name)));
   }
   const over = phase(plan, today) === 'over';
+  paint('red', true);
   return h('div', {},
-    h('h1', {}, 'Your month'),
-    h('p', { class: 'score' }, `${days} of ${MONTH_DAYS}`),
-    h('p', { class: 'muted' }, `days done. ${MONTH_GOAL} is a good month.`),
-    monthGrid(today),
-    h('section', {}, h('h2', {}, 'What you aimed for'), h('ul', { class: 'targets' }, ...monthTargets(state, today).map(targetRow))),
-    h('section', {}, h('h2', {}, 'Hear the difference'),
-      h('p', { class: 'muted' }, 'Record two minutes about yourself again, then play both.'),
-      recordings,
-      button('Record two minutes', () => go('record'))),
-    over && h('section', {}, h('h2', {}, 'How do you want to go on?'),
-      h('p', { class: 'muted' }, `With ${plural(days, 'day')}, “${best.title}” fits best. A new month starts today.`),
-      h('div', { class: 'options' }, ...CHOICES.map((c) => h('button', { type: 'button', class: c === best ? 'best' : '', onclick: choose(c.minutes) }, h('strong', {}, c.title), h('span', { class: 'muted' }, c.why))))),
-    button('Back', () => go('today'), 'quiet'));
+    h('section', { class: 'banner' },
+      flower(),
+      pageHead('', 'plan'),
+      h('h1', {}, `${days} of ${MONTH_DAYS} days`),
+      h('p', {}, `${MONTH_GOAL} make a good month.`)),
+    h('div', { class: 'sheet' },
+      monthGrid(today),
+      h('section', {}, h('h2', {}, 'Hear the difference'),
+        h('p', { class: 'muted' }, 'Record two minutes about yourself again, then play both.'),
+        recordings,
+        button('Record two minutes', () => go('record'), 'wide')),
+      h('section', {}, foldOut('What you aimed for', targetList(monthTargets(state, today)))),
+      over && h('section', {}, h('h2', {}, 'How do you want to go on?'),
+        h('p', { class: 'muted' }, 'A new month starts today.'),
+        h('div', { class: 'options' }, ...CHOICES.map((c) => h('button', { type: 'button', class: c === best ? 'primary' : '', onclick: choose(c.minutes) }, c.title, h('span', { class: 'note' }, c === best ? `Fits you best. ${c.why}` : c.why)))))));
 }

@@ -46,7 +46,7 @@ export function parseLine(text: string, line = 1): ParsedWord | ParseProblem {
   const count = hanOnly(hanzi).length;
   let warning: string | undefined;
   if (!valid) warning = 'This pinyin has an unusual spelling';
-  else if (syllables.length !== count) warning = `${count} characters but ${syllables.length} pinyin syllables`;
+  else if (syllables.length !== count) warning = `${count} ${count === 1 ? 'character' : 'characters'} but ${syllables.length} pinyin ${syllables.length === 1 ? 'syllable' : 'syllables'}`;
   else if (syllables.every((s) => s.tone === 0) && !/^[吗呢吧啊的了们]$/.test(hanzi)) warning = 'No tone marks';
   return { line, hanzi, pinyin, english, ...(warning ? { warning } : {}) };
 }

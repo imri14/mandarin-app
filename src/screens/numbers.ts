@@ -1,9 +1,10 @@
 import { startSession } from '../app';
-import { buildByEar, buildNumbers, canHear } from '../lib/byEar';
+import { buildNumbers } from '../lib/byEar';
 import { drillProgressId, DRILLS, earProgressId, readDrill, spoken, type DrillGroup, type DrillKind } from '../lib/drills';
 import { canSpeak } from '../lib/speech';
 import { state } from '../lib/store';
-import { button, foldOut, h, py, speakerButton, zh } from '../ui';
+import { paint } from '../look';
+import { button, foldOut, h, linkRow, pageHead, py, speakerButton, zh } from '../ui';
 
 /** A rule, and the questions whose answers show it. */
 type Rule = [text: string, ...examples: string[]];
@@ -49,7 +50,7 @@ const SECTIONS: { title: string; groups: DrillGroup[]; rules: Rule[] }[] = [
     ],
   },
   {
-    title: 'Phone numbers, prices and counting',
+    title: 'Phone, prices and counting',
     groups: ['daily'],
     rules: [
       ['Phone and room numbers go digit by digit. 1 is yāo, so that nobody hears 七 qī.', 'phone:1024'],
@@ -59,12 +60,8 @@ const SECTIONS: { title: string; groups: DrillGroup[]; rules: Rule[] }[] = [
   },
 ];
 
-function record(progressId: string): string {
-  const recent = state.progress[progressId]?.recent ?? [];
-  if (!recent.length) return 'not tried yet';
-  const right = recent.filter(Boolean).length;
-  return recent.length < 10 ? `${right} of ${recent.length} right` : `${right} of the last 10 right`;
-}
+const recent = (kind: DrillKind): boolean[] => [drillProgressId(kind), earProgressId(kind)].flatMap((id) => state.progress[id]?.recent ?? []);
+const share = (answers: boolean[]): string => (answers.length ? `${Math.round((100 * answers.filter(Boolean).length) / answers.length)}% right` : 'New');
 
 function example(itemId: string): HTMLElement {
   const drill = readDrill(itemId)!;
@@ -72,38 +69,17 @@ function example(itemId: string): HTMLElement {
   return h('li', { class: 'word' }, h('div', {}, h('span', { class: 'muted' }, drill.text), zh(hanzi), py(pinyin)), speakerButton(spoken(drill)));
 }
 
-function kindRow(kind: DrillKind, listen: boolean): HTMLElement {
-  const practise = () => startSession(kind.name, buildNumbers(state, [kind], listen));
-  const [writing, hearing] = [drillProgressId(kind), earProgressId(kind)];
-  const tried = [writing, hearing].some((id) => id in state.progress);
-  const both = tried && canHear(kind) && (listen || hearing in state.progress);
-  const notes = both ? [`Writing: ${record(writing)}`, `By ear: ${record(hearing)}`] : [tried ? record(writing) : 'Not tried yet'];
-  return h('li', { class: 'word' },
-    h('div', {}, kind.name, ...notes.map((text) => h('span', { class: 'note plain' }, text))),
-    button('Practise', practise, 'small', { 'aria-label': `Practise ${kind.name}` }));
-}
-
 export function numbersScreen(): HTMLElement {
-  const listen = canSpeak();
-  return h(
-    'div',
-    {},
-    h('h1', {}, 'Numbers, times and dates'),
-    h('p', {}, 'Every question is random. The kinds you miss come up more often.'),
-    button('Practise a mix', () => startSession('Numbers, times and dates', buildNumbers(state, DRILLS, listen)), 'primary'),
-    listen && button('Practise by ear', () => startSession('Numbers by ear', buildByEar(state, DRILLS)), 'wide'),
-    ...SECTIONS.map(({ title, groups, rules }) => {
+  const start = (kinds: DrillKind[]) => startSession(buildNumbers(state, kinds, canSpeak()), 'extra', 'amber');
+  paint('amber');
+  return h('div', { class: 'page' },
+    pageHead('Numbers', 'practise'),
+    h('p', { class: 'muted' }, 'Read, write and hear them. The kinds you miss come up more often.'),
+    button('Start a mix', () => start(DRILLS), 'primary'),
+    h('section', {}, ...SECTIONS.map(({ title, groups, rules }) => {
       const kinds = DRILLS.filter((k) => groups.includes(k.group));
-      return h(
-        'section',
-        {},
-        h('h2', {}, title),
-        foldOut(
-          `How ${title.toLowerCase()} work`,
-          ...rules.map(([text, ...examples]) => h('div', { class: 'rule' }, h('p', {}, text), h('ul', { class: 'words' }, ...examples.map(example)))),
-        ),
-        h('ul', { class: 'words' }, ...kinds.map((kind) => kindRow(kind, listen))),
-      );
-    }),
-  );
+      return foldOut([title, share(kinds.flatMap(recent))],
+        h('ul', { class: 'list' }, ...kinds.map((kind) => linkRow(kind.name, () => start([kind]), share(recent(kind)), { 'aria-label': `Practise ${kind.name}` }))),
+        foldOut(`How ${title.toLowerCase()} work`, ...rules.map(([text, ...examples]) => h('div', { class: 'rule' }, h('p', {}, text), h('ul', { class: 'words' }, ...examples.map(example))))));
+    })));
 }

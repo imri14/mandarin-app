@@ -112,7 +112,8 @@ export function readSentence(itemId: string, random: Random = Math.random): Sent
   const values = itemId.slice(at + 1).split('|');
   const gaps = gapsOf(pattern.zh).map(([kind], i) => read(kind, values[i]!));
   let n = 0;
-  const english = pattern.en.replace(GAP, () => gaps[n++]!.text);
+  // A time that ends in a.m. already has the full stop.
+  const english = pattern.en.replace(GAP, () => gaps[n++]!.text).replace(/\.\.$/, '.');
   n = 0;
   // Gaps can hold spaces, so they become numbers before the words are split.
   const usual = pattern.zh.replace(GAP, () => `{${++n}}`).split(' ');

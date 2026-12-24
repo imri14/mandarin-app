@@ -1,7 +1,7 @@
 import { dayOf, toDate } from '../lib/dates';
 import { canSpeak } from '../lib/speech';
 import { parseState, replaceState, save, state } from '../lib/store';
-import { button, h, plural } from '../ui';
+import { button, h, pageHead, plural } from '../ui';
 import { lessonDayPicker } from './month';
 
 const LENGTHS: [number, string][] = [[60, 'An hour'], [30, '30 min'], [15, '15 min']];
@@ -16,12 +16,9 @@ function planSection(): HTMLElement {
     draw();
   }, 'small', { 'aria-pressed': String(plan.minutes === minutes) })));
   draw();
-  return h('section', {},
-    h('h2', {}, 'Your days'),
-    h('p', { class: 'muted' }, 'A normal day takes'),
-    lengths,
-    h('p', { class: 'muted' }, 'Days with a lesson'),
-    lessonDayPicker(save));
+  return h('div', {},
+    h('section', {}, h('h2', {}, 'A normal day'), lengths),
+    h('section', {}, h('h2', {}, 'Lesson days'), lessonDayPicker(save)));
 }
 
 function download(file: File): void {
@@ -77,7 +74,7 @@ export function settingsScreen(): HTMLElement {
             button('Replace', () => {
               replaceState(next);
               showLast();
-              message.replaceChildren(h('p', { class: 'notice good' }, 'Backup imported.'));
+              message.replaceChildren(h('p', { class: 'notice good' }, 'Your backup is loaded.'));
             }, 'primary'),
             button('Cancel', () => message.replaceChildren()))),
       );
@@ -86,23 +83,18 @@ export function settingsScreen(): HTMLElement {
     }
   });
 
-  return h(
-    'div',
-    {},
-    h('h1', {}, 'Settings'),
+  return h('div', { class: 'page' },
+    pageHead('Settings', 'plan'),
     planSection(),
     h('section', {},
       h('h2', {}, 'Backup'),
-      h('p', {}, 'Your words and progress are saved only in this browser. Export a file now and then to keep them safe or to move to another phone. Recordings are not in it, so share the ones you want to keep.'),
-      button('Export backup', () => void exportBackup().then(showLast), 'primary export'),
-      button('Import backup', () => file.click()),
+      h('p', { class: 'muted' }, 'Your words and progress are only on this phone. Save a file now and then. Recordings are not in it.'),
+      button('Save a backup', () => void exportBackup().then(showLast), 'primary export'),
+      button('Load a backup', () => file.click(), 'wide'),
       file,
       message,
       lastExport),
-    h('section', {},
-      h('h2', {}, 'Voice'),
-      h('p', {}, canSpeak()
-        ? 'A Chinese voice is available, so words can be played and listening practice is on.'
-        : 'This phone or browser has no Mandarin voice, so the speaker buttons and listening practice are hidden. You can usually add one in the phone’s text-to-speech settings.')),
-  );
+    !canSpeak() && h('section', {},
+      h('h2', {}, 'No Chinese voice'),
+      h('p', { class: 'muted' }, 'This phone or browser has no Mandarin voice, so listening practice is off. You can usually add one in the phone’s text-to-speech settings.')));
 }

@@ -7,19 +7,13 @@ import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { levelOf, wordsAt, type Level } from '../lib/wordCheck';
 import { deleteWord, showMeanings, toMeanings, wordKey } from '../lib/words';
-import { button, confirmButton, h, pinyinField, plural, py, speakerButton, zh } from '../ui';
+import { button, confirmButton, foldOut, h, icon, ICONS, linkRow, pinyinField, py, speakerButton, zh } from '../ui';
 
 let search = '';
 
 type Filter = Level | 'all';
-const FILTERS: [Filter, string][] = [['all', 'All'], ['study', 'To study'], ['known', 'Known'], ['new', 'New']];
+const FILTERS: [Filter, string][] = [['all', 'All'], ['known', 'Known'], ['study', 'Learning'], ['new', 'New']];
 let filter: Filter = 'all';
-
-/** Chooses what the Library shows when it is opened next. */
-export function showLevel(level: Filter): void {
-  filter = level;
-  search = '';
-}
 
 function matches(w: Word, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -35,7 +29,7 @@ function matches(w: Word, query: string): boolean {
 function reviewNote(w: Word): string {
   const p = state.progress[w.id];
   if (!p) return 'New';
-  if (isFresh(p)) return 'To learn, comes up as a new word';
+  if (isFresh(p)) return 'Comes up as a new word';
   if (p.dueDate <= dayOf(new Date())) return 'Comes up today';
   return `Comes back on ${toDate(p.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
 }
@@ -92,12 +86,15 @@ function editForm(w: Word, done: () => void): HTMLElement {
 
 export function libraryScreen(): HTMLElement {
   const list = h('div');
+  const weak = weakWords(state).length;
+  const weakRow = h('ul', { class: 'list' }, linkRow('Weak words', () => go('weak'), String(weak)));
+  const levels = h('div', { class: 'levels', 'aria-hidden': 'true' });
   const filters = h('div', { class: 'filters', role: 'group', 'aria-label': 'Show' });
   const box = h('input', {
     type: 'search',
     class: 'field',
-    placeholder: 'Search characters, pinyin or English',
-    'aria-label': 'Search words',
+    placeholder: 'Search',
+    'aria-label': 'Search characters, pinyin or English',
     autocapitalize: 'off',
     value: search,
     oninput: () => {
@@ -110,7 +107,7 @@ export function libraryScreen(): HTMLElement {
     const li = h('li', { class: 'word' });
     const show = () =>
       li.replaceChildren(
-        h('button', { type: 'button', class: 'word-main', onclick: () => li.replaceChildren(editForm(w, draw)), 'aria-label': `Edit ${w.hanzi}` },
+        h('button', { type: 'button', class: 'word-main', onclick: () => li.replaceChildren(editForm(w, show)), 'aria-label': `Change ${w.hanzi}` },
           zh(w.hanzi), py(w.pinyin), h('span', { class: 'muted' }, showMeanings(w)), h('span', { class: 'note plain' }, reviewNote(w))),
         ...[speakerButton(w.hanzi)].filter((b) => b !== null),
       );
@@ -118,44 +115,51 @@ export function libraryScreen(): HTMLElement {
     return li;
   }
 
+  /** Closed, so that the page is a short list of lessons, until something is looked for. */
+  const open = new Set<string>();
+  function lessonRow(id: string, name: string, words: Word[]): HTMLElement {
+    const fold = foldOut([name, String(words.length)]);
+    const inside = fold.lastElementChild!;
+    // The words are only drawn once they are looked at.
+    fold.addEventListener('toggle', () => {
+      if (fold.open) open.add(id);
+      else open.delete(id);
+      if (fold.open && !inside.childElementCount) {
+        inside.append(
+          button('Practise these', () => startSession(buildWordSession(state, words, dayOf(new Date()), canSpeak())), 'small'),
+          h('ul', { class: 'words' }, ...words.map(row)));
+      }
+    });
+    fold.open = open.has(id) || !!search.trim() || filter !== 'all';
+    return fold;
+  }
+
   function draw(): void {
     const count = (level: Filter) => (level === 'all' ? state.words : wordsAt(state, level)).length;
+    levels.replaceChildren(...FILTERS.filter(([level]) => level !== 'all' && count(level)).map(([level]) => h('i', { class: level, style: `flex:${count(level)}` })));
     filters.replaceChildren(
       ...FILTERS.filter(([level]) => level === filter || count(level)).map(([level, label]) =>
-        button(`${label} ${count(level)}`, () => {
+        h('button', { type: 'button', 'aria-pressed': String(level === filter), onclick: () => {
           filter = level;
           draw();
-        }, 'small', { 'aria-pressed': String(level === filter) }),
+        } }, h('strong', {}, String(count(level))), label),
       ),
     );
+    weakRow.hidden = !weak || !!search.trim() || filter !== 'all';
     const found = state.words.filter((w) => matches(w, search) && (filter === 'all' || levelOf(state.progress[w.id]) === filter));
     const lessons = [...state.lessons].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const sections = lessons.flatMap((lesson) => {
+    const rows = lessons.flatMap((lesson) => {
       const words = found.filter((w) => w.lessonIds.includes(lesson.id));
-      if (!words.length) return [];
-      return [
-        h(
-          'section',
-          {},
-          h(
-            'div',
-            { class: 'row between' },
-            h('h2', {}, lesson.name),
-            button('Practise', () => startSession(lesson.name, buildWordSession(state, words, dayOf(new Date()), canSpeak())), 'small'),
-          ),
-          h('p', { class: 'muted' }, plural(words.length, 'word')),
-          h('ul', { class: 'words' }, ...words.map(row)),
-        ),
-      ];
+      return words.length ? [lessonRow(lesson.id, lesson.name, words)] : [];
     });
     list.replaceChildren(
-      ...(sections.length ? sections : [h('p', { class: 'empty' }, state.words.length ? 'No words match.' : 'No words yet. Add your first lesson.')]),
+      ...(rows.length ? rows : [h('p', { class: 'empty' }, state.words.length ? 'No words match.' : 'No words yet. Add your first lesson.')]),
     );
   }
   draw();
-  const weak = weakWords(state).length;
-  return h('div', {},
-    h('h1', {}, 'Words'),
-    h('div', { class: 'modes top' }, button('Add words', () => go('add')), button(weak ? `Weak words: ${weak}` : 'Weak words', () => go('weak'))),
-    box, filters, list);
+  return h('div', { class: 'page' },
+    h('header', { class: 'head' }, h('h1', {}, 'Words'), h('button', { type: 'button', class: 'small with-icon', onclick: () => go('add') }, icon(ICONS.plus), 'Add')),
+    levels, filters, box,
+    weakRow,
+    list);
 }

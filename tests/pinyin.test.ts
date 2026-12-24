@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkAnyPinyin, checkPinyin, markSyllable, numbersToMarks, pinyinKey, readPinyin, splitPinyin, toneBefore } from '../src/lib/pinyin';
+import { checkAnyPinyin, checkPinyin, hasWord, markSyllable, numbersToMarks, pinyinKey, readPinyin, splitPinyin, toneBefore } from '../src/lib/pinyin';
 
 const verdict = (typed: string, answer: string, hanzi?: string) => checkPinyin(typed, answer, { hanzi }).verdict;
 const split = (p: string, h?: string) => splitPinyin(p, h).syllables.map((s) => s.letters + s.tone).join(' ');
@@ -150,4 +150,21 @@ describe('typing help', () => {
 it('keeps words apart when only the tone differs', () => {
   expect(pinyinKey('dōngxī')).not.toBe(pinyinKey('dōngxi'));
   expect(pinyinKey('Xué sheng')).toBe(pinyinKey('xue2sheng'));
+});
+
+describe('finding a word in a sentence', () => {
+  const uses = (text: string, hanzi: string, pinyin: string) => hasWord(text, { hanzi, pinyin });
+  it.each([
+    ['jīntiān wǒ kàn diànyǐng', '电影', 'diànyǐng'],
+    ['jīntiānwǒkàndiànyǐng', '看', 'kàn'],
+    ['wo xihuan he cha', '喜欢', 'xǐhuān'],
+    ['Wǒ bù hē chá.', '喝', 'hē'],
+  ])('%s has %s', (text, hanzi, pinyin) => expect(uses(text, hanzi, pinyin)).toBe(true));
+  it.each([
+    // The letters of these are there, but not as a syllable of their own, or in another tone.
+    ['jīntiān wǒ kàn diànyǐng', '几', 'jǐ'],
+    ['jīntiān wǒ kàn diànyǐng', '点', 'diǎn'],
+    ['wǒ mǎi shū', '卖', 'mài'],
+    ['', '好', 'hǎo'],
+  ])('%s does not have %s', (text, hanzi, pinyin) => expect(uses(text, hanzi, pinyin)).toBe(false));
 });

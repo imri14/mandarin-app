@@ -1,9 +1,12 @@
 import './styles.css';
-import { go } from './app';
+import { app, go } from './app';
 import { todayText } from './flow';
+import { dayCounts } from './lib/plan';
 import { onVoiceChange } from './lib/speech';
-import { onOtherTab, prepare, save, saveProblem } from './lib/store';
+import { onOtherTab, prepare, save, saveProblem, state } from './lib/store';
+import { matchBar, paint } from './look';
 import { addLessonScreen } from './screens/addLesson';
+import { dialoguesScreen } from './screens/dialogues';
 import { doneScreen } from './screens/done';
 import { libraryScreen } from './screens/library';
 import { listenScreen } from './screens/listen';
@@ -24,6 +27,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   today: todayScreen,
   plan: planScreen,
   practise: practiseScreen,
+  dialogues: dialoguesScreen,
   library: libraryScreen,
   add: addLessonScreen,
   weak: weakScreen,
@@ -45,9 +49,8 @@ const ASKING = ['quiz', 'check', 'listen', 'talk', 'record', 'write', 'done'];
 
 /** The last list has the screens that belong to a tab. */
 const TABS: [string, string, string, string[]][] = [
-  ['today', 'Today', 'M4 11.5 12 4.5l8 7V20h-5.5v-5h-5v5H4z', ['settings', 'backup']],
-  ['plan', 'Plan', 'M5 6h14v14H5zM5 10.5h14M9 4v4M15 4v4', ['lookback']],
-  ['practise', 'Practise', 'M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10', ['numbers']],
+  ['today', 'Today', 'M4 11.5 12 4.5l8 7V20h-5.5v-5h-5v5H4z', ['plan', 'settings', 'backup', 'lookback']],
+  ['practise', 'Practice', 'M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10', ['numbers', 'dialogues']],
   ['library', 'Words', 'M5 4.5h4V20H5zM11 4.5h4V20h-4zM16.8 6l3-.8L22 19l-3 .8z', ['add', 'weak']],
 ];
 
@@ -59,8 +62,14 @@ const current = (): string => {
 
 function render(): void {
   const name = current();
+  const asking = ASKING.includes(name);
+  if (!asking) {
+    app.last = name;
+    app.counted = dayCounts(state.days[todayText()]);
+    paint('blue');
+  }
   const nav =
-    !ASKING.includes(name) &&
+    !asking &&
     h(
       'nav',
       { class: 'tabs', 'aria-label': 'Screens' },
@@ -71,8 +80,6 @@ function render(): void {
   const problem = saveProblem ? h('p', { class: 'notice bad', role: 'alert' }, saveProblem) : null;
   root.replaceChildren(h('main', { class: name }, problem, SCREENS[name]!()), ...(nav ? [nav] : []));
   scrollTo(0, 0);
-  // After the screen is on the page, or the focus would not take.
-  root.querySelector<HTMLElement>('[data-focus]')?.focus();
 }
 
 addEventListener('hashchange', render);
@@ -83,6 +90,7 @@ const refresh = (): void => {
 // The speaker buttons appear once a voice loads.
 onVoiceChange(refresh);
 onOtherTab(refresh);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', matchBar);
 // When the app is reopened on another day, other words are due.
 let lastDay = todayText();
 document.addEventListener('visibilitychange', () => {

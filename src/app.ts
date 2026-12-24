@@ -1,28 +1,37 @@
+import type { Colour } from './look';
 import type { Pick } from './lib/scheduler';
 import type { Part } from './lib/types';
+import type { Rest } from './rounds';
 
 /** What the quiz screen should run next. Set just before going to #quiz. */
 export interface Session {
-  title: string;
   picks: Pick[];
-  /** The part of the day that this finishes. Extra practice counts too, but for no goal. */
+  /** The step of the day that this finishes. Extra practice counts too, but for no step. */
   part: Part;
+  colour: Colour;
+  /** The round goes on here if it was stopped earlier today. */
+  rest?: Rest | undefined;
 }
 export const app: {
   session: Session | null;
-  /** The part that was just finished, for the screen that says what comes next. */
+  /** The step that was just finished, for the screen that says what comes next. */
   finished: { part: Part; line?: string } | null;
   /** A dialogue that was chosen from a list, by its place in dialogues.json. */
   dialogue: number | null;
-} = { session: null, finished: null, dialogue: null };
+  /** The last screen with tabs, to go back to after an exercise. */
+  last: string;
+  /** Whether today already counted when that screen was open, to celebrate the moment it starts to. */
+  counted: boolean;
+} = { session: null, finished: null, dialogue: null, last: 'today', counted: false };
 
 export function go(screen: string): void {
   if (location.hash === `#${screen}`) dispatchEvent(new HashChangeEvent('hashchange'));
   else location.hash = screen;
 }
+export const leave = (): void => go(app.last);
 
-export function startSession(title: string, picks: Pick[], part: Part = 'extra'): void {
-  if (!picks.length) return;
-  app.session = { title, picks, part };
+export function startSession(picks: Pick[], part: Part = 'extra', colour: Colour = 'blue', rest?: Rest): void {
+  if (!picks.length && !rest) return;
+  app.session = { picks, part, colour, rest };
   go('quiz');
 }

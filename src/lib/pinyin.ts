@@ -271,6 +271,16 @@ export function checkAnyPinyin(
     .sort((a, b) => rank[a.verdict] - rank[b.verdict] || a.distance - b.distance)[0]!;
 }
 
+/** Whether a text in pinyin has this word in it, syllable by syllable. Tones only matter where they were typed. */
+export function hasWord(text: string, word: { hanzi: string; pinyin: string }): boolean {
+  const want = splitPinyin(word.pinyin, word.hanzi).syllables;
+  const typed = splitPinyin(text).syllables;
+  return typed.some((_, at) => want.every((w, i) => {
+    const t = typed[at + i];
+    return t?.letters === w.letters && (!t.tone || !w.tone || t.tone === w.tone);
+  }));
+}
+
 /** A comparison key that keeps tones, so dōngxī and dōngxi stay different words. */
 export function pinyinKey(pinyin: string, hanzi = ''): string {
   return splitPinyin(pinyin, hanzi)

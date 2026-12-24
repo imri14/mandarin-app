@@ -267,10 +267,11 @@ export function week(state: State, today: string): { day: string; done: boolean;
 const EMERGENCY_DAYS = 2;
 export const emergencyLeft = (state: State, today: string): number => EMERGENCY_DAYS - week(state, today).filter((d) => d.saved).length;
 
-/** The missed days since the last good one, if emergency days can still cover them. */
+/** The missed days since the last good one, if emergency days can still cover them. Before the first day of the plan nothing is missed. */
 export function daysToSave(state: State, today: string): string[] {
   const missed: string[] = [];
-  for (let day = addDays(today, -1); !practised(state, day) && !saved(state, day); day = addDays(day, -1)) {
+  const first = state.plan?.start ?? '';
+  for (let day = addDays(today, -1); day >= first && !practised(state, day) && !saved(state, day); day = addDays(day, -1)) {
     if (missed.unshift(day) > 2 * EMERGENCY_DAYS) return [];
   }
   const fits = missed.every((day) => missed.filter((d) => weekStart(d) === weekStart(day)).length <= emergencyLeft(state, day));

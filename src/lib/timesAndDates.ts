@@ -89,7 +89,7 @@ export function weekdayWays(day: number): Ways {
     day < 7
       ? [say(week.hanzi + DIGITS[day]!.hanzi, `${week.pinyin}${day === 2 ? '’' : ''}${DIGITS[day]!.pinyin}`)]
       : [say(`${week.hanzi}天`, `${week.pinyin}tiān`), say(`${week.hanzi}日`, `${week.pinyin}rì`)];
-  return { answers: [...named(say('星期', 'xīngqī')), ...named(say('周', 'zhōu'))], also: named(say('礼拜', 'lǐbài')) };
+  return { answers: named(say('星期', 'xīngqī')), also: [...named(say('周', 'zhōu')), ...named(say('礼拜', 'lǐbài'))] };
 }
 export const weekdayWhy = (day: number): string =>
   day < 7 ? `Days are numbered from Monday, so this is day ${day}.` : 'Sunday has no number: 星期天, or 星期日.';
