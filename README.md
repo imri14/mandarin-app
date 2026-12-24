@@ -51,6 +51,12 @@ These questions are made up at random, so they never run out: numbers from 11 to
 
 If the phone has a Chinese voice, every second one is said instead of shown: listen, repeat it, and type the digits. A kind that goes well by ear is said at normal speed. Times with a part of the day, the 24-hour clock, full dates and things to count are only asked in writing.
 
+## Voices
+
+Most words, and the syllables in the tone questions, are said by two real people. The phone's Chinese voice says the rest: sentences, dialogues, numbers and the words that have no recording. If a recording does not start within a second, the phone says that word too.
+
+The recordings are in `public/audio`, named after their pinyin, and `src/data/recordings.json` lists them. They are from [Audio-CMN](https://github.com/hugolpz/audio-cmn) by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez (2015). They are under the licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Only the names of the files were changed.
+
 ## Put it on your phone
 
 Open the address and choose **Add to Home Screen** before you start practising. On an iPhone the Home Screen app keeps its own data, separate from Safari.

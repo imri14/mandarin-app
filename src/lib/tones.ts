@@ -5,7 +5,7 @@ import type { Pick } from './scheduler';
 import type { State } from './types';
 
 /** Tone 2 is rare among the first words, so these fill it up. The phone reads each of them in one way only. */
-const EXTRA = '来/lái 鱼/yú 门/mén 年/nián 前/qián 南/nán 红/hóng 牛/niú 床/chuáng 国/guó 学/xué'.split(' ');
+export const EXTRA = '来/lái 鱼/yú 门/mén 年/nián 前/qián 南/nán 红/hóng 牛/niú 床/chuáng 国/guó 学/xué'.split(' ');
 /** Read in two ways, so the voice may say the other one. */
 const TWO_WAYS = '只还都得给长觉几没了地着教行重乐便空';
 

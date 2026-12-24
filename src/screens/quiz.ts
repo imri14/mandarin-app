@@ -8,6 +8,7 @@ import { phrases } from '../lib/phrases';
 import { grade, makeQuestion, unfinished, type Feedback, type Question } from '../lib/questions';
 import { hasHan } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
+import { loadRecordings } from '../lib/recordings';
 import { isFresh, updateProgress, type Pick } from '../lib/scheduler';
 import { canSpeak, hush, speak } from '../lib/speech';
 import { save, state } from '../lib/store';
@@ -61,6 +62,8 @@ export function quizScreen(): HTMLElement {
     queue.splice(Math.min(after, queue.length), 0, item);
     return item;
   };
+  // The other items are sentences and numbers, which have no recording.
+  loadRecordings(queue.map(({ pick: { itemId } }) => state.words.find((w) => w.id === itemId)?.hanzi ?? itemId.split('/')[0]!));
   /** Questions to come. A new word is said twice after its card. */
   const left = () => queue.reduce((n, { pick }) => n + (pick.mode === 'new' ? 1 + SAY_AFTER.length : 1), 0);
   const total = rest?.total ?? left();

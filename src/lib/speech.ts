@@ -1,3 +1,5 @@
+import { playRecording, recordingOf, recordingsWork, stopRecording } from './recordings';
+
 let voice: SpeechSynthesisVoice | null = null;
 const listeners = new Set<() => void>();
 
@@ -26,14 +28,18 @@ if ('speechSynthesis' in globalThis) {
   globalThis.document?.addEventListener('click', () => speechSynthesis.speaking || speechSynthesis.speak(new SpeechSynthesisUtterance('')), { once: true });
 }
 
+/** Is there a Chinese voice on this phone? Sentences and numbers need it. */
 export const canSpeak = (): boolean => voice !== null;
+export const canSay = (text: string): boolean => canSpeak() || recordingOf(text) !== null;
 export const onVoiceChange = (f: () => void): void => void listeners.add(f);
 
-/** Ends when the voice does. A dialogue has two speakers, one of them lower. */
-export function speak(text: string, { rate = 0.8, pitch = 1 }: { rate?: number | undefined; pitch?: number } = {}): Promise<void> {
-  if (!voice) return Promise.resolve();
-  // Some browsers drop the next word if this is called while nothing is playing.
-  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+/** A real person says a word that is recorded, and the phone's voice says the rest. Ends when the sound does. */
+export async function speak(text: string, { rate = 0.8, pitch = 1 }: { rate?: number | undefined; pitch?: number } = {}): Promise<void> {
+  hush();
+  // The two speakers of a dialogue are the phone's voice, higher and lower, so they keep it for every line.
+  const recording = pitch === 1 && recordingsWork() ? recordingOf(text) : null;
+  if (recording && (await playRecording(recording))) return;
+  if (!voice) return;
   const said = new SpeechSynthesisUtterance(text);
   said.voice = voice;
   said.lang = 'zh-CN';
@@ -47,7 +53,8 @@ export function speak(text: string, { rate = 0.8, pitch = 1 }: { rate?: number |
   });
 }
 
-/** Stops the voice. Never while nothing is playing, for the reason above. */
-export const hush = (): void => {
+export function hush(): void {
+  stopRecording();
+  // Some browsers drop the next word if this is called while nothing is playing.
   if (voice && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
-};
+}

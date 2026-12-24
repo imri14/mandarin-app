@@ -1,7 +1,7 @@
 import { dayOf, toDate } from '../lib/dates';
 import { canSpeak } from '../lib/speech';
 import { parseState, replaceState, save, state } from '../lib/store';
-import { button, h, pageHead, plural } from '../ui';
+import { button, foldOut, h, pageHead, plural } from '../ui';
 import { lessonDayPicker } from './month';
 
 const LENGTHS: [number, string][] = [[60, 'An hour'], [30, '30 min'], [15, '15 min']];
@@ -50,6 +50,15 @@ async function exportBackup(): Promise<void> {
   save();
 }
 
+/** The licence of the recordings asks for these names. */
+function credits(): HTMLElement {
+  const link = (href: string, text: string) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+  return foldOut('About the voices',
+    h('p', { class: 'muted' }, 'Real people say most of the words, and this phone’s voice says the rest. The recordings are from ',
+      link('https://github.com/hugolpz/audio-cmn', 'Audio-CMN'), ' (', link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'),
+      ', 2015) by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez.'));
+}
+
 export function settingsScreen(): HTMLElement {
   const lastExport = h('p', { class: 'muted' });
   const showLast = () => {
@@ -94,6 +103,7 @@ export function settingsScreen(): HTMLElement {
       file,
       message,
       lastExport),
+    credits(),
     !canSpeak() && h('section', {},
       h('h2', {}, 'No Chinese voice'),
       h('p', { class: 'muted' }, 'This phone or browser has no Mandarin voice, so listening practice is off. You can usually add one in the phone’s text-to-speech settings.')));
