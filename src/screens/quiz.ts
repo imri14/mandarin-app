@@ -1,18 +1,27 @@
 import { app, go, startSession } from '../app';
+import { credit, todayText } from '../flow';
 import { characterKeys } from '../keys';
-import { dayOf } from '../lib/dates';
 import type { KeySet } from '../lib/drills';
 import { grade, makeQuestion, type Feedback, type Question } from '../lib/questions';
+import { dayRecord } from '../lib/plan';
 import { updateProgress, type Pick } from '../lib/scheduler';
 import { canSpeak, speak } from '../lib/speech';
 import { save, state } from '../lib/store';
-import type { Progress } from '../lib/types';
-import { button, h, icon, pinyinField, py, speakerButton, zh } from '../ui';
+import type { Progress, Word } from '../lib/types';
+import { checkedProgress } from '../lib/wordCheck';
+import { button, h, icon, ICONS, pinyinField, py, speakerButton, zh } from '../ui';
+import { newWord, sayIt, tileBoard, toneButtons } from './answers';
 import { summaryView, type Result } from './summary';
 
 /** A missed question comes back this many questions later. */
 const RETRY_AFTER = 4;
 const MAX_RETRIES = 2;
+/** After its card, a new word is said twice, this many questions later. */
+const SAY_AFTER = [2, 7];
+/** This much of a round has to be done for the goal of the day. */
+const ENOUGH = 0.7;
+/** How long a right tone stays on the screen. */
+const PAUSE = 450;
 
 export function quizScreen(): HTMLElement {
   const session = app.session;
@@ -23,23 +32,32 @@ export function quizScreen(): HTMLElement {
     return view;
   }
 
+  const { part } = session;
   const queue: { pick: Pick; retry: number }[] = session.picks.map((pick) => ({ pick, retry: 0 }));
-  const total = queue.length;
+  const later = (pick: Pick, after: number, retry = 0) => {
+    const item = { pick, retry };
+    queue.splice(Math.min(after, queue.length), 0, item);
+    return item;
+  };
+  const total = queue.reduce((n, { pick }) => n + (pick.mode === 'new' ? 1 + SAY_AFTER.length : 1), 0);
   const results: Result[] = [];
+  const taught: Word[] = [];
   let finished = 0;
 
   const header = (number: number, retry: boolean) =>
     h(
       'header',
       { class: 'quiz-top' },
-      h('button', { type: 'button', class: 'close', 'aria-label': 'Stop and see the summary', onclick: finish }, icon('M6 6l12 12M18 6 6 18')),
+      h('button', { type: 'button', class: 'close', 'aria-label': 'Stop and see the summary', onclick: finish }, icon(ICONS.close)),
       h('progress', { max: total, value: finished, 'aria-label': 'Session progress' }),
       h('span', { class: 'muted count' }, retry ? 'Again' : `${number}/${total}`),
     );
 
   function finish(): void {
-    if (!results.length) return go('today');
-    view.replaceChildren(summaryView(results, (picks) => startSession('Retry mistakes', picks)));
+    if (!finished) return go('today');
+    const enough = finished >= total * ENOUGH;
+    if (enough) credit(part);
+    view.replaceChildren(summaryView(results, taught, enough ? part : null, (picks) => startSession('Retry mistakes', picks)));
     scrollTo(0, 0);
   }
 
@@ -54,28 +72,78 @@ export function quizScreen(): HTMLElement {
     ask(q, item.retry);
   }
 
+  /** Its card, or a quick check for a learner who knows it. */
+  function meet(word: Word, failed: boolean): HTMLElement {
+    const today = todayText();
+    return newWord(
+      word,
+      state.words,
+      failed,
+      (result) => {
+        state.progress[word.id] = checkedProgress(result, today);
+        count(true);
+        finished += 1 + SAY_AFTER.length;
+        next();
+      },
+      () => {
+        const day = dayRecord(state, today);
+        day.taught = (day.taught ?? 0) + 1;
+        save();
+        taught.push(word);
+        finished++;
+        for (const after of SAY_AFTER) later({ mode: 'say', itemId: word.id }, after);
+        next();
+      },
+    );
+  }
+
+  function say(q: Question, retry: number): HTMLElement {
+    return sayIt(q.word!, (gotIt) => {
+      const before = state.progress[q.itemId];
+      const again = !gotIt && retry < MAX_RETRIES;
+      // Their own judgement is enough to have met the word, but not to move it up.
+      if (gotIt) state.progress[q.itemId] = updateProgress(before, 'correct', { meaning: true }, null, todayText(), true);
+      if (again) later({ mode: 'say', itemId: q.itemId }, RETRY_AFTER, retry + 1);
+      if (!retry) finished++;
+      count(gotIt);
+      next();
+    });
+  }
+
   function ask(q: Question, retry: number): void {
     const before: Progress | undefined = state.progress[q.progressId ?? q.itemId];
     const answerArea = h('div', { class: 'answer' });
     const number = finished + 1;
-    view.replaceChildren(header(number, retry > 0), prompt(q), answerArea);
     scrollTo(0, 0);
+    if (q.input === 'new') return view.replaceChildren(header(number, false), meet(q.word!, q.failed!));
+    if (q.input === 'say') return view.replaceChildren(header(number, retry > 0), say(q, retry));
+    view.replaceChildren(header(number, retry > 0), prompt(q), answerArea);
 
     const submit = (typed: string) => {
       if (!typed.trim()) return;
       const feedback = grade(state, q, typed);
-      const today = dayOf(new Date());
+      const today = todayText();
       record(q, feedback, typed, before, today, retry === 0);
       const result: Result = { question: q, feedback, typed };
       if (retry === 0) {
         results.push(result);
         finished++;
       }
-      let queued: { pick: Pick; retry: number } | null = null;
-      if (feedback.outcome === 'wrong' && retry < MAX_RETRIES) {
-        queued = { pick: { mode: q.mode, itemId: q.itemId }, retry: retry + 1 };
-        queue.splice(Math.min(RETRY_AFTER, queue.length), 0, queued);
+      if (q.input === 'tones') {
+        const chosen = [...answerArea.querySelectorAll('button')][q.tones!.indexOf(typed)]!;
+        if (feedback.outcome === 'correct') {
+          answerArea.querySelectorAll('button').forEach((b) => (b.disabled = true));
+          chosen.className = 'right';
+          // This question may have been left in the meantime.
+          setTimeout(() => chosen.isConnected && next(), PAUSE);
+          return;
+        }
+        void speak(feedback.say);
       }
+      const queued =
+        feedback.outcome === 'wrong' && retry < MAX_RETRIES && q.input !== 'tones'
+          ? later({ mode: q.mode, itemId: q.itemId }, RETRY_AFTER, retry + 1)
+          : null;
       const overrule = () => {
         const right: Feedback = { ...feedback, outcome: 'correct', skills: Object.fromEntries(Object.keys(feedback.skills).map((k) => [k, true])) };
         delete right.mistake;
@@ -98,6 +166,8 @@ export function quizScreen(): HTMLElement {
       showFeedback(feedback);
     };
 
+    if (q.input === 'tones') return answerArea.append(toneButtons(q, submit));
+    if (q.input === 'tiles') return answerArea.append(tileBoard(q, submit));
     if (q.input === 'choice') {
       answerArea.append(
         h('div', { class: 'choices' }, ...q.choices!.map((c) => h('button', { type: 'button', onclick: () => submit(c.hanzi) }, zh(c.hanzi), py(c.pinyin)))),
@@ -124,7 +194,7 @@ export function quizScreen(): HTMLElement {
     answerArea.append(form);
     if (q.keys) return addKeys(q.keys, form, input, field.tones);
     input.focus({ preventScroll: true });
-    if (q.mode === 'listening') speak(q.sayFirst!);
+    if (q.mode === 'listening') void speak(q.sayFirst!);
   }
 
   // Once the view is on the page, or the answer field could not take the focus.
@@ -182,9 +252,14 @@ function record(q: Question, f: Feedback, typed: string, before: Progress | unde
   // The second try comes right after the answer, so it says nothing about other numbers of that kind.
   if (q.progressId && first) progress.recent = [...(before?.recent ?? []), f.outcome !== 'wrong'].slice(-10);
   state.progress[q.progressId ?? q.itemId] = progress;
-  const day = (state.days[today] ??= { answered: 0, correct: 0 });
+  count(f.outcome !== 'wrong');
+}
+
+/** One more answer today. */
+function count(right: boolean): void {
+  const day = dayRecord(state, todayText());
   day.answered++;
-  if (f.outcome !== 'wrong') day.correct++;
+  if (right) day.correct++;
   save();
 }
 
@@ -196,7 +271,7 @@ function withBlank(el: HTMLElement, text: string): HTMLElement {
 }
 
 function prompt(q: Question, answered = false): HTMLElement {
-  const listening = q.mode === 'listening';
+  const listening = q.mode === 'listening' || q.mode === 'tones';
   const long = (q.hanzi ?? '').length > 6;
   return h(
     'section',
@@ -212,9 +287,9 @@ function prompt(q: Question, answered = false): HTMLElement {
 }
 
 const VERDICTS = {
-  correct: ['Right', 'M5 12.5l4.5 4.5L19 7.5'],
+  correct: ['Right', ICONS.check],
   almost: ['Almost: check the tone', 'M4 14c2.7-5 5.3-5 8-2s5.3 3 8-2'],
-  wrong: ['Not quite', 'M6 6l12 12M18 6 6 18'],
+  wrong: ['Not quite', ICONS.close],
 } as const;
 
 function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => void, next: () => void): HTMLElement {
@@ -241,7 +316,7 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
         ),
         speakerButton(f.say),
       ),
-      !skipped && f.outcome !== 'correct' && q.input !== 'choice' && h('p', { class: 'muted' }, `You typed: ${typed}`),
+      !skipped && f.outcome !== 'correct' && q.input !== 'choice' && q.input !== 'tones' && h('p', { class: 'muted' }, `You ${q.input === 'tiles' ? 'built' : 'typed'}: ${typed}`),
       f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, line))),
     ),
     button('Next', next, 'primary next'),

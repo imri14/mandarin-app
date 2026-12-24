@@ -1,4 +1,6 @@
-import type { State } from './types';
+import { dayOf } from './dates';
+import { addOldMinutes, addUnitWords, newPlan, UNITS } from './plan';
+import type { PlanRecord, State } from './types';
 import { seedStarterWords } from './words';
 
 const KEY = 'mandarin-app';
@@ -17,6 +19,17 @@ export const emptyState = (): State => ({
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isText = (x: unknown): x is string => typeof x === 'string';
 const isTextList = (x: unknown): x is string[] => Array.isArray(x) && x.every(isText);
+const isNumber = (x: unknown): x is number => typeof x === 'number';
+
+const isPlan = (x: unknown): x is PlanRecord =>
+  isObject(x) &&
+  [x.start, x.since].every(isText) &&
+  [x.month, x.unit, x.minutes].every(isNumber) &&
+  Number.isInteger(x.unit) && (x.unit as number) in UNITS &&
+  [x.talks, x.notes].every(isObject) &&
+  isTextList(x.reached) &&
+  Array.isArray(x.lessonDays) && x.lessonDays.every(isNumber) &&
+  Array.isArray(x.sentences) && x.sentences.every((s) => isObject(s) && isText(s.day) && isText(s.text));
 
 /** Reads a backup or saved data. Throws a readable message if it is not from this app. */
 export function parseState(json: string): State {
@@ -47,7 +60,7 @@ export function parseState(json: string): State {
     Object.values(data.progress).every(
       (p) =>
         isObject(p) &&
-        typeof p.box === 'number' &&
+        isNumber(p.box) &&
         isText(p.dueDate) &&
         isObject(p.skills) &&
         Array.isArray(p.recentMistakes) &&
@@ -55,13 +68,17 @@ export function parseState(json: string): State {
     );
   const daysFine =
     isObject(data.days) &&
-    Object.values(data.days).every((d) => isObject(d) && typeof d.answered === 'number' && typeof d.correct === 'number');
+    Object.values(data.days).every(
+      (d) => isObject(d) && isNumber(d.answered) && isNumber(d.correct) && (d.minutes === undefined || isNumber(d.minutes)) && (d.done === undefined || isObject(d.done)),
+    );
   if (!wordsFine || !lessonsFine || !progressFine || !daysFine) throw new Error('This backup is damaged.');
+  const { plan, ...rest } = data as unknown as State;
   return {
     ...emptyState(),
-    ...(data as unknown as State),
+    ...rest,
     seeded: isTextList(data.seeded) ? data.seeded : [],
     lastExport: isText(data.lastExport) ? data.lastExport : null,
+    ...(isPlan(plan) ? { plan } : {}),
   };
 }
 
@@ -85,7 +102,15 @@ function load(): State {
 }
 
 export const state: State = load();
-seedStarterWords(state, new Date());
+
+/** Adds what is new since the last visit: starter words, the plan, and the words of the weeks that have begun. */
+export function prepare(now = new Date()): void {
+  seedStarterWords(state, now);
+  addOldMinutes(state);
+  state.plan ??= newPlan(dayOf(now));
+  addUnitWords(state, dayOf(now), now);
+}
+prepare();
 
 export function save(): void {
   try {
@@ -100,8 +125,8 @@ void globalThis.navigator?.storage?.persist?.().catch(() => {});
 
 export function replaceState(next: State): void {
   Object.assign(state, next);
-  // An older backup does not have the newest starter words.
-  seedStarterWords(state, new Date());
+  // An older backup does not have the newest starter words, or no plan.
+  prepare();
   save();
 }
 

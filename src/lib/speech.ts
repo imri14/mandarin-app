@@ -22,18 +22,31 @@ if ('speechSynthesis' in globalThis) {
   // The voices often load a moment after the page, and not every browser says when.
   speechSynthesis.addEventListener?.('voiceschanged', findVoice);
   setTimeout(findVoice, 1000);
+  // Phones let a page speak by itself only after it has spoken in answer to a tap. So the first tap says nothing, silently.
+  globalThis.document?.addEventListener('click', () => speechSynthesis.speaking || speechSynthesis.speak(new SpeechSynthesisUtterance('')), { once: true });
 }
 
 export const canSpeak = (): boolean => voice !== null;
 export const onVoiceChange = (f: () => void): void => void listeners.add(f);
 
-export function speak(text: string): void {
-  if (!voice) return;
+/** Ends when the voice does. A dialogue has two speakers, one of them lower. */
+export function speak(text: string, { rate = 0.8, pitch = 1 } = {}): Promise<void> {
+  if (!voice) return Promise.resolve();
   // Some browsers drop the next word if this is called while nothing is playing.
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
   const said = new SpeechSynthesisUtterance(text);
   said.voice = voice;
   said.lang = 'zh-CN';
-  said.rate = 0.8;
-  speechSynthesis.speak(said);
+  said.rate = rate;
+  said.pitch = pitch;
+  return new Promise((done) => {
+    said.onend = said.onerror = () => done();
+    // Phones sometimes forget to say that the voice has stopped.
+    setTimeout(done, 3000 + (text.length * 500) / rate);
+    speechSynthesis.speak(said);
+  });
 }
+
+export const hush = (): void => {
+  if (voice) speechSynthesis.cancel();
+};

@@ -24,7 +24,15 @@ export type Mode =
   | 'drill'
   | 'translation'
   | 'sandhi'
-  | 'listening';
+  | 'listening'
+  /** A new word: a quick check, then a card that teaches it. */
+  | 'new'
+  /** Say a new word from its English, then see and hear it. */
+  | 'say'
+  /** Hear one syllable and tap its tone. */
+  | 'tones'
+  /** Put a sentence together from tiles. */
+  | 'build';
 
 export interface Mistake {
   date: string;
@@ -79,6 +87,63 @@ export interface SandhiItem {
   why: string;
 }
 
+/** One finished piece of a day. The goals on the Today screen are made of these. */
+export type Part =
+  | 'check'
+  | 'known'
+  | 'session'
+  | 'listening'
+  | 'recall'
+  | 'dialogue'
+  | 'numbers'
+  | 'talk'
+  | 'write'
+  | 'record'
+  | 'lesson'
+  | 'review'
+  | 'extra';
+
+export interface Day {
+  answered: number;
+  correct: number;
+  /** How often each part was finished. */
+  done?: Partial<Record<Part, number>>;
+  /** Minutes of all finished parts. Missing only in data from before the plan. */
+  minutes?: number;
+  /** New words taught. */
+  taught?: number;
+  /** The learner chose the 15-minute day. */
+  short?: boolean;
+  /** A missed day that an emergency day covers, so that the streak goes on. */
+  saved?: boolean;
+}
+
+/** Where the learner is in the plan. Missing until the app with the plan is opened for the first time. */
+export interface PlanRecord {
+  /** The first day of the month on trial. The days before it are a warm-up. */
+  start: string;
+  /** Which month this is, from 1. */
+  month: number;
+  /** Position in units.json. */
+  unit: number;
+  /** The Monday this unit began. */
+  since: string;
+  /** Minutes on a normal day: 60, 30 or 15. */
+  minutes: number;
+  /** Days with a tutor lesson. 1 is Monday. */
+  lessonDays: number[];
+  /** Too many words are waiting, so no new ones for now. */
+  paused?: boolean;
+  /** How the last talk of a unit went: 1 for many stops, 2 for a few, 3 for none. */
+  talks: Record<string, number>;
+  /** Key words for a talk, by unit. */
+  notes: Record<string, string>;
+  /** Sentences the learner wrote, newest last. */
+  sentences: { day: string; text: string }[];
+  /** Milestones that were already celebrated. */
+  reached: string[];
+}
+
 export interface State {
   version: 1;
   words: Word[];
@@ -86,10 +151,11 @@ export interface State {
   /** By word id, by exercise id, or by kind for the random numbers, times and dates. */
   progress: Record<string, Progress>;
   /** Answers given per day, by YYYY-MM-DD. */
-  days: Record<string, { answered: number; correct: number }>;
+  days: Record<string, Day>;
   /** Starter words already added once, so deleted ones stay deleted. */
   seeded: string[];
   lastExport: string | null;
   /** Numbers, times and dates are answered with the normal keyboard, not the character keys. Unset until it is chosen. */
   keyboard?: boolean;
+  plan?: PlanRecord;
 }

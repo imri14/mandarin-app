@@ -43,7 +43,16 @@ const SECTIONS: { title: string; groups: DrillGroup[]; rules: Rule[] }[] = [
       ['A year is read digit by digit.', 'year:1998', 'year:2005'],
       ['Months and days are plain numbers, always with 二 and never 两.', 'monthDay:2-2'],
       ['Days of the week are numbered from Monday. Sunday is 星期天.', 'weekday:1', 'weekday:6', 'weekday:7'],
-      ['For a day and a time, say the day first.', 'dayTime:5 19:30'],
+      ['For a day and a time, say the day first.', 'dayTime:5 19:30', 'dateTime:3-14 9:15'],
+    ],
+  },
+  {
+    title: 'Phone numbers, prices and counting',
+    groups: ['daily'],
+    rules: [
+      ['Phone and room numbers go digit by digit. 1 is yāo, so that nobody hears 七 qī.', 'phone:1024'],
+      ['块 is a yuan and 毛 a tenth of it. After 块, the last unit can be left out.', 'price:12.50', 'price:0.80'],
+      ['Counting needs a measure word: 本 for books, 杯 for drinks, 只 for cats, 个 for people and most things. 2 is 两 there.', 'count:2 tea', 'count:12 book'],
     ],
   },
 ];

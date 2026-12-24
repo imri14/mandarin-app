@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { overlaps } from '../src/lib/english';
-import { buildSession, weakWords } from '../src/lib/scheduler';
+import { wordsToCheck } from '../src/lib/goals';
+import { buildKnownSession, newWords, weakWords } from '../src/lib/scheduler';
 import { emptyState } from '../src/lib/store';
-import { checkedProgress, choicesFor, levelOf, uncheckedWords, wordsAt } from '../src/lib/wordCheck';
+import { checkedProgress, choicesFor, inLessonOrder, levelOf, wordsAt } from '../src/lib/wordCheck';
 import { seedStarterWords } from '../src/lib/words';
 import { NOW, seeded, stateWith, TODAY } from './helpers';
 
@@ -17,7 +18,7 @@ describe('which words are asked', () => {
     const state = stateWith('书 shū,book\n茶 chá,tea\n水 shuǐ,water');
     stateWith('猫 māo,cat', 'Lesson 2', state, new Date(NOW.getTime() + 1));
     state.progress[state.words[1]!.id] = checkedProgress('known', TODAY);
-    const asked = uncheckedWords(state, seeded()).map((w) => w.hanzi);
+    const asked = inLessonOrder(state, wordsToCheck(state, TODAY), seeded()).map((w) => w.hanzi);
     expect([...asked.slice(0, 2)].sort()).toEqual(['书', '水']);
     expect(asked.slice(2)).toEqual(['猫']);
   });
@@ -62,13 +63,13 @@ describe('what an answer does', () => {
     expect(checkedProgress('study', TODAY)).toMatchObject({ box: 1, dueDate: TODAY });
     expect([undefined, checkedProgress('reading', TODAY), checkedProgress('study', TODAY)].map(levelOf)).toEqual(['new', 'study', 'study']);
   });
-  it('makes the next session about the words to study', () => {
+  it('teaches the words to study as new ones, and asks the known ones in writing', () => {
     const state = starter();
     const study = state.words.filter((_, i) => i % 13 === 0).slice(0, 10).map((w) => w.id);
     for (const w of state.words) state.progress[w.id] = checkedProgress(study.includes(w.id) ? 'study' : 'known', TODAY, seeded());
     expect(wordsAt(state, 'study').map((w) => w.id)).toEqual(study);
     expect(weakWords(state).map(({ word }) => word.id).sort()).toEqual([...study].sort());
-    const asked = buildSession(state, TODAY, false, seeded()).map((p) => p.itemId);
-    expect(study.every((id) => asked.includes(id))).toBe(true);
+    expect(newWords(state, TODAY).map((w) => w.id)).toEqual(study.slice(0, 8));
+    expect(buildKnownSession(state, TODAY, true, seeded()).filter((p) => study.includes(p.itemId))).toEqual([]);
   });
 });

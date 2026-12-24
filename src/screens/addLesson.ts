@@ -9,7 +9,7 @@ const EXAMPLE = '孩子 háizi,child\n姐姐 jiějie,older sister';
 const draft = { name: '', text: '' };
 
 export function addLessonScreen(): HTMLElement {
-  const name = h('input', { type: 'text', class: 'field', id: 'lesson-name', placeholder: 'Lesson 6', autocomplete: 'off', value: draft.name });
+  const name = h('input', { type: 'text', class: 'field', id: 'lesson-name', placeholder: 'Words from class', autocomplete: 'off', value: draft.name });
   const text = h('textarea', { class: 'field', id: 'lesson-words', rows: 8, placeholder: EXAMPLE, autocapitalize: 'off', spellcheck: 'false', value: draft.text });
   const preview = h('div', { 'aria-live': 'polite' });
   const saveButton = h('button', { type: 'submit', class: 'primary' }, 'Save words');
@@ -36,7 +36,7 @@ export function addLessonScreen(): HTMLElement {
         const key = wordKey(w);
         const twin = state.words.find((o) => o.hanzi === w.hanzi && wordKey(o) !== key);
         const note = known.has(key)
-          ? 'Already in your library, will be merged'
+          ? 'Already in your words, will be merged'
           : seen.has(key)
             ? 'Repeated in this list, will be merged'
             : (w.warning ?? (twin && `You also have ${twin.hanzi} as ${twin.pinyin}`));
@@ -59,7 +59,7 @@ export function addLessonScreen(): HTMLElement {
     status.hidden = false;
     status.replaceChildren(
       `Saved to ${lesson.name}: ${added} new${merged ? `, ${merged} merged` : ''}. `,
-      h('a', { href: '#library' }, 'See them in the Library'),
+      h('a', { href: '#library' }, 'See them in your words'),
     );
     // Lines that could not be read stay in the box to be fixed.
     text.value = problems.map((p) => p.text).join('\n');
@@ -78,7 +78,8 @@ export function addLessonScreen(): HTMLElement {
   return h(
     'div',
     {},
-    h('h1', {}, 'Add lesson'),
+    h('h1', {}, 'Add words'),
+    h('p', { class: 'muted' }, 'The plan brings the words of lessons 5 to 15 by itself. This is for everything else, like words from class or from a video.'),
     status,
     h(
       'form',

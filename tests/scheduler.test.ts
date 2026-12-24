@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { grammar, sandhi, translations } from '../src/lib/content';
-import { buildSession, mistakePattern, streak, updateProgress, week, weakWords } from '../src/lib/scheduler';
+import {
+  buildKnownSession, buildModeSession, buildSession, buildWordSession, daysToSave, emergencyLeft, mistakePattern, newWords, streak, updateProgress, week, weakWords,
+  type Pick,
+} from '../src/lib/scheduler';
 import { emptyState, parseState } from '../src/lib/store';
 import type { Progress } from '../src/lib/types';
 import { addWords, deleteWord, seedStarterWords } from '../src/lib/words';
@@ -19,66 +21,80 @@ describe('boxes', () => {
     const one = right(undefined);
     expect(right(one)).toMatchObject({ box: 2, dueDate: '2026-12-24' });
   });
-  it('drops to box 1 when wrong, and stays put on a tone slip', () => {
+  it('drops two boxes when wrong, and stays put on a tone slip', () => {
     const p: Progress = { box: 4, dueDate: TODAY, lastSeen: TODAY, skills: {}, recentMistakes: [] };
-    expect(updateProgress(p, 'wrong', { spelling: false }, miss('a'), TODAY)).toMatchObject({ box: 1, dueDate: TODAY });
+    expect(updateProgress(p, 'wrong', { spelling: false }, miss('a'), TODAY)).toMatchObject({ box: 2, dueDate: TODAY });
+    expect(updateProgress({ ...p, box: 2 }, 'wrong', { spelling: false }, miss('a'), TODAY)).toMatchObject({ box: 1, dueDate: TODAY });
     expect(updateProgress(p, 'almost', { tone: false }, null, TODAY)).toMatchObject({ box: 4, dueDate: '2026-12-24' });
+  });
+  it('does not move up from a question that was too easy', () => {
+    expect(updateProgress(undefined, 'correct', { meaning: true }, null, TODAY, true)).toMatchObject({ box: 1, dueDate: TODAY });
   });
 });
 
-describe('today session', () => {
-  it('has 20 questions in the planned mix from the starter words', () => {
-    const state = emptyState();
-    seedStarterWords(state, NOW);
-    const picks = buildSession(state, TODAY, false, seeded());
+/** Words that were never asked, words due for review, and words that were seen but never right. */
+const list = (from: number, n: number) => Array.from({ length: n }, (_, i) => `${String.fromCodePoint(0x4e00 + from + i)} ma1,word ${from + i}`).join('\n');
+const reviewed = (n: number, state = emptyState()) => {
+  stateWith(list(0, n), 'Lesson 1', state);
+  const words = state.words.slice(-n);
+  for (const w of words) state.progress[w.id] = { box: 3, dueDate: TODAY, lastSeen: '2026-12-20', skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
+  return state;
+};
+const modes = (picks: Pick[]) => picks.reduce<Record<string, number>>((n, p) => ({ ...n, [p.mode]: (n[p.mode] ?? 0) + 1 }), {});
+
+describe('the session of the day', () => {
+  it('is 16 reviews and 4 exercises when nothing is new', () => {
+    const picks = buildSession(reviewed(40), TODAY, true, seeded());
     expect(picks).toHaveLength(20);
-    const count = (m: string) => picks.filter((p) => p.mode === m).length;
-    expect([count('blank'), count('drill'), count('translation'), count('sandhi'), count('listening')]).toEqual([3, 4, 1, 1, 0]);
-    expect(new Set(picks.map((p) => p.itemId)).size).toBe(20);
+    expect(modes(picks)).toMatchObject({ blank: 1, build: 1, drill: 1 });
+    expect(modes(picks).new).toBeUndefined();
+  });
+  it('asks nothing that was never taught, only shows its card', () => {
+    const state = reviewed(20);
+    stateWith(list(100, 12), 'Lesson 2', state);
+    const fresh = new Set(state.words.slice(20).map((w) => w.id));
+    // Failed in the word check, so it still has to be taught.
+    state.progress[[...fresh][0]!] = updateProgress(undefined, 'wrong', { meaning: false }, miss('a'), TODAY);
+    const random = seeded();
+    for (let i = 0; i < 20; i++) {
+      const all = [buildSession(state, TODAY, true, random), ...(['listening', 'meaning', 'fromEnglish', 'toPinyin'] as const).map((m) => buildModeSession(state, m, TODAY, random))].flat();
+      expect(all.filter((p) => fresh.has(p.itemId) && p.mode !== 'new')).toEqual([]);
+      expect(buildWordSession(state, state.words, TODAY, true, random).filter((p) => fresh.has(p.itemId) && p.mode !== 'new')).toEqual([]);
+    }
+  });
+  it('brings at most eight new words a day, early in the session', () => {
+    const state = reviewed(30);
+    stateWith(list(100, 20), 'Lesson 2', state);
+    const picks = buildSession(state, TODAY, true, seeded());
+    expect(modes(picks).new).toBe(8);
+    expect(picks.map((p) => p.mode).lastIndexOf('new')).toBeLessThan(16);
+    state.days[TODAY] = { answered: 0, correct: 0, taught: 6 };
+    expect(newWords(state, TODAY)).toHaveLength(2);
+  });
+  it('asks a word from a low box before one from a high box', () => {
+    const state = reviewed(60);
+    state.words.slice(0, 30).forEach((w) => (state.progress[w.id]!.box = 6));
+    const low = new Set(state.words.slice(30).map((w) => w.id));
+    const random = seeded();
+    const asked = Array.from({ length: 40 }, () => buildSession(state, TODAY, false, random)).flat().filter((p) => state.progress[p.itemId]);
+    expect(asked.filter((p) => low.has(p.itemId)).length).toBeGreaterThan(asked.length * 0.8);
   });
   it('asks a short word list twice, in different ways', () => {
-    const state = stateWith('书 shū,book\n茶 chá,tea');
-    const words = buildSession(state, TODAY, false, seeded()).filter((p) => state.words.some((w) => w.id === p.itemId));
+    const state = reviewed(2);
+    const words = buildSession(state, TODAY, false, seeded()).filter((p) => state.progress[p.itemId]);
     expect(words).toHaveLength(4);
     expect(new Set(words.map((p) => p.itemId + p.mode)).size).toBe(4);
   });
-  /** One lesson that was learned long ago with some reviews due, one never opened, and a new one. */
-  const busy = () => {
-    const list = (from: number) => Array.from({ length: 30 }, (_, i) => `${String.fromCodePoint(0x4e00 + from + i)} ma1,word ${from + i}`).join('\n');
-    const state = stateWith(list(0), 'Lesson 1');
-    const reviews = state.words.map((w) => w.id);
-    for (const id of reviews) state.progress[id] = { box: 3, dueDate: TODAY, lastSeen: '2026-12-20', skills: {}, recentMistakes: [] };
-    stateWith(list(100), 'Lesson 2', state, new Date(NOW.getTime() + 1));
-    const unseen = state.words.slice(30).map((w) => w.id);
-    stateWith(list(200), 'Lesson 3', state, new Date(NOW.getTime() + 2));
-    return { state, reviews, unseen, newest: state.words.slice(60).map((w) => w.id) };
-  };
-  it('gives half the words to the newest lesson, one to an unseen older word and the rest to reviews', () => {
-    const { state, reviews, unseen, newest } = busy();
-    const ids = buildSession(state, TODAY, false, seeded()).map((p) => p.itemId);
-    const count = (list: string[]) => ids.filter((id) => list.includes(id)).length;
-    expect([count(newest), count(unseen), count(reviews)]).toEqual([6, 1, 4]);
+  it('works with no words at all', () => expect(buildSession(emptyState(), TODAY, true, seeded())).toHaveLength(4));
+  it('asks known words in writing, those that were never written first', () => {
+    const state = reviewed(40);
+    const written = state.words.slice(0, 10).map((w) => w.id);
+    for (const id of written) state.progress[id]!.skills = { spelling: { right: 1, wrong: 0 }, listening: { right: 1, wrong: 0 } };
+    const picks = buildKnownSession(state, TODAY, true, seeded());
+    expect(picks).toHaveLength(20);
+    expect(picks.some((p) => p.mode === 'meaning')).toBe(false);
+    expect(picks.filter((p) => written.includes(p.itemId)).length).toBeLessThan(5);
   });
-  it('gives the place of an exercise that is not due yet to a word that is', () => {
-    const { state } = busy();
-    for (const x of [...grammar, ...sandhi, ...translations]) state.progress[x.id] = right(undefined);
-    const words = new Set(state.words.map((w) => w.id));
-    // Only the random numbers, times and dates keep their four places.
-    expect(buildSession(state, TODAY, false, seeded()).filter((p) => words.has(p.itemId))).toHaveLength(16);
-    // With nothing left to review, the usual mix comes back.
-    for (const id of words) state.progress[id] = right(undefined);
-    expect(buildSession(state, TODAY, false, seeded()).filter((p) => words.has(p.itemId))).toHaveLength(11);
-  });
-  it('asks a word from a low box before one from a high box', () => {
-    const { state, reviews } = busy();
-    reviews.slice(0, 15).forEach((id) => (state.progress[id]!.box = 6));
-    const random = seeded();
-    const asked = Array.from({ length: 40 }, () => buildSession(state, TODAY, false, random)).flat().map((p) => p.itemId);
-    const high = asked.filter((id) => reviews.slice(0, 15).includes(id)).length;
-    const low = asked.filter((id) => reviews.slice(15).includes(id)).length;
-    expect(low).toBeGreaterThan(high * 4);
-  });
-  it('works with no words at all', () => expect(buildSession(emptyState(), TODAY, true, seeded())).toHaveLength(9));
 });
 
 it('finds the most common mistake', () => {
@@ -100,11 +116,38 @@ it('finds the most common mistake', () => {
 
 it('counts the streak across a week and does not break it before today is over', () => {
   const state = emptyState();
-  for (const d of ['2026-12-20', '2026-12-21', '2026-12-22']) state.days[d] = { answered: 10, correct: 5 };
-  state.days['2026-12-18'] = { answered: 9, correct: 9 };
+  for (const d of ['2026-12-20', '2026-12-21', '2026-12-22']) state.days[d] = { answered: 10, correct: 5, minutes: 15 };
+  state.days['2026-12-18'] = { answered: 9, correct: 9, minutes: 10 };
   expect(streak(state, TODAY)).toBe(3);
   expect(streak(state, '2026-12-24')).toBe(0);
   expect(week(state, TODAY).map((d) => d.done)).toEqual([true, true, false, false, false, false, false]);
+});
+
+describe('emergency days', () => {
+  const good = (...days: string[]) => {
+    const state = emptyState();
+    for (const d of days) state.days[d] = { answered: 0, correct: 0, minutes: 15, done: { session: 1 } };
+    return state;
+  };
+  it('keeps the streak without adding to it', () => {
+    const state = good('2026-12-21', '2026-12-22');
+    expect(streak(state, '2026-12-24')).toBe(0);
+    expect(daysToSave(state, '2026-12-24')).toEqual(['2026-12-23']);
+    state.days['2026-12-23'] = { answered: 0, correct: 0, saved: true };
+    expect(streak(state, '2026-12-24')).toBe(2);
+    expect(emergencyLeft(state, '2026-12-24')).toBe(1);
+    expect(week(state, '2026-12-24')[2]).toMatchObject({ done: false, saved: true });
+  });
+  it('covers two days a week and no more', () => {
+    expect(daysToSave(good('2026-12-21'), '2026-12-24')).toEqual(['2026-12-22', '2026-12-23']);
+    expect(daysToSave(good('2026-12-21'), '2026-12-25')).toEqual([]);
+    // Saturday and Sunday are one week, Monday and Tuesday the next.
+    expect(daysToSave(good('2026-12-25'), '2026-12-30')).toEqual(['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29']);
+  });
+  it('is not offered when nothing was missed or there is no streak', () => {
+    expect(daysToSave(good('2026-12-23'), '2026-12-24')).toEqual([]);
+    expect(daysToSave(emptyState(), '2026-12-24')).toEqual([]);
+  });
 });
 
 describe('words and lessons', () => {

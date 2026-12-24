@@ -2,6 +2,27 @@ import { dayOf, toDate } from '../lib/dates';
 import { canSpeak } from '../lib/speech';
 import { parseState, replaceState, save, state } from '../lib/store';
 import { button, h, plural } from '../ui';
+import { lessonDayPicker } from './month';
+
+const LENGTHS: [number, string][] = [[60, 'An hour'], [30, '30 min'], [15, '15 min']];
+
+/** The length of a normal day and the days with a lesson. */
+function planSection(): HTMLElement {
+  const plan = state.plan!;
+  const lengths = h('div', { class: 'filters', role: 'group', 'aria-label': 'Length of a normal day' });
+  const draw = () => lengths.replaceChildren(...LENGTHS.map(([minutes, label]) => button(label, () => {
+    plan.minutes = minutes;
+    save();
+    draw();
+  }, 'small', { 'aria-pressed': String(plan.minutes === minutes) })));
+  draw();
+  return h('section', {},
+    h('h2', {}, 'Your days'),
+    h('p', { class: 'muted' }, 'A normal day takes'),
+    lengths,
+    h('p', { class: 'muted' }, 'Days with a lesson'),
+    lessonDayPicker(save));
+}
 
 function download(file: File): void {
   const url = URL.createObjectURL(file);
@@ -69,9 +90,10 @@ export function settingsScreen(): HTMLElement {
     'div',
     {},
     h('h1', {}, 'Settings'),
+    planSection(),
     h('section', {},
       h('h2', {}, 'Backup'),
-      h('p', {}, 'Your words and progress are saved only in this browser. Export a file now and then to keep them safe or to move to another phone.'),
+      h('p', {}, 'Your words and progress are saved only in this browser. Export a file now and then to keep them safe or to move to another phone. Recordings are not in it, so share the ones you want to keep.'),
       button('Export backup', () => void exportBackup().then(showLast), 'primary export'),
       button('Import backup', () => file.click()),
       file,

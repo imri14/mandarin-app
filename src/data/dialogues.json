@@ -1,0 +1,498 @@
+[
+ {
+  "unit": 0,
+  "title": "Two cats",
+  "lines": [
+   "A|你家有几口人？|Nǐ jiā yǒu jǐ kǒu rén?|How many people are there in your family?",
+   "B|五口人：爸爸、妈妈、姐姐、弟弟和我。|Wǔ kǒu rén: bàba, māma, jiějie, dìdi hé wǒ.|Five: Dad, Mom, my older sister, my younger brother and me.",
+   "A|你弟弟多大？|Nǐ dìdi duō dà?|How old is your younger brother?",
+   "B|他今年八岁，是学生。|Tā jīnnián bā suì, shì xuésheng.|He’s eight this year, and he goes to school.",
+   "A|你姐姐呢？她有孩子吗？|Nǐ jiějie ne? Tā yǒu háizi ma?|And your older sister? Does she have children?",
+   "B|没有。她有两只猫。|Méiyǒu. Tā yǒu liǎng zhī māo.|No. She has two cats.",
+   "A|猫叫什么名字？|Māo jiào shénme míngzi?|What are the cats called?",
+   "B|一只叫咖啡，一只叫酸奶！|Yì zhī jiào Kāfēi, yì zhī jiào Suānnǎi!|One is called Coffee, the other one Yogurt!"
+  ],
+  "ask": [
+   ["How old is B’s younger brother?", "Eight", "Five", "Eighteen"],
+   ["Who has two cats?", "B’s older sister", "B’s younger brother", "B’s mother"]
+  ]
+ },
+ {
+  "unit": 0,
+  "title": "A movie at eight",
+  "lines": [
+   "A|你每天几点起床？|Nǐ měitiān jǐ diǎn qǐchuáng?|What time do you get up every day?",
+   "B|六点半。然后我喝一杯咖啡。|Liù diǎn bàn. Ránhòu wǒ hē yì bēi kāfēi.|Half past six. Then I drink a cup of coffee.",
+   "A|你上午做什么？|Nǐ shàngwǔ zuò shénme?|What do you do in the morning?",
+   "B|我上课。中午十二点吃饭。|Wǒ shàngkè. Zhōngwǔ shí’èr diǎn chīfàn.|I have class. At twelve I eat.",
+   "A|下午呢？也很忙吗？|Xiàwǔ ne? Yě hěn máng ma?|And the afternoon? Busy too?",
+   "B|对。晚上我有时间。|Duì. Wǎnshang wǒ yǒu shíjiān.|Yes. In the evening I have time.",
+   "A|好的，晚上八点看电影！|Hǎo de, wǎnshang bā diǎn kàn diànyǐng!|OK, a movie at eight tonight!",
+   "B|八点？我八点睡觉！|Bā diǎn? Wǒ bā diǎn shuìjiào!|Eight? I go to sleep at eight!"
+  ],
+  "ask": [
+   ["What time does B get up?", "6:30", "7:30", "8:00"],
+   ["Why can’t B watch a movie at eight?", "B goes to sleep then", "B has class then", "B eats then"]
+  ]
+ },
+ {
+  "unit": 1,
+  "title": "Which day is good?",
+  "lines": [
+   "A|你星期几休息？|Nǐ xīngqī jǐ xiūxi?|Which day are you off?",
+   "B|星期天。你呢？|Xīngqītiān. Nǐ ne?|Sunday. And you?",
+   "A|我星期六休息。|Wǒ xīngqīliù xiūxi.|I’m off on Saturday.",
+   "B|星期六我六点下班。|Xīngqīliù wǒ liù diǎn xiàbān.|On Saturday I get off work at six.",
+   "A|好，晚上来我家吃饭！|Hǎo, wǎnshang lái wǒ jiā chīfàn!|Good, come to my place for dinner that evening!",
+   "B|你会做饭吗？|Nǐ huì zuòfàn ma?|Can you cook?",
+   "A|不会。我爸爸妈妈都会！|Bú huì. Wǒ bàba māma dōu huì!|No. But my parents both can!",
+   "B|真好！我喜欢面条儿。|Zhēn hǎo! Wǒ xǐhuān miàntiáor.|Great! I like noodles."
+  ],
+  "ask": [
+   ["When is B off?", "Sunday", "Saturday", "Friday"],
+   ["Who can cook?", "A’s parents", "A", "B"]
+  ]
+ },
+ {
+  "unit": 1,
+  "title": "Dumplings at half past one",
+  "lines": [
+   "A|今天几号？|Jīntiān jǐ hào?|What’s the date today?",
+   "B|十二月三十号，星期三。|Shí’èr yuè sānshí hào, xīngqīsān.|The thirtieth of December, Wednesday.",
+   "A|你今天不上课吗？|Nǐ jīntiān bú shàngkè ma?|Don’t you have class today?",
+   "B|不上课。我在家做饺子。|Bú shàngkè. Wǒ zài jiā zuò jiǎozi.|No. I’m at home making dumplings.",
+   "A|你会做饺子？|Nǐ huì zuò jiǎozi?|You know how to make dumplings?",
+   "B|会！你想来吃饭吗？|Huì! Nǐ xiǎng lái chīfàn ma?|Yes! Do you want to come and eat?",
+   "A|想！我一点半能来吗？|Xiǎng! Wǒ yì diǎn bàn néng lái ma?|I do! Can I come at half past one?",
+   "B|能！我也做一些菜。|Néng! Wǒ yě zuò yìxiē cài.|Sure! I’ll make some other dishes too."
+  ],
+  "ask": [
+   ["What is the date?", "30 December", "13 December", "20 December"],
+   ["When does A want to come?", "At 1:30", "At 2:30", "At 7:30"]
+  ]
+ },
+ {
+  "unit": 1,
+  "title": "The new computer",
+  "lines": [
+   "A|这是你的新电脑吗？|Zhè shì nǐ de xīn diànnǎo ma?|Is this your new computer?",
+   "B|对。好看吗？|Duì. Hǎokàn ma?|Yes. Does it look good?",
+   "A|真好看！多少钱？|Zhēn hǎokàn! Duōshao qián?|Really good! How much was it?",
+   "B|五千块。它会说中文！|Wǔqiān kuài. Tā huì shuō Zhōngwén!|Five thousand yuan. It can speak Chinese!",
+   "A|真的吗？它说什么？|Zhēn de ma? Tā shuō shénme?|Really? What does it say?",
+   "B|它说：“你好，今天星期一。”|Tā shuō: “Nǐ hǎo, jīntiān xīngqīyī.”|It says, “Hello, today is Monday.”",
+   "A|今天星期二！|Jīntiān xīngqī’èr!|Today is Tuesday!",
+   "B|我知道。它不知道。|Wǒ zhīdào. Tā bù zhīdào.|I know that. It doesn’t."
+  ],
+  "ask": [
+   ["How much was the computer?", "5,000 yuan", "500 yuan", "50,000 yuan"],
+   ["What day is it really?", "Tuesday", "Monday", "Wednesday"]
+  ]
+ },
+ {
+  "unit": 2,
+  "title": "One or seven?",
+  "lines": [
+   "A|你的手机号是多少？|Nǐ de shǒujī hào shì duōshao?|What’s your phone number?",
+   "B|一三八，二零一一，五六七九。|Yāo sān bā, èr líng yāo yāo, wǔ liù qī jiǔ.|138 2011 5679.",
+   "A|一三八，二零一七？|Yāo sān bā, èr líng yāo qī?|138 2017?",
+   "B|不是七，是一！|Bú shì qī, shì yāo!|Not seven, one!",
+   "A|对不起，我写了七。|Duìbuqǐ, wǒ xiě le qī.|Sorry, I wrote seven.",
+   "B|没关系。你的手机号呢？|Méi guānxi. Nǐ de shǒujī hào ne?|No problem. And your number?",
+   "A|我还没有手机！|Wǒ hái méiyǒu shǒujī!|I don’t have a phone yet!"
+  ],
+  "ask": [
+   ["What did A write down wrong?", "A 7 instead of a 1", "A 1 instead of a 7", "A 6 instead of a 9"],
+   ["What is A’s number?", "A has no phone yet", "138 2011 5679", "138 2017 5679"]
+  ]
+ },
+ {
+  "unit": 2,
+  "title": "By taxi to the supermarket",
+  "lines": [
+   "A|我想去超市，你去吗？|Wǒ xiǎng qù chāoshì, nǐ qù ma?|I want to go to the supermarket. Are you coming?",
+   "B|去。你想买什么东西？|Qù. Nǐ xiǎng mǎi shénme dōngxi?|Yes. What do you want to buy?",
+   "A|牛奶和一些包子。|Niúnǎi hé yìxiē bāozi.|Milk and some steamed buns.",
+   "B|我们坐出租车去吧。|Wǒmen zuò chūzūchē qù ba.|Let’s go by taxi.",
+   "A|出租车多少钱？|Chūzūchē duōshao qián?|How much is the taxi?",
+   "B|二十五块。|Èrshíwǔ kuài.|Twenty-five yuan.",
+   "A|超市就在那边！|Chāoshì jiù zài nàbiān!|The supermarket is right over there!",
+   "B|好，那我们不坐出租车了。|Hǎo, nà wǒmen bú zuò chūzūchē le.|OK, then we won’t take a taxi."
+  ],
+  "ask": [
+   ["How much is the taxi?", "25 yuan", "15 yuan", "5 yuan"],
+   ["Why don’t they take it?", "The supermarket is very near", "They have no time", "There are no taxis"]
+  ]
+ },
+ {
+  "unit": 2,
+  "title": "What’s left of dinner",
+  "lines": [
+   "A|你到家了吗？|Nǐ dào jiā le ma?|Are you home yet?",
+   "B|还没有。我六点半下班。|Hái méiyǒu. Wǒ liù diǎn bàn xiàbān.|Not yet. I get off work at half past six.",
+   "A|晚饭我给你做了米饭和菜。|Wǎnfàn wǒ gěi nǐ zuò le mǐfàn hé cài.|I’ve made you rice and some dishes for dinner.",
+   "B|真好！菜好吃吗？|Zhēn hǎo! Cài hǎochī ma?|Great! Is the food good?",
+   "A|非常好吃！我都吃了。|Fēicháng hǎochī! Wǒ dōu chī le.|Delicious! I ate all of it.",
+   "B|那我吃什么？|Nà wǒ chī shénme?|Then what do I eat?",
+   "A|还有米饭！|Hái yǒu mǐfàn!|There’s still rice!"
+  ],
+  "ask": [
+   ["When does B get off work?", "6:30", "7:30", "6:00"],
+   ["What is left for B?", "Rice", "The dishes", "Nothing"]
+  ]
+ },
+ {
+  "unit": 3,
+  "title": "What time is the movie?",
+  "lines": [
+   "A|电影几点？|Diànyǐng jǐ diǎn?|What time is the movie?",
+   "B|晚上七点一刻。|Wǎnshang qī diǎn yí kè.|A quarter past seven in the evening.",
+   "A|我六点半下班，可以吗？|Wǒ liù diǎn bàn xiàbān, kěyǐ ma?|I get off work at half past six. Is that OK?",
+   "B|可以。我们七点在电影院见。|Kěyǐ. Wǒmen qī diǎn zài diànyǐngyuàn jiàn.|Yes. Let’s meet at the cinema at seven.",
+   "A|还有谁来？|Hái yǒu shéi lái?|Who else is coming?",
+   "B|就我们两个人。|Jiù wǒmen liǎng ge rén.|Just the two of us.",
+   "A|电影叫什么名字？|Diànyǐng jiào shénme míngzi?|What’s the movie called?",
+   "B|叫“没有时间”！|Jiào “Méiyǒu shíjiān”!|It’s called “No time”!"
+  ],
+  "ask": [
+   ["What time does the movie start?", "7:15", "7:00", "6:30"],
+   ["Where do they meet?", "At the cinema", "At work", "At home"]
+  ]
+ },
+ {
+  "unit": 3,
+  "title": "After class",
+  "lines": [
+   "A|你什么时候下课？|Nǐ shénme shíhou xiàkè?|When does your class finish?",
+   "B|下午四点四十分。|Xiàwǔ sì diǎn sìshí fēn.|At 4:40 in the afternoon.",
+   "A|下课后你有事吗？|Xiàkè hòu nǐ yǒu shì ma?|Do you have anything to do after class?",
+   "B|没事。怎么了？|Méishì. Zěnme le?|No. What’s up?",
+   "A|我想去咖啡店。|Wǒ xiǎng qù kāfēidiàn.|I want to go to a café.",
+   "B|好，但是我不喝咖啡。|Hǎo, dànshì wǒ bù hē kāfēi.|OK, but I don’t drink coffee.",
+   "A|没关系，店里也有茶。|Méi guānxi, diàn li yě yǒu chá.|No problem, they have tea too.",
+   "B|那五点见！|Nà wǔ diǎn jiàn!|See you at five, then!"
+  ],
+  "ask": [
+   ["When does B’s class finish?", "4:40", "4:14", "5:00"],
+   ["What doesn’t B drink?", "Coffee", "Tea", "Milk"]
+  ]
+ },
+ {
+  "unit": 3,
+  "title": "Home is the hospital",
+  "lines": [
+   "A|你爸爸几点上班？|Nǐ bàba jǐ diǎn shàngbān?|What time does your father start work?",
+   "B|早上七点半，在医院。|Zǎoshang qī diǎn bàn, zài yīyuàn.|At half past seven in the morning, at the hospital.",
+   "A|他每天都上班吗？|Tā měitiān dōu shàngbān ma?|Does he work every day?",
+   "B|星期天不上班。|Xīngqītiān bú shàngbān.|Not on Sundays.",
+   "A|你觉得他忙吗？|Nǐ juéde tā máng ma?|Do you think he’s busy?",
+   "B|我妈妈觉得他太忙了。|Wǒ māma juéde tā tài máng le.|My mother thinks he’s too busy.",
+   "A|她怎么说？|Tā zěnme shuō?|What does she say?",
+   "B|“你的家在医院！”|“Nǐ de jiā zài yīyuàn!”|“Your home is the hospital!”"
+  ],
+  "ask": [
+   ["What time does B’s father start work?", "7:30", "8:30", "7:00"],
+   ["Which day is he off?", "Sunday", "Saturday", "Monday"]
+  ]
+ },
+ {
+  "unit": 4,
+  "title": "Where is the cat?",
+  "lines": [
+   "A|你看见我的猫了吗？|Nǐ kànjiàn wǒ de māo le ma?|Have you seen my cat?",
+   "B|没看见。它在房间里吗？|Méi kànjiàn. Tā zài fángjiān li ma?|No. Is it in the room?",
+   "A|不在。桌子下也没有。|Bú zài. Zhuōzi xià yě méiyǒu.|No. It isn’t under the table either.",
+   "B|在房间外吗？|Zài fángjiān wài ma?|Is it outside the room?",
+   "A|看见了！它想用我的电脑！|Kànjiàn le! Tā xiǎng yòng wǒ de diànnǎo!|There it is! It wants to use my computer!",
+   "B|它自己会用吗？|Tā zìjǐ huì yòng ma?|Can it use it by itself?",
+   "A|会！它已经买了一百杯牛奶！|Huì! Tā yǐjīng mǎi le yìbǎi bēi niúnǎi!|Yes! It has already bought a hundred cups of milk!"
+  ],
+  "ask": [
+   ["What has the cat bought?", "A hundred cups of milk", "Ten cups of milk", "A new computer"],
+   ["Where did they look first?", "In the room", "At school", "In the bookstore"]
+  ]
+ },
+ {
+  "unit": 4,
+  "title": "A pretty school",
+  "lines": [
+   "A|这是你的学校吗？真漂亮！|Zhè shì nǐ de xuéxiào ma? Zhēn piàoliang!|Is this your school? It’s really pretty!",
+   "B|对，我们学校很大。|Duì, wǒmen xuéxiào hěn dà.|Yes, our school is very big.",
+   "A|有多少学生？|Yǒu duōshao xuésheng?|How many students are there?",
+   "B|九百五十个。|Jiǔbǎi wǔshí ge.|Nine hundred and fifty.",
+   "A|老师呢？|Lǎoshī ne?|And teachers?",
+   "B|六十二个。|Liùshí’èr ge.|Sixty-two.",
+   "A|你跟谁吃午饭？|Nǐ gēn shéi chī wǔfàn?|Who do you have lunch with?",
+   "B|跟朋友。学校的饭很好吃！|Gēn péngyou. Xuéxiào de fàn hěn hǎochī!|With friends. The school food is very good!"
+  ],
+  "ask": [
+   ["How many students are there?", "950", "915", "590"],
+   ["Who does B have lunch with?", "Friends", "Teachers", "Nobody"]
+  ]
+ },
+ {
+  "unit": 4,
+  "title": "Lunch at three",
+  "lines": [
+   "A|你妈妈做什么工作？|Nǐ māma zuò shénme gōngzuò?|What does your mother do?",
+   "B|她是医生，在一个小医院工作。|Tā shì yīshēng, zài yí ge xiǎo yīyuàn gōngzuò.|She’s a doctor. She works at a small hospital.",
+   "A|病人多吗？|Bìngrén duō ma?|Are there many patients?",
+   "B|很多。今天上午有四十五个。|Hěn duō. Jīntiān shàngwǔ yǒu sìshíwǔ ge.|A lot. This morning there were forty-five.",
+   "A|那她几点吃午饭？|Nà tā jǐ diǎn chī wǔfàn?|Then what time does she have lunch?",
+   "B|她说三点前没有时间。|Tā shuō sān diǎn qián méiyǒu shíjiān.|She says she has no time before three.",
+   "A|三点吃午饭，六点吃晚饭！|Sān diǎn chī wǔfàn, liù diǎn chī wǎnfàn!|Lunch at three and dinner at six!",
+   "B|不，她晚上不吃饭。|Bù, tā wǎnshang bù chīfàn.|No, she doesn’t eat in the evening."
+  ],
+  "ask": [
+   ["How many patients were there this morning?", "45", "15", "54"],
+   ["When does she have lunch?", "At three", "At noon", "At six"]
+  ]
+ },
+ {
+  "unit": 6,
+  "title": "A fan of my singing",
+  "lines": [
+   "A|明天你在家吗？|Míngtiān nǐ zài jiā ma?|Will you be home tomorrow?",
+   "B|白天我在学校读书。|Báitiān wǒ zài xuéxiào dúshū.|During the day I’m studying at school.",
+   "A|晚上呢？|Wǎnshang ne?|And in the evening?",
+   "B|晚上七点半我在家看电视。|Wǎnshang qī diǎn bàn wǒ zài jiā kàn diànshì.|At half past seven I’ll be watching TV at home.",
+   "A|来我家唱歌吧！|Lái wǒ jiā chànggē ba!|Come and sing at my place!",
+   "B|你唱歌好听吗？|Nǐ chànggē hǎotīng ma?|Do you sing well?",
+   "A|不好听，但是我的狗喜欢！|Bù hǎotīng, dànshì wǒ de gǒu xǐhuān!|No, but my dog likes it!"
+  ],
+  "ask": [
+   ["What time will B be watching TV?", "7:30", "8:30", "7:00"],
+   ["Who likes A’s singing?", "A’s dog", "B", "A’s mother"]
+  ]
+ },
+ {
+  "unit": 6,
+  "title": "The dog likes TV",
+  "lines": [
+   "A|第一个房间是谁的？|Dì yī ge fángjiān shì shéi de?|Whose is the first room?",
+   "B|是我的。前边那个是姐姐的。|Shì wǒ de. Qiánbian nàge shì jiějie de.|It’s mine. The one in front is my older sister’s.",
+   "A|椅子上是什么？|Yǐzi shang shì shénme?|What’s that on the chair?",
+   "B|那是我们的狗，它也看电视。|Nà shì wǒmen de gǒu, tā yě kàn diànshì.|That’s our dog. It watches TV too.",
+   "A|它喜欢看什么？|Tā xǐhuān kàn shénme?|What does it like to watch?",
+   "B|它喜欢看猫！|Tā xǐhuān kàn māo!|It likes watching cats!",
+   "A|我们跟它去外边玩吧！|Wǒmen gēn tā qù wàibian wán ba!|Let’s go outside and play with it!",
+   "B|好，但是六点我要吃晚饭。|Hǎo, dànshì liù diǎn wǒ yào chī wǎnfàn.|OK, but I’m having dinner at six."
+  ],
+  "ask": [
+   ["Where is the dog?", "On a chair", "Outside", "Under the table"],
+   ["When does B have dinner?", "At six", "At five", "At seven"]
+  ]
+ },
+ {
+  "unit": 7,
+  "title": "Three apples left",
+  "lines": [
+   "A|苹果多少钱一斤？|Píngguǒ duōshao qián yì jīn?|How much is half a kilo of apples?",
+   "B|这边的四块，那边的三块五。|Zhèbiān de sì kuài, nàbiān de sān kuài wǔ.|Four yuan for these here, three fifty for those over there.",
+   "A|那边的怎么样？|Nàbiān de zěnmeyàng?|What are the ones over there like?",
+   "B|很好吃，但是很少，就三个。|Hěn hǎochī, dànshì hěn shǎo, jiù sān ge.|Very good, but there aren’t many. Just three.",
+   "A|好，那些我都要。|Hǎo, nàxiē wǒ dōu yào.|OK, I’ll take all of those.",
+   "B|三个两块钱。|Sān ge liǎng kuài qián.|Two yuan for the three.",
+   "A|真便宜！还有便宜的水果吗？|Zhēn piányi! Hái yǒu piányi de shuǐguǒ ma?|So cheap! Is there any other cheap fruit?",
+   "B|明天来吧，明天都便宜！|Míngtiān lái ba, míngtiān dōu piányi!|Come tomorrow. Tomorrow everything is cheap!"
+  ],
+  "ask": [
+   ["How much is half a kilo of the cheaper apples?", "3.50 yuan", "4 yuan", "2.50 yuan"],
+   ["How many of them are left?", "Three", "Four", "Two"]
+  ]
+ },
+ {
+  "unit": 7,
+  "title": "That one is for women",
+  "lines": [
+   "A|这件衣服怎么样？|Zhè jiàn yīfu zěnmeyàng?|What do you think of this one?",
+   "B|好看！多少钱？|Hǎokàn! Duōshao qián?|It looks good! How much is it?",
+   "A|二百八十元。|Èrbǎi bāshí yuán.|Two hundred and eighty yuan.",
+   "B|太贵了。那件呢？|Tài guì le. Nà jiàn ne?|Too expensive. And that one?",
+   "A|那件便宜，就九十九元。|Nà jiàn piányi, jiù jiǔshíjiǔ yuán.|That one is cheap, only ninety-nine yuan.",
+   "B|我能穿吗？|Wǒ néng chuān ma?|Can I wear it?",
+   "A|那是女的穿的。|Nà shì nǚ de chuān de.|That one is for women.",
+   "B|没关系，我给妈妈买！|Méi guānxi, wǒ gěi māma mǎi!|No problem, I’ll buy it for my mother!"
+  ],
+  "ask": [
+   ["How much is the cheap one?", "99 yuan", "280 yuan", "90 yuan"],
+   ["Who is it for?", "B’s mother", "B", "A"]
+  ]
+ },
+ {
+  "unit": 8,
+  "title": "Is Xiao Ming up?",
+  "lines": [
+   "A|小明在吗？我找他。|Xiǎo Míng zài ma? Wǒ zhǎo tā.|Is Xiao Ming in? I’m looking for him.",
+   "B|他正在睡觉。|Tā zhèngzài shuìjiào.|He’s sleeping right now.",
+   "A|睡觉？十一点了！|Shuìjiào? Shíyī diǎn le!|Sleeping? It’s eleven!",
+   "B|昨天他三点睡觉。|Zuótiān tā sān diǎn shuìjiào.|Last night he went to sleep at three.",
+   "A|他昨天做什么了？|Tā zuótiān zuò shénme le?|What was he doing?",
+   "B|读书。他是大学生，学医。|Dúshū. Tā shì dàxuéshēng, xué yī.|Reading. He’s at university, studying medicine.",
+   "A|好，我下午再来找他。|Hǎo, wǒ xiàwǔ zài lái zhǎo tā.|OK, I’ll come back for him this afternoon.",
+   "B|下午他也睡觉！|Xiàwǔ tā yě shuìjiào!|He sleeps in the afternoon too!"
+  ],
+  "ask": [
+   ["When did Xiao Ming go to sleep?", "At three", "At eleven", "At one"],
+   ["What does he study?", "Medicine", "Chinese", "Music"]
+  ]
+ },
+ {
+  "unit": 8,
+  "title": "Right in front of you",
+  "lines": [
+   "A|你在哪儿？我在饭店。|Nǐ zài nǎr? Wǒ zài fàndiàn.|Where are you? I’m at the restaurant.",
+   "B|我正在开车。|Wǒ zhèngzài kāichē.|I’m driving right now.",
+   "A|你的新车多少钱？|Nǐ de xīn chē duōshao qián?|How much was your new car?",
+   "B|八千五百块。|Bāqiān wǔbǎi kuài.|Eight thousand five hundred yuan.",
+   "A|真便宜！|Zhēn piányi!|That’s cheap!",
+   "B|但是我不知道饭店在哪儿。|Dànshì wǒ bù zhīdào fàndiàn zài nǎr.|But I don’t know where the restaurant is.",
+   "A|你问那里的小朋友吧。|Nǐ wèn nàlǐ de xiǎopéngyǒu ba.|Ask the kids over there.",
+   "B|小朋友说：“在你前边！”|Xiǎopéngyǒu shuō: “Zài nǐ qiánbian!”|The kids say, “It’s in front of you!”"
+  ],
+  "ask": [
+   ["How much was the car?", "8,500 yuan", "5,800 yuan", "850 yuan"],
+   ["Where is the restaurant?", "Right in front of B", "Next to the university", "Behind the school"]
+  ]
+ },
+ {
+  "unit": 9,
+  "title": "Doctor’s orders",
+  "lines": [
+   "A|昨天你怎么没去公司？|Zuótiān nǐ zěnme méi qù gōngsī?|Why weren’t you at work yesterday?",
+   "B|我生病了，去医院看病了。|Wǒ shēngbìng le, qù yīyuàn kànbìng le.|I was ill. I went to the hospital to see a doctor.",
+   "A|医生怎么说？|Yīshēng zěnme shuō?|What did the doctor say?",
+   "B|天气太冷，我穿的衣服太少。|Tiānqì tài lěng, wǒ chuān de yīfu tài shǎo.|It’s too cold, and I wear too few clothes.",
+   "A|你吃药了吗？|Nǐ chī yào le ma?|Did you take medicine?",
+   "B|吃了，今天好一点儿了。|Chī le, jīntiān hǎo yìdiǎnr le.|I did, and I’m a little better today.",
+   "A|你回家休息吧。|Nǐ huí jiā xiūxi ba.|Go home and rest.",
+   "B|好，这里有点儿冷！|Hǎo, zhèlǐ yǒudiǎnr lěng!|OK. It’s a bit cold here anyway!"
+  ],
+  "ask": [
+   ["Where was B yesterday?", "At the hospital", "At work", "At school"],
+   ["What did the doctor say?", "B wears too few clothes", "B works too much", "B drinks too much coffee"]
+  ]
+ },
+ {
+  "unit": 9,
+  "title": "Three days of rain",
+  "lines": [
+   "A|上海天气怎么样？|Shànghǎi tiānqì zěnmeyàng?|What’s the weather like in Shanghai?",
+   "B|在下雨，已经三天了！|Zài xià yǔ, yǐjīng sān tiān le!|It’s raining, for three days now!",
+   "A|昨天也下雨了吗？|Zuótiān yě xià yǔ le ma?|Did it rain yesterday too?",
+   "B|对，二月九号和十号都下雨了。|Duì, èr yuè jiǔ hào hé shí hào dōu xià yǔ le.|Yes, it rained on the ninth and the tenth of February.",
+   "A|冷吗？|Lěng ma?|Is it cold?",
+   "B|很冷！你那儿呢？|Hěn lěng! Nǐ nàr ne?|Very cold! And where you are?",
+   "A|这里很热，我在外边喝茶。|Zhèlǐ hěn rè, wǒ zài wàibian hē chá.|It’s hot here. I’m outside having tea.",
+   "B|我明天就回家！|Wǒ míngtiān jiù huí jiā!|I’m going home tomorrow!"
+  ],
+  "ask": [
+   ["How long has it been raining?", "Three days", "Nine days", "Ten days"],
+   ["What is A doing?", "Having tea outside", "Working", "Eating at home"]
+  ]
+ },
+ {
+  "unit": 11,
+  "title": "Breakfast, half and half",
+  "lines": [
+   "A|先生，你们几个人？|Xiānsheng, nǐmen jǐ ge rén?|Sir, how many are you?",
+   "B|两个人。请问有早饭吗？|Liǎng ge rén. Qǐngwèn yǒu zǎofàn ma?|Two. Excuse me, is there breakfast?",
+   "A|有面包和鸡蛋。|Yǒu miànbāo hé jīdàn.|There’s bread and eggs.",
+   "B|好，我们要两个鸡蛋。|Hǎo, wǒmen yào liǎng ge jīdàn.|Good, we’d like two eggs.",
+   "A|喝什么？|Hē shénme?|And to drink?",
+   "B|两杯咖啡。多少钱？|Liǎng bēi kāfēi. Duōshao qián?|Two coffees. How much is it?",
+   "A|四十二块。|Sìshí’èr kuài.|Forty-two yuan.",
+   "B|我给一半，我朋友给一半。|Wǒ gěi yíbàn, wǒ péngyou gěi yíbàn.|I’ll pay half, and my friend pays half."
+  ],
+  "ask": [
+   ["How much is breakfast?", "42 yuan", "24 yuan", "52 yuan"],
+   ["What do they order?", "Two eggs and two coffees", "Two breads and two teas", "One egg and two coffees"]
+  ]
+ },
+ {
+  "unit": 11,
+  "title": "I can see you",
+  "lines": [
+   "A|喂，请问这是书店吗？|Wèi, qǐngwèn zhè shì shūdiàn ma?|Hello, is this the bookstore?",
+   "B|对。女士，您有什么问题？|Duì. Nǚshì, nín yǒu shénme wèntí?|Yes. What’s your question, madam?",
+   "A|你们卖中文书吗？|Nǐmen mài Zhōngwén shū ma?|Do you sell Chinese books?",
+   "B|卖。您要几本？|Mài. Nín yào jǐ běn?|We do. How many would you like?",
+   "A|两本。我能看一下吗？|Liǎng běn. Wǒ néng kàn yíxià ma?|Two. Can I have a look at them?",
+   "B|能，请来书店看。|Néng, qǐng lái shūdiàn kàn.|Yes, please come to the store.",
+   "A|书店在哪儿？|Shūdiàn zài nǎr?|Where is the store?",
+   "B|在您前边。我看见您打电话了！|Zài nín qiánbian. Wǒ kànjiàn nín dǎ diànhuà le!|In front of you. I can see you on the phone!"
+  ],
+  "ask": [
+   ["How many books does A want?", "Two", "One", "Three"],
+   ["Where is the bookstore?", "In front of A", "Next to the school", "In a hospital"]
+  ]
+ },
+ {
+  "unit": 12,
+  "title": "Ten thousand characters",
+  "lines": [
+   "A|你女儿上学了吗？|Nǐ nǚ’ér shàngxué le ma?|Does your daughter go to school yet?",
+   "B|她是小学生，明年上中学。|Tā shì xiǎoxuéshēng, míngnián shàng zhōngxué.|She’s in primary school. Next year she starts middle school.",
+   "A|她会写多少汉字？|Tā huì xiě duōshao Hànzì?|How many characters can she write?",
+   "B|她说她会写一万个字！|Tā shuō tā huì xiě yíwàn ge zì!|She says she can write ten thousand!",
+   "A|一万个？真的吗？|Yíwàn ge? Zhēn de ma?|Ten thousand? Really?",
+   "B|有些字就她自己认识！|Yǒuxiē zì jiù tā zìjǐ rènshi!|Some of them only she can read!"
+  ],
+  "ask": [
+   ["How many characters does she say she can write?", "10,000", "1,000", "100,000"],
+   ["When does she start middle school?", "Next year", "This year", "In two years"]
+  ]
+ },
+ {
+  "unit": 12,
+  "title": "On the train to Shanghai",
+  "lines": [
+   "A|你听见了吗？火车开了！|Nǐ tīngjiàn le ma? Huǒchē kāi le!|Did you hear that? The train is moving!",
+   "B|我们几点到上海？|Wǒmen jǐ diǎn dào Shànghǎi?|What time do we get to Shanghai?",
+   "A|八点二十分，有点儿晚。|Bā diǎn èrshí fēn, yǒudiǎnr wǎn.|At 8:20. It’s a bit late.",
+   "B|那些中学生在说什么？|Nàxiē zhōngxuéshēng zài shuō shénme?|What are those students saying?",
+   "A|她们在说昨天的电影。|Tāmen zài shuō zuótiān de diànyǐng.|They’re talking about yesterday’s movie.",
+   "B|你的汉语真好！|Nǐ de Hànyǔ zhēn hǎo!|Your Chinese is really good!",
+   "A|不要说话，我还在听！|Búyào shuōhuà, wǒ hái zài tīng!|Don’t talk, I’m still listening!"
+  ],
+  "ask": [
+   ["What time do they get to Shanghai?", "8:20", "8:12", "9:20"],
+   ["What are the students talking about?", "Yesterday’s movie", "The train", "Their school"]
+  ]
+ },
+ {
+  "unit": 13,
+  "title": "Your plane is too early",
+  "lines": [
+   "A|你的飞机几点到？|Nǐ de fēijī jǐ diǎn dào?|What time does your plane get in?",
+   "B|早上六点十五分。太早了！|Zǎoshang liù diǎn shíwǔ fēn. Tài zǎo le!|At 6:15 in the morning. Too early!",
+   "A|没关系，我去机场接你。|Méi guānxi, wǒ qù jīchǎng jiē nǐ.|No problem, I’ll pick you up at the airport.",
+   "B|真的吗？你几点起床？|Zhēn de ma? Nǐ jǐ diǎn qǐchuáng?|Really? What time will you get up?",
+   "A|我不睡觉，我看两个电影！|Wǒ bú shuìjiào, wǒ kàn liǎng ge diànyǐng!|I won’t sleep. I’ll watch two movies!",
+   "B|你真好！我给你买早饭。|Nǐ zhēn hǎo! Wǒ gěi nǐ mǎi zǎofàn.|You’re so nice! I’ll buy you breakfast.",
+   "A|好，我要四个包子！|Hǎo, wǒ yào sì ge bāozi!|Good, I want four steamed buns!"
+  ],
+  "ask": [
+   ["What time does the plane get in?", "6:15", "6:50", "7:15"],
+   ["What does A want for breakfast?", "Four steamed buns", "Two eggs", "Noodles"]
+  ]
+ },
+ {
+  "unit": 13,
+  "title": "Last year in Xi’an",
+  "lines": [
+   "A|去年你去哪儿玩了？|Qùnián nǐ qù nǎr wán le?|Where did you travel last year?",
+   "B|我跟家人去了西安。|Wǒ gēn jiārén qù le Xī’ān.|I went to Xi’an with my family.",
+   "A|你们住了几天？|Nǐmen zhù le jǐ tiān?|How many days did you stay?",
+   "B|五天。那里很好玩儿！|Wǔ tiān. Nàlǐ hěn hǎowánr!|Five days. It’s great fun there!",
+   "A|坐飞机几个小时？|Zuò fēijī jǐ ge xiǎoshí?|How many hours is it by plane?",
+   "B|两个小时。我们坐火车，六个小时。|Liǎng ge xiǎoshí. Wǒmen zuò huǒchē, liù ge xiǎoshí.|Two hours. We took the train, six hours.",
+   "A|你喜欢哪个？|Nǐ xǐhuān nǎge?|Which one do you like?",
+   "B|火车！在火车上能吃面条儿！|Huǒchē! Zài huǒchē shang néng chī miàntiáor!|The train! On the train you can eat noodles!"
+  ],
+  "ask": [
+   ["How many days did they stay?", "Five", "Two", "Six"],
+   ["How did they get there?", "By train", "By plane", "By car"]
+  ]
+ }
+]

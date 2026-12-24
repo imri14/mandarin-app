@@ -1,7 +1,7 @@
 import { go, startSession } from '../app';
 import { dayOf, toDate } from '../lib/dates';
 import { readPinyin, splitPinyin } from '../lib/pinyin';
-import { BOX_DAYS, buildWordSession } from '../lib/scheduler';
+import { buildWordSession, isFresh, weakWords } from '../lib/scheduler';
 import { canSpeak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
@@ -35,10 +35,9 @@ function matches(w: Word, query: string): boolean {
 function reviewNote(w: Word): string {
   const p = state.progress[w.id];
   if (!p) return 'New';
-  const today = dayOf(new Date());
-  if (p.dueDate <= today) return `Box ${p.box} of ${BOX_DAYS.length}, due now`;
-  const date = toDate(p.dueDate).toLocaleDateString('en', { day: 'numeric', month: 'short' });
-  return `Box ${p.box} of ${BOX_DAYS.length}, due ${date}`;
+  if (isFresh(p)) return 'To learn, comes up as a new word';
+  if (p.dueDate <= dayOf(new Date())) return 'Comes up today';
+  return `Comes back on ${toDate(p.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
 }
 
 function editForm(w: Word, done: () => void): HTMLElement {
@@ -154,5 +153,9 @@ export function libraryScreen(): HTMLElement {
     );
   }
   draw();
-  return h('div', {}, h('div', { class: 'row between' }, h('h1', {}, 'Library'), button('Add lesson', () => go('add'), 'small')), box, filters, list);
+  const weak = weakWords(state).length;
+  return h('div', {},
+    h('h1', {}, 'Words'),
+    h('div', { class: 'modes top' }, button('Add words', () => go('add')), button(weak ? `Weak words: ${weak}` : 'Weak words', () => go('weak'))),
+    box, filters, list);
 }

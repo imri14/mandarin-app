@@ -11,6 +11,9 @@ export const LAYOUTS: Record<KeySet, { columns: number; rows: string[] }> = {
   weekday: { columns: 4, rows: ['一 二 三 星期', '四 五 六 天', '上午 下午 晚上 ⌫'] },
   date: { columns: 6, rows: ['一 二 三 十 年 星期', '四 五 六 零 月 天', '七 八 九 日 号 ⌫'] },
   dayTime: { columns: 6, rows: ['一 二 三 十 点 半', '四 五 六 零 分 刻', '七 八 九 两 星期 天', '早上 上午 中午 下午 晚上 ⌫'] },
+  dateTime: { columns: 6, rows: ['一 二 三 十 月 号', '四 五 六 零 点 半', '七 八 九 两 分 刻', '早上 上午 中午 下午 晚上 ⌫'] },
+  price: { columns: 5, rows: ['一 二 三 十 块', '四 五 六 百 毛', '七 八 九 零 分', '两 ⌫'] },
+  count: { columns: 6, rows: ['一 二 三 十 杯 本', '四 五 六 两 个 只', '七 八 九 茶 水 书', '人 学生 孩子 咖啡 猫 ⌫'] },
 };
 
 const DELETE = 'M9 6h11.5v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5';

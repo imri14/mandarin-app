@@ -1,28 +1,37 @@
 import { go, startSession } from '../app';
-import { dayOf } from '../lib/dates';
-import { buildWordSession, SESSION_SIZE } from '../lib/scheduler';
+import { credit, todayText, whatNext } from '../flow';
+import { wordsToCheck } from '../lib/goals';
+import { dayRecord } from '../lib/plan';
+import { buildWordSession } from '../lib/scheduler';
 import { canSpeak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
-import { checkedProgress, choicesFor, uncheckedWords, wordsAt, type CheckResult } from '../lib/wordCheck';
+import { checkedProgress, choicesFor, inLessonOrder, wordsAt, type CheckResult } from '../lib/wordCheck';
 import { showMeanings } from '../lib/words';
-import { button, foldOut, h, icon, plural, py, speakerButton, zh } from '../ui';
+import { button, foldOut, h, icon, py, speakerButton, zh } from '../ui';
 import { showLevel } from './library';
 
 /** How long a right answer stays on the screen. */
 const PAUSE = 500;
+/** One tap per word takes about four seconds. */
+const WORDS_A_MINUTE = 15;
 
 type Found = Record<CheckResult, Word[]>;
 
 export function wordCheckScreen(): HTMLElement {
   const view = h('div', { class: 'quiz' });
-  const queue = uncheckedWords(state);
+  const queue = inLessonOrder(state, wordsToCheck(state, todayText()));
   const total = queue.length;
   const found: Found = { known: [], reading: [], study: [] };
   const answered = () => found.known.length + found.reading.length + found.study.length;
 
   function finish(): void {
     if (!answered()) return go('today');
+    // The length differs a lot, so this part counts its real minutes.
+    const day = dayRecord(state, todayText());
+    day.minutes = (day.minutes ?? 0) + Math.round(answered() / WORDS_A_MINUTE);
+    if (!queue.length) credit('check');
+    save();
     view.replaceChildren(resultsView(found, total - answered()));
     scrollTo(0, 0);
   }
@@ -47,10 +56,10 @@ export function wordCheckScreen(): HTMLElement {
     const answer = (choice: Word | null) => {
       const right = choice === word;
       const result: CheckResult = !right ? 'study' : helped ? 'reading' : 'known';
-      const today = dayOf(new Date());
+      const today = todayText();
       found[result].push(word);
       state.progress[word.id] = checkedProgress(result, today);
-      const day = (state.days[today] ??= { answered: 0, correct: 0 });
+      const day = dayRecord(state, today);
       day.answered++;
       if (right) day.correct++;
       save();
@@ -112,11 +121,11 @@ function resultsView({ known, reading, study }: Found, left: number): HTMLElemen
     h('h1', {}, left ? 'Word check so far' : 'Word check done'),
     h('p', { class: 'score' }, `${wordsAt(state, 'known').length} of ${state.words.length}`),
     h('p', { class: 'muted' }, `words you know.${known.length ? ' They come back in one to three weeks to make sure they stick.' : ''}`),
+    left ? button(`Check the other ${left}`, () => go('check'), 'primary') : whatNext('check'),
+    left > 0 && button('Later', () => go('today'), 'quiet'),
     practise.length > 0 &&
-      button(`Study ${plural(Math.min(SESSION_SIZE, practise.length), 'word')} now`, () =>
-        startSession('Words to study', buildWordSession(state, practise, dayOf(new Date()), canSpeak())), 'primary'),
-    left > 0 && button(`Check the other ${left}`, () => go('check')),
-    button('Done', () => go('today'), practise.length || left ? '' : 'primary'),
+      button('Study the ones you missed', () =>
+        startSession('Words to study', buildWordSession(state, practise, todayText(), canSpeak()))),
     study.length > 0 && h('section', {}, h('h2', {}, `To study: ${study.length}`), rows(study)),
     reading.length > 0 &&
       h('section', {}, h('h2', {}, `Only the characters to study: ${reading.length}`), h('p', { class: 'muted' }, 'You knew these once you saw the pinyin.'), rows(reading)),

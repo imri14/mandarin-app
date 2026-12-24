@@ -1,0 +1,60 @@
+/** Recordings stay on this phone, in their own store. They are too big for the backup file. */
+const DB = 'mandarin-recordings';
+
+function withStore<T>(mode: IDBTransactionMode, use: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('sounds');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const request = use(open.result.transaction('sounds', mode).objectStore('sounds'));
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+      request.transaction!.oncomplete = () => open.result.close();
+    };
+  });
+}
+
+/** False when this browser keeps nothing, as in a private tab. */
+export const saveRecording = (id: string, sound: Blob): Promise<boolean> =>
+  withStore('readwrite', (s) => s.put(sound, id)).then(() => true, () => false);
+export const loadRecording = (id: string): Promise<Blob | null> =>
+  withStore<Blob | undefined>('readonly', (s) => s.get(id)).then((sound) => sound ?? null, () => null);
+
+export interface Recording {
+  /** Null if nothing was recorded. */
+  stop: () => Promise<Blob | null>;
+}
+
+/** Null without a microphone, or when it may not be used. */
+export async function record(): Promise<Recording | null> {
+  if (!('MediaRecorder' in globalThis) || !navigator.mediaDevices) return null;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const pieces: Blob[] = [];
+    recorder.ondataavailable = (e) => void pieces.push(e.data);
+    const ended = new Promise<Blob | null>((resolve) => {
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const sound = new Blob(pieces, { type: recorder.mimeType });
+        resolve(sound.size ? sound : null);
+      };
+    });
+    recorder.start();
+    return {
+      stop: () => {
+        if (recorder.state !== 'inactive') recorder.stop();
+        return ended;
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the screen on during a talk or a dialogue, where nothing is tapped. */
+export async function stayAwake(): Promise<() => void> {
+  const lock = await navigator.wakeLock?.request('screen').catch(() => null);
+  return () => void lock?.release();
+}

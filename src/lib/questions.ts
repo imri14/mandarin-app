@@ -8,6 +8,8 @@ import {
 } from './pinyin';
 import { shuffle } from './random';
 import type { Outcome, Pick, SkillResults } from './scheduler';
+import { readSentence, SENTENCE_PROGRESS, type Sentence } from './sentences';
+import { readTones, TONES_PROGRESS, type Tones } from './tones';
 import type { Answer, Mode, Mistake, Skill, State, Word } from './types';
 import { shareMeaning, showMeanings } from './words';
 
@@ -20,6 +22,10 @@ export const MODE_NAMES: Record<Mode, string> = {
   translation: 'Translation',
   sandhi: 'Tone changes',
   listening: 'Listening',
+  new: 'New word',
+  say: 'Say it',
+  tones: 'Tones by ear',
+  build: 'Build sentences',
 };
 
 export interface Question extends Pick {
@@ -31,14 +37,21 @@ export interface Question extends Pick {
   text?: string;
   english?: string;
   choices?: Answer[];
-  /** English answers use the normal keyboard. The rest get the tone buttons. */
-  input: 'english' | 'chinese' | 'choice';
+  /** English answers use the normal keyboard. `chinese` gets the tone buttons. */
+  input: 'english' | 'chinese' | 'choice' | 'tiles' | 'tones' | 'new' | 'say';
   /** Said by the speaker button before answering. Only set when it does not give the answer away. */
   sayFirst?: string;
   /** Character keys to answer with, instead of the phone's keyboard. */
   keys?: KeySet;
   /** Where the progress is kept, if not under the item itself. */
   progressId?: string;
+  /** The words to build a sentence from. */
+  sentence?: Sentence;
+  /** One syllable in four tones. */
+  tones?: string[];
+  word?: Word;
+  /** The word check has already shown that the learner does not know it. */
+  failed?: boolean;
 }
 
 export interface Feedback {
@@ -86,9 +99,21 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
         : null;
     }
   }
+  if (pick.mode === 'tones') {
+    const { hanzi, choices } = readTones(pick.itemId);
+    return { ...pick, input: 'tones', ask: 'Which tone do you hear?', tones: choices, sayFirst: hanzi, progressId: TONES_PROGRESS };
+  }
+  if (pick.mode === 'build') {
+    const sentence = readSentence(pick.itemId);
+    return sentence ? { ...pick, input: 'tiles', ask: 'Put the sentence together', text: sentence.english, sentence, progressId: SENTENCE_PROGRESS } : null;
+  }
   const w = find(state.words, pick.itemId);
   if (!w) return null;
   switch (pick.mode) {
+    case 'new':
+      return { ...pick, input: 'new', ask: 'New word', hanzi: w.hanzi, word: w, failed: !!state.progress[w.id] };
+    case 'say':
+      return { ...pick, input: 'say', ask: 'Say it out loud in Chinese', text: showMeanings(w), word: w };
     case 'meaning':
       return { ...pick, input: 'english', ask: 'What does it mean in English?', hanzi: w.hanzi, pinyin: w.pinyin, sayFirst: w.hanzi };
     case 'toPinyin':
@@ -264,6 +289,17 @@ function gradeWord(state: State, q: Question, w: Word, input: string): Feedback 
 
   const spellings = [...[w.pinyin, ...w.altPinyin].map((pinyin) => ({ pinyin, hanzi: w.hanzi })), ...short];
   const r = checkAnyPinyin(input, spellings);
+  if (r.verdict === 'correct' && !r.tonesTyped && q.mode === 'listening' && splitPinyin(w.pinyin, w.hanzi).syllables.some((s) => s.tone)) {
+    // By ear, the tone is half of the word.
+    return {
+      outcome: 'almost',
+      message: 'The letters are right. Type the tone too, that is what your ear needs.',
+      answer,
+      say: w.hanzi,
+      skills: { listening: true },
+      mistake: { skill: 'tone', detail: 'tone left out' },
+    };
+  }
   if (r.verdict === 'spelling') {
     const others = state.words.filter((o) => o.id !== w.id);
     // Another word with the same meaning is also a right answer to an English prompt.
@@ -296,8 +332,36 @@ function gradeWord(state: State, q: Question, w: Word, input: string): Feedback 
   return gradePinyin(r, skill, answer, w.hanzi);
 }
 
+/** The tiles in the order they were tapped, against every right order. */
+function gradeSentence(input: string, { english, model, accepted, why }: Sentence): Feedback {
+  const answer = { ...model, english };
+  if (accepted.has(input)) {
+    const same = input === hanOnly(model.hanzi);
+    return { outcome: 'correct', answer: same ? answer : { hanzi: input, english }, say: input, skills: { grammar: true } };
+  }
+  const want = hanOnly(model.hanzi);
+  const sameWords = [...input].sort().join('') === [...want].sort().join('');
+  return {
+    ...wrong('grammar', answer, model.hanzi, sameWords ? 'The right words, in another order.' : undefined),
+    ...(sameWords ? {} : { missing: missingCharacters(input, model.hanzi).map((m, i) => m && hasHan(model.hanzi[i]!)) }),
+    why,
+  };
+}
+
+/** One of four tones, tapped after hearing it. */
+function gradeTone(input: string, { hanzi, choices, tone }: Tones): Feedback {
+  const pinyin = choices[tone - 1]!;
+  const answer = { hanzi, pinyin };
+  if (input === pinyin) return { outcome: 'correct', answer, say: hanzi, skills: { tone: true } };
+  return wrong('tone', answer, hanzi, `You tapped tone ${choices.indexOf(input) + 1}. This is tone ${tone}.`);
+}
+
 export function grade(state: State, q: Question, input: string): Feedback {
   switch (q.mode) {
+    case 'build':
+      return gradeSentence(input, q.sentence!);
+    case 'tones':
+      return gradeTone(input, readTones(q.itemId));
     case 'blank': {
       const g = find(grammar, q.itemId)!;
       const right = g.answers.includes(input);

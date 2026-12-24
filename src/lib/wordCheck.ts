@@ -7,11 +7,11 @@ import type { Progress, State, Word } from './types';
 /** How a word came out of the word check. "reading" means only with the pinyin shown. */
 export type CheckResult = 'known' | 'reading' | 'study';
 
-/** Words that were never asked, lesson by lesson and shuffled inside a lesson. */
-export function uncheckedWords(state: State, random: Random = Math.random): Word[] {
+/** Words to check, lesson by lesson and shuffled inside a lesson. */
+export function inLessonOrder(state: State, words: Word[], random: Random = Math.random): Word[] {
   const order = new Map(state.lessons.map((l, i) => [l.id, i]));
   const lesson = (w: Word) => order.get(w.lessonIds[0]!) ?? 0;
-  return shuffle(state.words.filter((w) => !state.progress[w.id]), random).sort((a, b) => lesson(a) - lesson(b));
+  return shuffle(words, random).sort((a, b) => lesson(a) - lesson(b));
 }
 
 /** Two choices that could both be right. */
