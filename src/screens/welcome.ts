@@ -8,7 +8,7 @@ import { button, h } from '../ui';
 import { lessonDayPicker, longDate } from './month';
 
 const POINTS: [Look, string][] = [
-  [{ char: '月', colour: 'violet' }, 'Every day has a short list, always in the same order.'],
+  [{ char: '月', colour: 'violet' }, 'Every day has a short list. Do it in any order you like.'],
   [{ char: '词', colour: 'blue' }, 'The app picks the words you need most. You only press Start.'],
 ];
 

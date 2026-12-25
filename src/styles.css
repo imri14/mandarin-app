@@ -548,6 +548,24 @@ rt { font-family: Onest, system-ui, sans-serif; font-size: 0.72em; line-height: 
 .sideways > * { flex: none; }
 .chips .py, .chips small { font-size: 0.8rem; color: var(--muted); }
 .chips .used { background: var(--good-bg); box-shadow: inset 0 0 0 2px var(--good); }
+/* Words on paper, and how they should look */
+.pages { list-style: none; margin: 0.6rem 0 1rem; padding: 0; display: grid; gap: 0.7rem; }
+.written { --sign: var(--deep); padding: 0.7rem 0.8rem 0.8rem; border-radius: 1.1rem; background: var(--card); }
+.written.right { --sign: var(--good); background: var(--good-bg); }
+.written.wrong { --sign: var(--bad); background: var(--bad-bg); }
+.written.unsure { --sign: var(--warn); background: var(--warn-bg); }
+.written > p { display: flex; align-items: center; gap: 0.35rem; margin: 0 0 0.5rem; font-weight: 700; color: var(--sign); }
+.written > p .zh { font-size: 1.25rem; }
+.written .icon { width: 1.3rem; height: 1.3rem; stroke-width: 3.4; }
+.written > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.written canvas { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 4 * 3.1rem); max-height: 4.6rem; border-radius: 0.6rem; }
+.written .stacked canvas { max-width: 100%; }
+.written .stacked .cells { margin-left: 0; }
+.written .cells { --size: 3.1rem; cursor: pointer; margin-left: auto; }
+.written .cell { background-color: var(--bg); }
+.reading { display: grid; place-items: center; width: 6rem; height: 6rem; margin-bottom: 0.8rem; border-radius: 50%; background: var(--tint); color: var(--deep); }
+.reading .icon { width: 3rem; height: 3rem; }
+
 /* The button that goes on is always in reach, however long the page is. */
 :is(.onward, [open] + .take) { position: sticky; bottom: 0; margin: auto calc(var(--side) * -1) calc(-1.5rem - env(safe-area-inset-bottom)); padding: 1.2rem var(--side) calc(1.1rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 1.1rem); }
 /* Next to open sentences there is only a small clock. */
@@ -627,6 +645,8 @@ summary > .levels { position: absolute; inset: auto 0 0; height: 0.3rem; margin:
   @keyframes brush { to { stroke-dashoffset: 0; } }
   .cell .dry { animation: dry 1ms both; }
   @keyframes dry { from { visibility: hidden; } }
+  .reading .icon { animation: writing 0.9s ease-in-out infinite alternate; }
+  @keyframes writing { from { transform: translate(-0.5rem, 0.15rem) rotate(-6deg); } to { transform: translate(0.5rem, -0.15rem) rotate(6deg); } }
   .stop[open] { animation: arrive 0.18s ease-out; }
   @keyframes arrive { from { transform: translateY(2rem); opacity: 0.4; } }
   .badge, .gained .flower { animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }

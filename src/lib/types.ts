@@ -132,10 +132,17 @@ export type Part =
   | 'numbers'
   | 'talk'
   | 'write'
+  | 'paper'
   | 'record'
   | 'lesson'
   | 'review'
   | 'extra';
+
+/** The last time a word was written by hand and checked on a photo, and how often in a row it could be read. */
+export interface Written {
+  day: string;
+  run: number;
+}
 
 /** The rounds of the conversation step. */
 export type Round = 'words' | 'help' | 'ear' | 'alone';
@@ -191,6 +198,8 @@ export interface PlanRecord {
   reached: string[];
   /** By homework, the day on which each of its parts was finished. */
   homework?: Record<string, string[]>;
+  /** By word, how writing it by hand went. */
+  written?: Record<string, Written>;
   /** By sentence lesson, the day on which it was finished. */
   lessons?: Record<string, string>;
   /** By the Sunday it belongs to: how many words a weekly check asked, and how many of them went back to practice. */

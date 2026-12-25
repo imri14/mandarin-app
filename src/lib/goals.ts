@@ -4,6 +4,7 @@ import { addDays, weekStart } from './dates';
 import { homeworkToday, partsToday } from './homework';
 import { lessonToday } from './lessons';
 import { sureWords } from './meter';
+import { canTakePhoto, fromMemory, LEAST, paperTakes, wordsToWrite } from './paper';
 import { dayRecord, daysDone, daysToStart, drillsToday, MONTH_DAYS, MONTH_GOAL, moveOn, PART_MINUTES, phase, strongKinds, UNITS, unitOf, unitWords, weekday, weekIsOver, type Unit } from './plan';
 import { daysToSave, dueCount, isFresh, newWords, streak } from './scheduler';
 import { TONES_PROGRESS } from './tones';
@@ -186,13 +187,20 @@ function conversationText(state: State, today: string, rounds: number): string {
   return open.length < all.length ? `${conversation.title}: ${open.length} of ${all.length} questions are open` : conversation.title;
 }
 
+/** What is on the page for writing by hand. */
+function paperText(state: State, page: Word[]): string {
+  if (!page.length) return 'Checked on your photo';
+  const memory = page.filter((w) => fromMemory(state, w)).length;
+  return `${count(page.length, 'word')} on paper, then a photo${memory ? `. ${memory} from memory` : ''}`;
+}
+
 /** The word check comes in rounds of this many words, so that it never feels endless. */
 export const CHECK_ROUND = 40;
 /** One tap per word takes about four seconds. */
 export const checkMinutes = (words: number): number => Math.max(1, Math.round(words / 15));
 
 /** Everything to do on a day, in the order to do it. */
-export function stepsFor(state: State, today: string, canListen: boolean): Step[] {
+export function stepsFor(state: State, today: string, canListen: boolean, canPhoto = canTakePhoto()): Step[] {
   const plan = state.plan!;
   const done = state.days[today]?.done ?? {};
   const step = (part: Part, title: string, what: string, minutes: number, need = 1): Step => ({ part, title, what, minutes, need, have: Math.min(need, done[part] ?? 0) });
@@ -213,6 +221,10 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
   const recall = recallMode(today) === 'toPinyin'
     ? step('recall', 'Read the characters', 'Words without pinyin', 10)
     : step('recall', 'Today’s words again', 'The new ones and the hard ones, from memory', 10);
+  const page = canPhoto && !done.paper ? wordsToWrite(state, today) : [];
+  const paper = done.paper || page.length >= LEAST ? step('paper', 'Write by hand', paperText(state, page), PART_MINUTES.paper) : null;
+  /** On some days the page takes the place of a short step. One that is done already stays. Homework may have taken it before. */
+  const orPaper = (s: Step): Step[] => (paper && paperTakes(today) === s.part ? [...(s.have ? [s] : []), paper] : unlessHomework(s));
   /** What all the words are for. */
   const talk = (rounds: number) => step('talk', 'Conversation', conversationText(state, today, rounds), 5, rounds);
 
@@ -223,8 +235,8 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
       weeklyStep(state, today, 'known')?.step ?? step('known', 'Words you know', 'Type them, to see which ones stick', 10),
       weak,
       ...homework,
-      ...unlessHomework(numbers),
-      sentences,
+      ...orPaper(numbers),
+      ...(paper && paperTakes(today) === 'write' ? orPaper(sentences) : [sentences]),
       talk(1),
       ...record,
       ...lesson,
@@ -240,9 +252,9 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
     ...main,
     listening,
     ...homework,
-    ...unlessHomework(numbers),
+    ...orPaper(numbers),
     ...unlessHomework(recall),
-    ...unlessHomework(sentences),
+    ...orPaper(sentences),
     // Speaking stays short while the words grow. Once a week it is longer: with help, by ear, and a minute alone.
     ...(weekday(today) === LONG_TALK ? [talk(3)] : [step('dialogue', 'Dialogue', dialogueToday(state, today).title, 10), talk(1)]),
     ...record,

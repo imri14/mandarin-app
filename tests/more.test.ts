@@ -92,4 +92,18 @@ describe('what to do with more time', () => {
     state.words = [];
     expect(more(state).part).toBe('dialogue');
   });
+  it('suggests writing by hand only where a photo can be taken', () => {
+    const state = known();
+    const all = (photo: boolean) => {
+      const seen = new Set<Part>();
+      for (let i = 0; i < 12; i++) {
+        const { part } = moreToday(state, MONDAY, true, photo);
+        seen.add(part);
+        noteMore(state, part, MONDAY);
+      }
+      return seen;
+    };
+    expect(all(false)).not.toContain('paper');
+    expect(all(true)).toContain('paper');
+  });
 });

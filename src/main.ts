@@ -13,6 +13,7 @@ import { libraryScreen } from './screens/library';
 import { listenScreen } from './screens/listen';
 import { lookBackScreen } from './screens/lookBack';
 import { numbersScreen } from './screens/numbers';
+import { paperScreen } from './screens/paper';
 import { planScreen } from './screens/plan';
 import { quizScreen } from './screens/quiz';
 import { settingsScreen } from './screens/settings';
@@ -35,6 +36,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   weak: weakScreen,
   quiz: quizScreen,
   homework: homeworkScreen,
+  paper: paperScreen,
   listen: listenScreen,
   conversation: conversationScreen,
   talk: talkScreen,
@@ -43,7 +45,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   lookback: lookBackScreen,
 };
 /** Screens in the middle of something, so they are not drawn again. */
-const ASKING = ['quiz', 'weak', 'homework', 'check', 'listen', 'conversation', 'talk', 'record', 'done'];
+const ASKING = ['quiz', 'weak', 'homework', 'paper', 'check', 'listen', 'conversation', 'talk', 'record', 'done'];
 
 const root = document.querySelector<HTMLElement>('#app')!;
 const current = (): string => {

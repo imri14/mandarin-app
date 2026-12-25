@@ -36,6 +36,24 @@ function strokes(): Plugin {
   };
 }
 
+/**
+ * The program that runs the models for reading handwriting. It goes next to them and not to the other parts of the app,
+ * because the iPhone app loads that folder last.
+ */
+function readerEngine(): Plugin {
+  const name = 'audio/reader/engine.wasm';
+  return {
+    name: 'reader-engine',
+    config: () => ({ build: { rolldownOptions: { output: { assetFileNames: ({ names }) => (names[0]?.endsWith('.wasm') ? name : 'assets/[name]-[hash][extname]') } } } }),
+    configureServer(server) {
+      server.middlewares.use(`/${name}`, (_, response) => {
+        response.setHeader('Content-Type', 'application/wasm');
+        response.end(readFileSync(new URL('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm', import.meta.url)));
+      });
+    },
+  };
+}
+
 /** Lists every file with the start of its hash. The iPhone app keeps a copy of them all, and loads only what has changed. */
 function fileList(): Plugin {
   return {
@@ -51,4 +69,4 @@ function fileList(): Plugin {
 
 // A relative base lets the same build work on Netlify and under /repo-name/ on GitHub Pages.
 // The two font files are small enough to go inside the styles, so letters never change while loading.
-export default defineConfig({ base: './', build: { assetsInlineLimit: 100_000 }, plugins: [strokes(), fileList()] });
+export default defineConfig({ base: './', build: { assetsInlineLimit: 100_000 }, plugins: [strokes(), readerEngine(), fileList()] });

@@ -81,7 +81,7 @@ export function startPart(part: Part, more = false): void {
   // The questions of the homework are a round like any other. The rest of it has a screen of its own.
   if (part === 'weak') return startWeak(today);
   const round = homework && nextPart(state, homework) === 'questions' ? () => homeworkPicks(homework) : ROUNDS[part];
-  if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'record', 'weak'].includes(part) ? part : 'today');
+  if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'record', 'weak', 'paper'].includes(part) ? part : 'today');
   const rest = restOf(part, today);
   startSession(rest ? [] : round(today, canSpeak()), part, lookOf(part, today).colour, rest);
 }
