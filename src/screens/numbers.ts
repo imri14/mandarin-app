@@ -1,10 +1,7 @@
-import { startSession } from '../app';
-import { buildNumbers } from '../lib/byEar';
 import { drillProgressId, DRILLS, earProgressId, readDrill, spoken, type DrillGroup, type DrillKind } from '../lib/drills';
-import { canSpeak } from '../lib/speech';
 import { state } from '../lib/store';
 import { paint } from '../look';
-import { button, foldOut, h, linkRow, pageHead, py, speakerButton, zh } from '../ui';
+import { foldOut, h, pageHead, py, speakerButton, zh } from '../ui';
 
 /** A rule, and the questions whose answers show it. */
 type Rule = [text: string, ...examples: string[]];
@@ -69,17 +66,12 @@ function example(itemId: string): HTMLElement {
   return h('li', { class: 'word' }, h('div', {}, h('span', { class: 'muted' }, drill.text), zh(hanzi), py(pinyin)), speakerButton(spoken(drill)));
 }
 
+/** The rules, to look something up. The numbers themselves are practised in the day. */
 export function numbersScreen(): HTMLElement {
-  const start = (kinds: DrillKind[]) => startSession(buildNumbers(state, kinds, canSpeak()), 'extra', 'amber');
   paint('amber');
   return h('div', { class: 'page' },
-    pageHead('Numbers', 'practise'),
-    h('p', { class: 'muted' }, 'Read, write and hear them. The kinds you miss come up more often.'),
-    button('Start a mix', () => start(DRILLS), 'primary'),
-    h('section', {}, ...SECTIONS.map(({ title, groups, rules }) => {
-      const kinds = DRILLS.filter((k) => groups.includes(k.group));
-      return foldOut([title, share(kinds.flatMap(recent))],
-        h('ul', { class: 'list' }, ...kinds.map((kind) => linkRow(kind.name, () => start([kind]), share(recent(kind)), { 'aria-label': `Practise ${kind.name}` }))),
-        foldOut(`How ${title.toLowerCase()} work`, ...rules.map(([text, ...examples]) => h('div', { class: 'rule' }, h('p', {}, text), h('ul', { class: 'words' }, ...examples.map(example))))));
-    })));
+    pageHead('Numbers', 'plan'),
+    h('section', {}, ...SECTIONS.map(({ title, groups, rules }) =>
+      foldOut([title, share(DRILLS.filter((k) => groups.includes(k.group)).flatMap(recent))],
+        ...rules.map(([text, ...examples]) => h('div', { class: 'rule' }, h('p', {}, text), h('ul', { class: 'words' }, ...examples.map(example))))))));
 }

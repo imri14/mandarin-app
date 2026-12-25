@@ -1,15 +1,15 @@
-import { app, go, leave } from '../app';
+import { leave } from '../app';
 import { big } from '../characters';
 import { finish, todayText } from '../flow';
 import { shuffle } from '../lib/random';
-import { DIALOGUES, dialogueToday, isVideoDay, type Dialogue } from '../lib/goals';
-import { readLine, weekday } from '../lib/plan';
+import { dialogueToday, type Dialogue } from '../lib/goals';
+import { readLine } from '../lib/plan';
 import { stayAwake } from '../lib/recorder';
 import { canSpeak, hush, speak } from '../lib/speech';
 import { state } from '../lib/store';
 import { paint } from '../look';
 import { slideIn, stage } from '../stage';
-import { askToStop, button, h, icon, ICONS, py, speakerButton, topBar, zh } from '../ui';
+import { askToStop, button, h, icon, ICONS, py, speakerButton, zh } from '../ui';
 
 /** A woman and a man, by the pitch of their voices. The questions call them A and B. */
 const PITCH: Record<string, number> = { A: 1.15, B: 0.8 };
@@ -141,30 +141,7 @@ function play(d: Dialogue): HTMLElement {
   return view;
 }
 
-/** Two videos a week instead of a dialogue, for other voices. */
-function video(today: string): HTMLElement {
-  const saturday = weekday(today) === 6;
-  // From the second month on there are longer ones.
-  const [name, link] = saturday && state.plan!.month > 1
-    ? ['Lazy Chinese', 'https://www.youtube.com/c/BumpyChinese%E5%87%B9%E5%87%B8%E4%B8%AD%E6%96%87']
-    : ['Slow & Clear Chinese', 'https://www.youtube.com/channel/UCdwdSGQsSbcapDmODtOr58g'];
-  const view = h('div', { class: 'work' },
-    topBar('Watch a video', '15 min', leave),
-    h('div', { class: 'tap' },
-      h('section', { class: 'prompt' },
-        h('h1', {}, saturday ? 'Pick one short video' : 'Pick one beginner video'),
-        h('p', {}, saturday ? 'Write down three words you hear often, and add them to your words.' : 'Watch it twice: once for the story, once to catch words you know.')),
-      h('a', { class: 'button primary', href: link, target: '_blank', rel: 'noopener' }, `Open ${name}`),
-      button('I watched one', () => finish('dialogue', 'Other voices train your ear for real people.'), 'wide'),
-      saturday && button('Add the three words', () => go('add'), 'wide'),
-      button('Do a dialogue instead', () => view.replaceWith(play(dialogueToday(state, today))), 'quiet')));
-  return view;
-}
-
 export function listenScreen(): HTMLElement {
-  const today = todayText();
-  const chosen = app.dialogue === null ? null : DIALOGUES[app.dialogue];
-  app.dialogue = null;
   paint('coral');
-  return !chosen && isVideoDay(state, today) ? video(today) : play(chosen ?? dialogueToday(state, today));
+  return play(dialogueToday(state, todayText()));
 }

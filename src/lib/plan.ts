@@ -87,12 +87,6 @@ export function unitWords(state: State, unit: Unit): Word[] {
   const words = new Map(activeWords(state).map((w) => [wordKey(w), w]));
   return unitKeys(unit).flatMap((key) => words.get(key) ?? []);
 }
-/** The words of the book lesson that wait. */
-export function waitingWords(state: State, unit: Unit): Word[] {
-  const keys = [...unitKeys(unit), ...[...starterWords(unit), ...parse(unit.later)].map(wordKey)];
-  return state.words.filter((w) => w.later && keys.includes(wordKey(w)));
-}
-
 /** The list for words that belong to no lesson of the book. */
 const EVERYDAY = 'Everyday words';
 /** Adds the words of every unit that has begun. Words that were deleted stay deleted. */
@@ -137,7 +131,7 @@ export const daysToStart = (plan: PlanRecord, today: string): number => daysBetw
 /** 1 is Monday and 7 is Sunday. */
 export const weekday = (day: string): number => toDate(day).getDay() || 7;
 
-/** A new week has begun, so the learner chooses: the next lesson, or one more week on this one. */
+/** Seven days on one lesson, so another week begins. */
 export const weekIsOver = (plan: PlanRecord, today: string): boolean => phase(plan, today) !== 'warmup' && today >= addDays(plan.since, 7);
 
 export function moveOn(state: State, unit: number, today: string, now: Date): void {
@@ -149,7 +143,7 @@ export function moveOn(state: State, unit: number, today: string, now: Date): vo
 
 /** Minutes for finishing a part once. The word check counts its own, because its length differs. Homework has several parts. */
 export const PART_MINUTES: Record<Part, number> = {
-  check: 0, known: 10, session: 10, homework: 4, listening: 5, recall: 5, dialogue: 15, numbers: 5, talk: 5, write: 5, record: 5, lesson: 50, review: 15, extra: 5,
+  check: 0, known: 10, session: 10, weak: 10, homework: 4, listening: 5, recall: 10, dialogue: 10, numbers: 5, talk: 5, write: 5, record: 5, lesson: 50, review: 15, extra: 5,
 };
 
 export const dayRecord = (state: State, day: string): Day => (state.days[day] ??= { answered: 0, correct: 0, minutes: 0 });

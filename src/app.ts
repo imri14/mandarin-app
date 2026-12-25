@@ -17,17 +17,13 @@ export const app: {
   session: Session | null;
   /** The step that was just finished, for the screen that says what comes next. */
   finished: { part: Part; line?: string } | null;
-  /** A dialogue that was chosen from a list, by its place in dialogues.json. */
-  dialogue: number | null;
-  /** A conversation that was chosen from a list, by its id. */
-  conversation: string | null;
-  /** Homework that was chosen from a list, by its id. */
+  /** Homework that was opened again, by its id. */
   homework: string | null;
-  /** The last screen with tabs, to go back to after an exercise. */
+  /** The last screen that was not an exercise, to go back to after one. */
   last: string;
   /** Whether today already counted when that screen was open, to celebrate the moment it starts to. */
   counted: boolean;
-} = { session: null, finished: null, dialogue: null, conversation: null, homework: null, last: 'today', counted: false };
+} = { session: null, finished: null, homework: null, last: 'today', counted: false };
 
 export function go(screen: string): void {
   if (location.hash === `#${screen}`) dispatchEvent(new HashChangeEvent('hashchange'));

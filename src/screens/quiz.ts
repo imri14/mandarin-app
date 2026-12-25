@@ -1,4 +1,4 @@
-import { app, go, leave, startSession } from '../app';
+import { app, go, leave } from '../app';
 import { big, readyToDraw } from '../characters';
 import { credit, todayText } from '../flow';
 import { characterKeys, isDigits } from '../keys';
@@ -83,7 +83,7 @@ export function quizScreen(): HTMLElement {
   function finish(): void {
     dropRest(part, todayText());
     credit(part);
-    view.replaceWith(summaryView(results, taught, part, (picks) => startSession(picks, 'extra', colour)));
+    view.replaceWith(summaryView(results, taught, part));
     scrollTo(0, 0);
   }
 

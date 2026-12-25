@@ -1,14 +1,13 @@
-import { app, go, leave, startSession } from '../app';
+import { leave } from '../app';
 import { finish, todayText } from '../flow';
-import { CONVERSATIONS, conversationsSoFar, conversationToday, isHeld, levelsOf, lookAt, noteTurn, reader } from '../lib/conversations';
-import { phase, readLine, UNITS, unitOf, type Line } from '../lib/plan';
-import { buildWordSession } from '../lib/scheduler';
-import { canSpeak, hush, speak } from '../lib/speech';
+import { conversationToday, isHeld, levelsOf, lookAt, noteTurn, reader } from '../lib/conversations';
+import { readLine, type Line } from '../lib/plan';
+import { hush, speak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { paint } from '../look';
 import { stage } from '../stage';
-import { askToStop, button, h, icon, linkRow, pageHead, plural, py, SPEAKER, zh } from '../ui';
+import { askToStop, button, h, icon, plural, py, SPEAKER, zh } from '../ui';
 import { lineList } from './talk';
 
 /** The two people to talk to: their pictures, names and voices. */
@@ -28,13 +27,11 @@ const chips = (words: Word[]): HTMLElement =>
  */
 export function conversationScreen(): HTMLElement {
   const today = todayText();
-  const chosen = CONVERSATIONS.find((c) => c.id === app.conversation);
-  app.conversation = null;
-  const conversation = chosen ?? conversationToday(state, today);
+  const conversation = conversationToday(state, today);
   const { title, scene, turns, who } = conversation;
   const { all, open, words } = lookAt(state, conversation);
   const levels = levelsOf(state, conversation);
-  const byEar = chosen ? open.length > 0 && open.every((i) => levels[i]) : state.days[today]?.conversation?.now === 'ear';
+  const byEar = state.days[today]?.conversation?.now === 'ear';
   const { face, name, pitch } = PEOPLE[who]!;
   const queue = open.map((at) => ({ at, again: false }));
   let done = 0;
@@ -61,19 +58,17 @@ export function conversationScreen(): HTMLElement {
 
   function start(): void {
     const task = byEar ? `Listen to ${name}, without reading. Answer out loud.` : `Listen to ${name}, and answer out loud. Then you see what you could say.`;
-    const practise = () => startSession(buildWordSession(state, words.slice(0, 2 * NEXT_WORDS), today, canSpeak()), 'extra', 'green');
     show(h('div', { class: 'tap' },
       h('section', { class: 'prompt' },
         h('span', { class: 'face' }, picture()),
         h('h1', {}, title),
         h('p', {}, scene),
-        h('p', { class: 'muted' }, open.length ? task : 'First learn some of its words. Then the first question opens.')),
+        h('p', { class: 'muted' }, task)),
       words.length > 0 && h('div', {},
         h('h2', {}, `${open.length} of ${plural(all.length, 'question')} ${open.length === 1 ? 'is' : 'are'} open`),
         h('p', { class: 'muted' }, 'These words open the next ones:'),
         chips(words.slice(0, NEXT_WORDS))),
-      open.length ? button('Start', next, 'primary next') : button('Practise these words', practise, 'primary next'),
-      chosen && open.length > 0 && words.length > 0 && button('Practise these words', practise, 'quiet')));
+      button('Start', next, 'primary next')));
   }
 
   function next(): void {
@@ -147,29 +142,10 @@ export function conversationScreen(): HTMLElement {
   function end(): void {
     const answered = open.filter((at) => levels[at]! >= (byEar ? 2 : 1)).length;
     const result = isHeld(state, conversation) ? `You can hold this conversation: “${title}”.` : `${answered} of ${plural(open.length, 'question')} answered${byEar ? ' by ear' : ''}.`;
-    finish(chosen ? 'extra' : 'talk', result);
+    finish('talk', result);
   }
 
   // Once the view is on the page.
   queueMicrotask(start);
   return view;
-}
-
-/** All conversations of the weeks so far, the newest first, and the talk of the week. */
-export function conversationsScreen(): HTMLElement {
-  const today = todayText();
-  const plan = state.plan!;
-  const unit = phase(plan, today) === 'warmup' ? UNITS[0]! : unitOf(plan);
-  paint('green');
-  return h('div', { class: 'page' }, pageHead('Conversations', 'practise'),
-    h('ul', { class: 'list' }, ...conversationsSoFar(state, today).reverse().map((conversation) => {
-      const { open, all } = lookAt(state, conversation);
-      const note = isHeld(state, conversation) ? 'You can hold it' : `${open.length} of ${all.length} open`;
-      return linkRow(conversation.title, () => {
-        app.conversation = conversation.id;
-        go('conversation');
-      }, note);
-    })),
-    h('h2', {}, 'On your own'),
-    h('ul', { class: 'list' }, linkRow('A talk, three times', () => go('talk'), unit.talk.topic)));
 }

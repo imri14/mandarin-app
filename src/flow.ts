@@ -2,7 +2,7 @@ import { app, go, leave, startSession } from './app';
 import { buildNumbers } from './lib/byEar';
 import { conversationToday, conversationWords, lookAt, roundNow } from './lib/conversations';
 import { dayOf } from './lib/dates';
-import { isShortDay, newMilestones, nextStep, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
+import { newMilestones, nextStep, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
 import { finishHomeworkPart, homeworkPicks, homeworkToday, nextPart } from './lib/homework';
 import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
 import { shuffle } from './lib/random';
@@ -10,6 +10,7 @@ import { buildKnownSession, buildListening, buildModeSession, buildSession, isFr
 import { canSpeak } from './lib/speech';
 import { save, state } from './lib/store';
 import type { Part } from './lib/types';
+import { buildWeak, weakToday, type WeakWord } from './lib/weak';
 import { flower, lookOf, paint, tile } from './look';
 import { restOf } from './rounds';
 import { button, confetti, h, icon, ICONS, plural, py, type Child } from './ui';
@@ -24,7 +25,7 @@ const ROUNDS: Partial<Record<Part, (today: string, listen: boolean) => Pick[]>> 
   },
   session: (today, listen) => buildSession(state, today, listen),
   listening: (today, listen) => (listen ? buildListening(state, today) : buildModeSession(state, 'meaning', today)),
-  recall: (today) => buildModeSession(state, recallMode(today), today, Math.random, 10, recallMode(today) === 'fromEnglish' ? conversationWords(state, today) : []),
+  recall: (today) => buildModeSession(state, recallMode(today), today, Math.random, 20, recallMode(today) === 'fromEnglish' ? conversationWords(state, today) : []),
   // Eight of this week's numbers, half of them by ear, then three sentences that use them.
   numbers: (today, listen) => [...buildNumbers(state, drillsToday(state.plan, today), listen, 8), ...buildModeSession(state, 'build', today, Math.random, 3)],
 };
@@ -46,14 +47,30 @@ function startTalk(today: string): void {
   startSession(shuffle(words.map((w) => ({ mode: 'fromEnglish', itemId: w.id }))), 'talk', lookOf('talk', today).colour, rest);
 }
 
+/** The screen that names the weak words comes before the round. Once the step is done, it is practice on top of the day. */
+function startWeak(today: string): void {
+  const rest = restOf('weak', today);
+  const { colour } = lookOf('weak', today);
+  if (rest) startSession([], 'weak', colour, rest);
+  // On the very first day there may be none.
+  else if (weakToday(state, today).length) go('weak');
+  else startSession(buildSession(state, today, canSpeak()), 'weak', colour);
+}
+export function startWeakRound(words: WeakWord[]): void {
+  const today = todayText();
+  const done = dayRecord(state, today).done?.weak;
+  startSession(buildWeak(state, words, canSpeak()), done ? 'extra' : 'weak', lookOf('weak', today).colour);
+}
+
 /** Opens whatever finishes a step of the day. A round that was stopped goes on where it was. */
 export function startPart(part: Part): void {
   const today = todayText();
   if (part === 'talk') return startTalk(today);
   const homework = part === 'homework' && homeworkToday(state, today);
   // The questions of the homework are a round like any other. The rest of it has a screen of its own.
+  if (part === 'weak') return startWeak(today);
   const round = homework && nextPart(state, homework) === 'questions' ? () => homeworkPicks(homework) : ROUNDS[part];
-  if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'record', 'write'].includes(part) ? part : 'today');
+  if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'record', 'write', 'weak'].includes(part) ? part : 'today');
   const rest = restOf(part, today);
   startSession(rest ? [] : round(today, canSpeak()), part, lookOf(part, today).colour, rest);
 }
@@ -79,7 +96,7 @@ export function finish(part: Part, line?: string, times = 1): void {
   go('done');
 }
 
-export interface DayView {
+interface DayView {
   steps: Step[];
   next: Step | null;
 }
@@ -171,9 +188,3 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
       step ? button('That’s enough for now', () => go('today'), 'quiet') : button('Done', leave, 'primary next'),
       ...more));
 }
-
-export const setShort = (short: boolean): void => {
-  dayRecord(state, todayText()).short = short;
-  save();
-};
-export const shortToday = (): boolean => isShortDay(state, todayText());

@@ -105,6 +105,7 @@ export type Part =
   | 'check'
   | 'known'
   | 'session'
+  | 'weak'
   | 'homework'
   | 'listening'
   | 'recall'
@@ -129,8 +130,6 @@ export interface Day {
   minutes?: number;
   /** New words taught. */
   taught?: number;
-  /** The learner chose the 15-minute day. */
-  short?: boolean;
   /** A missed day that an emergency day covers, so that the streak goes on. */
   saved?: boolean;
   /** The conversation of the day, the rounds of it that are done, and the one that was begun. */
@@ -147,7 +146,9 @@ export interface PlanRecord {
   unit: number;
   /** The Monday this unit began. */
   since: string;
-  /** Minutes on a normal day: 60, 30 or 15. */
+  /** This unit goes on for another week. */
+  again?: boolean;
+  /** Minutes on a normal day: 60, 30 or 15. The last one is a day with only words. */
   minutes: number;
   /** Days with a tutor lesson. 1 is Monday. */
   lessonDays: number[];

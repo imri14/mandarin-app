@@ -2,9 +2,11 @@ import dialoguesJson from '../data/dialogues.json';
 import { CONVERSATIONS, conversationOf, conversationToday, isHeld, levelsOf, lookAt, roundNow } from './conversations';
 import { addDays, weekStart } from './dates';
 import { homeworkToday, partsToday } from './homework';
-import { daysDone, daysToStart, MONTH_DAYS, MONTH_GOAL, PART_MINUTES, phase, strongKinds, UNITS, unitOf, unitWords, weekday, type Unit } from './plan';
-import { dueCount, isFresh, learnedCount, newWords, streak } from './scheduler';
-import type { Mode, Part, Round, State, Word } from './types';
+import { dayRecord, daysDone, daysToStart, drillsToday, MONTH_DAYS, MONTH_GOAL, moveOn, PART_MINUTES, phase, strongKinds, UNITS, unitOf, unitWords, weekday, weekIsOver, type Unit } from './plan';
+import { daysToSave, dueCount, isFresh, learnedCount, newWords, streak } from './scheduler';
+import { TONES_PROGRESS } from './tones';
+import type { Mode, Part, PlanRecord, Round, State, Word } from './types';
+import { weakestKind, weakToday } from './weak';
 import { activeWords } from './words';
 
 export interface Dialogue {
@@ -24,14 +26,13 @@ export const dialoguesOf = (unit: Unit): Dialogue[] =>
     ? DIALOGUES.filter((d) => d.unit === UNITS.indexOf(unit) + 1)
     : DIALOGUES.filter((d) => d.unit > 0 && (!unit.reviews || unit.reviews.includes(UNITS[d.unit - 1]!.lesson!)));
 
-/** Another dialogue on Monday, Wednesday and Thursday. Friday starts again. */
-const TURN = [0, 0, 1, 1, 2, 3, 4, 5];
+/** Another one every day, and from the start again after the last one. */
 export function dialogueToday(state: State, today: string): Dialogue {
   const { plan } = state;
   if (!plan || phase(plan, today) === 'warmup') return DIALOGUES.filter((d) => d.unit === 0)[weekday(today) % 2]!;
   const mine = dialoguesOf(unitOf(plan));
   const list = mine.length ? mine : DIALOGUES;
-  return list[TURN[weekday(today)]! % list.length]!;
+  return list[(weekday(today) - 1) % list.length]!;
 }
 
 /** One thing to do today. A day is a list of these, always in the same order. */
@@ -67,14 +68,14 @@ export function wordsToCheck(state: State, today: string): Word[] {
 export const uncheckedCount = (state: State, today: string): number => wordsToCheck(state, today).length;
 
 const ever = (state: State, part: Part): boolean => Object.values(state.days).some((d) => d.done?.[part]);
-export const isShortDay = (state: State, today: string): boolean =>
-  state.days[today]?.short ?? (state.plan!.minutes <= 15 || weekday(today) === 7);
+/** Only words, on Sunday or for a learner who has little time. */
+export const isShortDay = (state: State, today: string): boolean => state.plan!.minutes <= 15 || weekday(today) === 7;
 
-/** Once a week the round from English becomes one from the characters, for reading. */
+/** Once a week the last round of words is from the characters, for reading. */
 export const recallMode = (today: string): Mode => (weekday(today) === 5 ? 'toPinyin' : 'fromEnglish');
-const VIDEO_DAYS: Record<number, string> = { 2: 'Easy Chinese, spoken slowly', 6: 'A short one, and three new words' };
-export const isVideoDay = (state: State, today: string): boolean =>
-  !!state.plan && phase(state.plan, today) !== 'warmup' && weekday(today) in VIDEO_DAYS;
+
+/** Saturday. */
+const LONG_TALK = 6;
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
@@ -85,8 +86,58 @@ function wordsToday(state: State, today: string): [title: string, what: string] 
   const fresh = newWords(state, today).length;
   const due = dueCount(state, today);
   if (state.plan?.paused) return ['Review words', `${due} to review, no new ones today`];
-  const what = [fresh && `${fresh} new`, due && `${due} to review`].filter(Boolean).join(', ');
-  return [fresh ? 'New words' : 'Review words', what || 'A mix of all your words'];
+  const what = [fresh && `${fresh} new`, due && `${due} to review`].filter(Boolean).join(', ') || 'A mix of all your words';
+  return [fresh ? 'New words' : 'Review words', state.plan && weekStarts(state.plan, today) ? `${weekText(state.plan)}: ${what}` : what];
+}
+
+/** The first day of a week in the month, but not of the first one. */
+const weekStarts = (plan: PlanRecord, today: string): boolean => phase(plan, today) === 'month' && today === plan.since && today > plan.start;
+const weekText = (plan: PlanRecord): string => {
+  const { lesson } = unitOf(plan);
+  const name = lesson ? `Lesson ${lesson}` : 'review';
+  return plan.again ? `One more week of ${name}` : lesson ? name : 'A week of review';
+};
+
+/** This much of a week's words have to be learned before the next week brings more. */
+const LEARNED = 0.8;
+/**
+ * What the app settles by itself when a day begins. A week that is over makes place for the next one, or goes on
+ * if too many of its words are still new. Missed days become rest days, as long as there are some left.
+ */
+export function beginDay(state: State, today: string, now: Date): void {
+  const plan = state.plan!;
+  if (weekIsOver(plan, today) && phase(plan, today) === 'month') {
+    const words = unitWords(state, unitOf(plan));
+    const learned = words.filter((w) => !isFresh(state.progress[w.id])).length;
+    const next = plan.unit + 1 < UNITS.length && learned >= words.length * LEARNED;
+    moveOn(state, plan.unit + (next ? 1 : 0), today, now);
+    if (next) delete plan.again;
+    else plan.again = true;
+  }
+  for (const day of daysToSave(state, today)) dayRecord(state, day).saved = true;
+}
+
+/** Why these words come now. */
+function weakText(state: State, today: string): string {
+  const weak = weakToday(state, today);
+  const missed = weak.filter((w) => w.missed).length;
+  const others = weak.length - missed;
+  if (!weak.length) return 'The words that are hard for you';
+  if (!others) return missed > 1 ? `${missed} words you got wrong lately` : 'A word you got wrong lately';
+  if (!missed) return `${count(others, 'word')} you don’t know from memory yet`;
+  return `${missed} you got wrong lately, and ${others} you don’t know from memory yet`;
+}
+
+/** How the last tones went, once there are enough of them. */
+function tonesText(state: State): string {
+  const recent = state.progress[TONES_PROGRESS]?.recent ?? [];
+  return recent.length < 10 ? 'Hear it, then answer' : `You got ${recent.filter(Boolean).length} of the last ${recent.length} tones right`;
+}
+
+function numbersText(state: State, today: string): string {
+  const weakest = weakestKind(state, drillsToday(state.plan, today));
+  if (weakest) return `You miss these most: ${weakest.name}`;
+  return phase(state.plan!, today) === 'warmup' ? 'Numbers, times and dates, mixed' : unitOf(state.plan!).numbers.focus;
 }
 
 /** What a round after the first one is about. */
@@ -123,38 +174,41 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
   /** Homework takes the place of steps like it, so that the day does not get longer. One that is done already stays. */
   const unlessHomework = (s: Step): Step[] => (given && !s.have ? [] : [s]);
 
+  const weak = step('weak', 'Weak words', weakText(state, today), 10);
+  const numbers = step('numbers', 'Numbers', numbersText(state, today), 5);
+  const recall = recallMode(today) === 'toPinyin'
+    ? step('recall', 'Read the characters', 'Words without pinyin', 10)
+    : step('recall', 'Today’s words again', 'The new ones and the hard ones, from memory', 10);
   /** What all the words are for. */
   const talk = (rounds: number) => step('talk', 'Conversation', conversationText(state, today, rounds), 5, rounds);
 
+  // Words come first every day, because everything after them needs them.
   if (phase(plan, today) === 'warmup') {
     return [
       ...(unchecked || done.check ? [check] : []),
-      ...homework,
       step('known', 'Words you know', 'Type them, to see which ones stick', 10),
+      weak,
+      ...homework,
+      ...unlessHomework(numbers),
       talk(1),
-      ...unlessHomework(step('numbers', 'Numbers', 'Numbers, times and dates, mixed', 5)),
       ...record,
       ...lesson,
     ];
   }
 
-  const unit = unitOf(plan);
-  const short = isShortDay(state, today);
-  const half = plan.minutes === 30 && !short;
-  const main = [...(unchecked >= 20 || done.check ? [check] : []), step('session', ...wordsToday(state, today), 10)];
-  if (short) return [...main, talk(1), ...record, ...lesson];
-  const video = isVideoDay(state, today);
-  const dialogue = step('dialogue', video ? 'Watch a video' : 'Dialogue', video ? VIDEO_DAYS[weekday(today)]! : dialogueToday(state, today).title, half ? 10 : 15);
-  if (half) return [...main, ...homework, ...unlessHomework(dialogue), talk(given ? 1 : 2), ...record, ...lesson];
+  const main = [...(unchecked >= 20 || done.check ? [check] : []), step('session', ...wordsToday(state, today), 10), weak];
+  if (isShortDay(state, today)) return [...main, ...record, ...lesson];
+  const listening = canListen ? step('listening', 'Tones and listening', tonesText(state), 5) : step('listening', 'Meanings', 'What does each word mean?', 5);
+  if (plan.minutes === 30) return [...main, ...unlessHomework(listening), ...homework, ...unlessHomework(talk(1)), ...record, ...lesson];
   return [
     ...main,
+    listening,
     ...homework,
-    canListen ? step('listening', 'Tones and listening', 'Hear it, then answer', 5) : step('listening', 'Meanings', 'What does each word mean?', 5),
-    ...unlessHomework(recallMode(today) === 'toPinyin' ? step('recall', 'Read the characters', 'Ten words without pinyin', 5) : step('recall', 'English to Chinese', 'Ten words from memory', 5)),
-    dialogue,
-    ...unlessHomework(step('numbers', 'Numbers', unit.numbers.focus, 5)),
-    talk(3),
+    ...unlessHomework(numbers),
+    ...unlessHomework(recall),
     ...unlessHomework(step('write', 'Write', 'Three sentences of your own', 5)),
+    // Speaking stays short while the words grow. Once a week it is longer: with help, by ear, and a minute alone.
+    ...(weekday(today) === LONG_TALK ? [talk(3)] : [step('dialogue', 'Dialogue', dialogueToday(state, today).title, 10), talk(1)]),
     ...record,
     ...lesson,
   ];

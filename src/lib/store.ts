@@ -1,4 +1,5 @@
 import { dayOf } from './dates';
+import { beginDay } from './goals';
 import { addOldMinutes, addUnitWords, newPlan, UNITS } from './plan';
 import type { PlanRecord, State } from './types';
 import { seedStarterWords } from './words';
@@ -105,12 +106,13 @@ function load(): State {
 
 export const state: State = load();
 
-/** Adds what is new since the last visit: starter words, the plan, and the words of the weeks that have begun. */
+/** Adds what is new since the last visit: starter words, the plan, the words of the weeks that have begun, and a new week. */
 export function prepare(now = new Date()): void {
   seedStarterWords(state, now);
   addOldMinutes(state);
   state.plan ??= newPlan(dayOf(now));
   addUnitWords(state, dayOf(now), now);
+  beginDay(state, dayOf(now), now);
 }
 prepare();
 

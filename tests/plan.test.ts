@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CONVERSATIONS, noteTurn } from '../src/lib/conversations';
 import { addDays } from '../src/lib/dates';
-import { DIALOGUES, dialogueToday, dialoguesOf, monthTargets, newMilestones, nextStep, stepDone, stepMinutes, stepsFor, weekTargets, wordsToCheck } from '../src/lib/goals';
+import { beginDay, DIALOGUES, dialogueToday, dialoguesOf, monthTargets, newMilestones, nextStep, stepDone, stepMinutes, stepsFor, weekTargets, wordsToCheck } from '../src/lib/goals';
 import {
-  addOldMinutes, addUnitWords, dayCounts, dayNumber, daysDone, drillKinds, drillsToday, finishPart, monthDays, moveOn, newPlan, phase, UNITS, unitOf, unitWords, waitingWords, weekIsOver,
+  addOldMinutes, addUnitWords, dayCounts, dayNumber, daysDone, drillKinds, drillsToday, finishPart, monthDays, moveOn, newPlan, phase, UNITS, unitOf, unitWords, weekIsOver,
 } from '../src/lib/plan';
 import { daysToSave, newWords, updateProgress } from '../src/lib/scheduler';
 import { HOMEWORK, partsOf } from '../src/lib/homework';
@@ -54,7 +54,7 @@ describe('the month', () => {
     const state = on('2026-12-31');
     finishPart(state, 'lesson', MONDAY);
     finishPart(state, 'session', MONDAY);
-    finishPart(state, 'dialogue', '2026-12-29');
+    finishPart(state, 'dialogue', '2026-12-29', 2);
     state.days['2026-12-30'] = { answered: 0, correct: 0, saved: true };
     expect(monthDays(state, '2026-12-31').slice(0, 5).map((d) => d.state)).toEqual(['full', 'done', 'saved', 'today', 'later']);
     expect(daysDone(state, '2026-12-31')).toBe(2);
@@ -110,7 +110,26 @@ describe('the words of the weeks', () => {
     old.slice(40, 42).forEach((w) => (state.progress[w.id]!.dueDate = '2027-02-01'));
     expect(newWords(state, MONDAY).length).toBeGreaterThan(0);
   });
-  it('moves on only when the learner says so', () => {
+  it('goes on by itself once most of the words of a week are learned, and else takes one more week', () => {
+    const state = on(MONDAY);
+    const later = (day: string) => beginDay(state, day, at(day));
+    later('2027-01-03');
+    expect(state.plan).toMatchObject({ unit: 0, since: MONDAY });
+    later('2027-01-04');
+    expect(state.plan).toMatchObject({ unit: 0, since: '2027-01-04', again: true });
+    expect(stepsFor(state, '2027-01-04', true).find((s) => s.part === 'session')!.what).toContain('One more week of Lesson 5');
+    for (let i = 0; i < 5; i++) learn(state, addDays('2027-01-04', i));
+    later('2027-01-12');
+    expect(state.plan).toMatchObject({ unit: 1, since: '2027-01-11' });
+    expect(state.plan!.again).toBeUndefined();
+  });
+  it('makes missed days rest days, as long as there are some left', () => {
+    const state = on(MONDAY);
+    beginDay(state, '2026-12-30', at('2026-12-30'));
+    expect(state.days[MONDAY]!.saved && state.days['2026-12-29']!.saved).toBe(true);
+    expect(state.days['2026-12-30']?.saved).toBeUndefined();
+  });
+  it('counts a week from its Monday', () => {
     const state = on(MONDAY);
     expect(weekIsOver(state.plan!, '2027-01-03')).toBe(false);
     expect(weekIsOver(state.plan!, '2027-01-05')).toBe(true);
@@ -127,7 +146,6 @@ describe('the words of the weeks', () => {
       // Lesson 5 is a starter lesson, and four of its words wait.
       const own = unit.lesson === 5 ? 14 : (unit.words?.length ?? 0);
       expect(unitWords(state, unit).length).toBe(own + (unit.small?.length ?? 0) + (unit.phrases?.length ?? 0));
-      expect(waitingWords(state, unit).length).toBe(unit.lesson === 5 ? 4 : (unit.later?.length ?? 0));
     });
     expect(parseState(JSON.stringify(state))).toEqual(state);
   });
@@ -146,30 +164,31 @@ describe('the steps of a day', () => {
     const state = emptyState();
     seedStarterWords(state, NOW);
     state.plan = newPlan(TODAY);
-    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Homework', 'Words you know', 'Conversation', 'Record yourself']);
+    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Words you know', 'Weak words', 'Homework', 'Conversation', 'Record yourself']);
     expect(next(state, '2026-12-24')).toBe('check');
     finishPart(state, 'check', '2026-12-24');
-    expect(next(state, '2026-12-24')).toBe('homework');
+    expect(next(state, '2026-12-24')).toBe('known');
     expect(next(state, '2026-12-25')).toBe('check');
-    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Conversation', 'Numbers', 'Record yourself']);
+    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Weak words', 'Numbers', 'Conversation', 'Record yourself']);
   });
-  it('is an hour on a normal day, 30 or 15 minutes if the learner wants that, and 15 on Sunday', () => {
+  it('is an hour on a normal day, half an hour or only words if the learner wants that, and only words on Sunday', () => {
     const state = recorded(on(MONDAY));
-    expect(titles(state, MONDAY)).toEqual(['New words', 'Tones and listening', 'English to Chinese', 'Dialogue', 'Numbers', 'Conversation', 'Write']);
+    expect(titles(state, MONDAY)).toEqual(['New words', 'Weak words', 'Tones and listening', 'Numbers', 'Today’s words again', 'Write', 'Dialogue', 'Conversation']);
     expect(minutes(state, MONDAY)).toBe(60);
-    expect(minutes(state, '2027-01-03')).toBe(15);
-    state.days[MONDAY] = { answered: 0, correct: 0, short: true };
-    expect(minutes(state, MONDAY)).toBe(15);
+    const words = steps(state, MONDAY).filter((s) => ['session', 'weak', 'listening', 'recall'].includes(s.part));
+    expect(words.reduce((n, s) => n + stepMinutes(s), 0)).toBe(35);
+    expect(titles(state, '2027-01-03')).toEqual(['New words', 'Weak words']);
+    expect(minutes(state, '2027-01-03')).toBe(20);
     state.plan!.minutes = 30;
     expect(minutes(state, '2026-12-29')).toBe(30);
     state.plan!.minutes = 15;
-    expect(minutes(state, '2026-12-29')).toBe(15);
+    expect(minutes(state, '2026-12-29')).toBe(20);
   });
-  it('reads characters on Friday and watches a video on Tuesday and Saturday', () => {
+  it('reads characters on Friday, and talks alone on Saturday', () => {
     const state = recorded(on(MONDAY));
     expect(titles(state, '2027-01-01')).toContain('Read the characters');
-    expect(titles(state, '2026-12-29')).toContain('Watch a video');
-    expect(titles(state, '2027-01-02')).toContain('Watch a video');
+    expect(steps(state, '2027-01-02').at(-1)).toMatchObject({ part: 'talk', need: 3 });
+    expect(minutes(state, '2027-01-02')).toBe(60);
   });
   it('goes through the steps in order until all are done', () => {
     const state = recorded(on(MONDAY));
@@ -178,7 +197,7 @@ describe('the steps of a day', () => {
       parts.push(part);
       finishPart(state, part, MONDAY);
     }
-    expect(parts).toEqual(['session', 'listening', 'recall', 'dialogue', 'numbers', 'talk', 'talk', 'talk', 'write']);
+    expect(parts).toEqual(['session', 'weak', 'listening', 'numbers', 'recall', 'write', 'dialogue', 'talk']);
     expect(steps(state, MONDAY).every(stepDone)).toBe(true);
     expect(state.days[MONDAY]!.minutes).toBe(60);
     expect(newMilestones(state, MONDAY)).toContain('Your first full day');

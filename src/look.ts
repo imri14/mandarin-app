@@ -1,6 +1,5 @@
 import glyphs from './data/glyphs.json';
-import { isVideoDay, recallMode } from './lib/goals';
-import { state } from './lib/store';
+import { recallMode } from './lib/goals';
 import type { Part } from './lib/types';
 import { h, icon, ICONS, svg } from './ui';
 
@@ -17,9 +16,10 @@ const LOOKS: Record<Part, Look> = {
   check: { char: '认', colour: 'blue' },
   known: { char: '会', colour: 'violet' },
   session: { char: '词', colour: 'blue' },
+  weak: { char: '弱', colour: 'pink' },
   homework: { char: '作', colour: 'amber' },
   listening: { char: '音', colour: 'violet' },
-  recall: { char: '中', colour: 'pink' },
+  recall: { char: '中', colour: 'blue' },
   dialogue: { char: '听', colour: 'coral' },
   numbers: { char: '数', colour: 'amber' },
   talk: { char: '说', colour: 'green' },
@@ -33,7 +33,6 @@ const LOOKS: Record<Part, Look> = {
 export function lookOf(part: Part, today: string): Look {
   const look = LOOKS[part];
   if (part === 'recall' && recallMode(today) === 'toPinyin') return { ...look, char: '读' };
-  if (part === 'dialogue' && isVideoDay(state, today)) return { ...look, char: '看' };
   return look;
 }
 

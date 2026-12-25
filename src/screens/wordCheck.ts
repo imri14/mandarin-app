@@ -1,10 +1,8 @@
-import { go, leave, startSession } from '../app';
+import { go, leave } from '../app';
 import { readyToDraw } from '../characters';
 import { closing, credit, todayText } from '../flow';
 import { CHECK_ROUND, wordsToCheck } from '../lib/goals';
 import { dayRecord } from '../lib/plan';
-import { buildWordSession } from '../lib/scheduler';
-import { canSpeak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { checkedProgress, inLessonOrder, type CheckResult } from '../lib/wordCheck';
@@ -104,8 +102,7 @@ function results({ known, reading, study }: Found): HTMLElement {
       practise.length > 0 && foldOut(`${plural(practise.length, 'word')} to learn`,
         study.length > 0 && rows(study),
         reading.length > 0 && h('h2', {}, 'You knew these with the pinyin'),
-        reading.length > 0 && rows(reading),
-        button('Practise these', () => startSession(buildWordSession(state, practise, todayText(), canSpeak())), 'wide')),
+        reading.length > 0 && rows(reading)),
     ],
   );
 }

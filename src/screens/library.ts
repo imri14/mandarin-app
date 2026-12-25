@@ -1,13 +1,12 @@
-import { go, startSession } from '../app';
+import { go } from '../app';
 import { dayOf, toDate } from '../lib/dates';
 import { readPinyin, splitPinyin } from '../lib/pinyin';
-import { buildWordSession, isFresh, weakWords } from '../lib/scheduler';
-import { canSpeak } from '../lib/speech';
+import { isFresh } from '../lib/scheduler';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { shelfOf, wordsAt, type Shelf } from '../lib/wordCheck';
 import { deleteWord, setLater, showMeanings, toMeanings, wordKey } from '../lib/words';
-import { button, confirmButton, foldOut, h, icon, ICONS, linkRow, only, pinyinField, py, speakerButton, zh } from '../ui';
+import { button, confirmButton, foldOut, h, icon, ICONS, linkRow, only, pageHead, pinyinField, py, speakerButton, zh } from '../ui';
 
 let search = '';
 
@@ -141,13 +140,11 @@ export function libraryScreen(): HTMLElement {
       if (fold.open && !inside.childElementCount) {
         const now = words.filter((w) => !w.later);
         inside.append(
-          now.length
-            ? button('Practise these', () => startSession(buildWordSession(state, now, dayOf(new Date()), canSpeak())), 'small')
-            : button('Learn these now', () => {
-                for (const w of words) setLater(state, w, false);
-                save();
-                draw();
-              }, 'small'),
+          ...(now.length ? [] : [button('Learn these now', () => {
+            for (const w of words) setLater(state, w, false);
+            save();
+            draw();
+          }, 'small')]),
           h('ul', { class: 'words' }, ...now.map(row), ...words.filter((w) => w.later).map(row)));
       }
     });
@@ -168,11 +165,9 @@ export function libraryScreen(): HTMLElement {
         } }, h('strong', {}, String(count(level))), label),
       ),
     );
-    const weak = weakWords(state).length;
     about.hidden = filter !== 'later';
     more.hidden = !!search.trim() || filter !== 'all';
     more.replaceChildren(...only([
-      weak > 0 && linkRow('Weak words', () => go('weak'), String(weak)),
       count('later') > 0 && linkRow('Kept for later', () => {
         filter = 'later';
         draw();
@@ -190,7 +185,7 @@ export function libraryScreen(): HTMLElement {
   }
   draw();
   return h('div', { class: 'page' },
-    h('header', { class: 'head' }, h('h1', {}, 'Words'), h('button', { type: 'button', class: 'small with-icon', onclick: () => go('add') }, icon(ICONS.plus), 'Add')),
+    pageHead('Words', 'plan', h('button', { type: 'button', class: 'small with-icon', onclick: () => go('add') }, icon(ICONS.plus), 'Add')),
     levels, filters, box,
     more,
     about,

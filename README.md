@@ -8,37 +8,38 @@ It is a static site with no accounts and no server. Words, progress and recordin
 
 The app takes you through one month, from Monday 28 December 2026 to 27 January 2027, with a warm-up before it and a look back after it. Whoever opens it later starts on that day.
 
-**Today** is a short list, done from top to bottom. The field on top always holds the next step, with one button to start it:
+**Today** shows the steps of the day and one button. The app decides what comes next, so there is nothing to choose. Words come first, and get most of the time:
 
 | Step | Minutes | What |
 |---|---|---|
 | 词 New words | 10 | New words with their cards, and the ones that are due |
+| 弱 Weak words | 10 | Ten words that go wrong most, see below |
 | 音 Tones and listening | 5 | Hear a tone or a word, then answer |
-| 中 English to Chinese | 5 | Ten words from memory. On Friday the characters are read instead |
-| 听 Dialogue | 15 | Listen, read along, say each line. A video on Tuesday and Saturday |
 | 数 Numbers | 5 | The kind of the week, by ear and in writing, then in sentences |
-| 说 Conversation | 15 | Someone asks and you answer out loud: with help, then only by ear, then a minute on your own |
+| 中 Today’s words again | 10 | The new ones and those that went wrong today, from memory. On Friday the characters are read instead |
 | 写 Write | 5 | Three sentences with the words of the week |
+| 听 Dialogue | 10 | Listen, read along, say each line |
+| 说 Conversation | 5 | Someone asks and you answer out loud, first with help and later only by ear. On Saturday it takes the place of the dialogue too, with a minute on your own |
 
+- **Weak words** are the ones you got wrong lately: a mistake counts half as much after a week, and less after every right answer. If there are fewer than ten, words come along that you have never written from memory, first those for the next conversation. Before the round the app names them and says what goes wrong: the tones, the pinyin, the meaning, the sound, or finding the word. Each word is asked first in that way, and later in the round from English. After four right answers in a row, a word is not weak any more.
 - Homework from the tutor is a step of its own (作) in the week of its lesson, until it is done. It takes the place of steps like it, so the day does not get longer. You can do it in parts, also on different days.
-- Fifteen minutes give the day a red flower, like the ones children in China get for good work. The list shows after which step that is.
-- Any step can be tapped and done out of turn. **Short on time?** above the list makes it a 15-minute day, and Sunday is short by itself.
+- Fifteen minutes give the day a red flower, like the ones children in China get for good work. The list shows after which step that is. Sunday is only words.
 - A round that is stopped in the middle goes on from there, until the end of the day.
-- After a missed day you can use a rest day, two a week. It keeps the days in a row but is no flower.
-- The weeks follow the lessons of the HSK 1 book. After seven days the app asks if you are ready for the next one, or want one more week.
-- After 31 days you look back, hear your recordings, and choose an hour, half an hour or 15 minutes for the next month.
+- A missed day becomes a rest day by itself, two a week. It keeps the days in a row but is no flower.
+- The weeks follow the lessons of the HSK 1 book. After seven days the next one starts if you have learned at least 80% of the words, and else there is one more week.
+- After 31 days you look back and hear your recordings. The next month has an hour a day, half an hour or 20 minutes of only words, by how many days you did.
 
-The flower at the top right opens the month: its calendar, the lesson of the week, the goals, and the whole plan with a way to use lessons with a tutor. **Practice** has extra rounds.
+The flower at the top right opens everything else: the month, **Add a lesson**, **Your words**, **Settings and backup**, the goals, and the whole plan. There the week can also be changed by hand, and the length of a day in the settings.
 
 ## Words
 
 The words come by themselves, week by week: those that people say most in everyday conversation, and those of lessons 5 to 15. How often a word is said was counted in three open collections of recorded or written-down speech: [MagicData-RAMC](https://openslr.org/123) (phone calls), AliMeeting (meetings) and [SUBTLEX-CH](https://pmc.ncbi.nlm.nih.gov/articles/PMC2880003) (films). None of their sentences are in this app.
 
-Words of the book that people rarely say are **kept for later**: nothing asks for them, and their progress stays. **Words > Kept for later** lists them. A word that you paste in yourself, or tap **Learn it now** for, is asked like any other.
+Words of the book that people rarely say are **kept for later**: nothing asks for them, and their progress stays. **Your words > Kept for later** lists them. A word that you paste in yourself, or tap **Learn it now** for, is asked like any other.
 
 A new word is met several times: its card with a sentence from daily life, its sound with four meanings, the same sentence with a gap, and then you say it. A word is **known well** when it came back right after a few days and you wrote it from English without help. The conversations only ask questions whose words you know, and those you need to say have to be written from English first. The words that open the next question are asked first, and a question that you answered once stays open.
 
-For your own, open **Words > Add**. There are three fields for one word, and below them **Paste a whole list** takes many, one per line: `字 pinyin,English`
+For your own, tap the flower, then **Add a lesson**. There are three fields for one word, and below them **Paste a whole list** takes many, one per line: `字 pinyin,English`
 
 ```
 孩子 háizi,child
@@ -54,7 +55,7 @@ The word check shows the words you have not practised yet, forty at a time, in c
 
 ## Numbers, times and dates
 
-These questions are made up at random, so they never run out: numbers from 11 to 99,999,999, clock times, days, dates, years, phone numbers, prices and things to count. The kinds you miss come up more often. On a phone you answer with character keys, and **Keyboard** switches to typing. The rules and your results are under **Practice > Numbers**.
+These questions are made up at random, so they never run out: numbers from 11 to 99,999,999, clock times, days, dates, years, phone numbers, prices and things to count. The kinds you miss come up more often. On a phone you answer with character keys, and **Keyboard** switches to typing. The rules and your results are behind the flower, under **The whole plan > How numbers, times and dates work**.
 
 If the phone has a Chinese voice, every second one is said instead of shown: listen, repeat it, and type the digits. A kind that goes well by ear is said at normal speed. Times with a part of the day, the 24-hour clock, full dates and things to count are only asked in writing.
 
@@ -68,7 +69,7 @@ The recordings are in `public/audio`, named after their pinyin, and `src/data/re
 
 Open the address and choose **Add to Home Screen** before you start practising. On an iPhone the Home Screen app keeps its own data, separate from Safari.
 
-Phone browsers can clear a site's data if it is not used for a while, so save a backup now and then: tap the flower, then **Settings**, then **Save a backup**. On an iPhone, choose **Save to Files** in the menu that opens. **Load a backup** restores the file on any phone. Recordings are not in the backup.
+Phone browsers can clear a site's data if it is not used for a while, so save a backup now and then: tap the flower, then **Settings and backup**, then **Save a backup**. On an iPhone, choose **Save to Files** in the menu that opens. **Load a backup** restores the file on any phone. Recordings are not in the backup.
 
 ## Deploy
 

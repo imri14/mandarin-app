@@ -4,7 +4,7 @@ import { parseState, replaceState, save, state } from '../lib/store';
 import { button, foldOut, h, pageHead, plural } from '../ui';
 import { lessonDayPicker } from './month';
 
-const LENGTHS: [number, string][] = [[60, 'An hour'], [30, '30 min'], [15, '15 min']];
+const LENGTHS: [number, string][] = [[60, 'An hour'], [30, '30 min'], [15, '20 min']];
 
 /** The length of a normal day and the days with a lesson. */
 function planSection(): HTMLElement {

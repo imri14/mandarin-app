@@ -86,17 +86,6 @@ export function weakWords(state: State): { word: Word; progress: Progress }[] {
     );
 }
 
-/** The skill that fails most often, and the syllable slip that repeats most. */
-export function mistakePattern(p: Progress): { skill: Skill; detail?: string } {
-  const skill = [...ALL_SKILLS].sort((a, b) => (p.skills[b]?.wrong ?? 0) - (p.skills[a]?.wrong ?? 0))[0]!;
-  const seen = new Map<string, number>();
-  for (const m of p.recentMistakes) {
-    if (m.skill === skill && m.detail) seen.set(m.detail, (seen.get(m.detail) ?? 0) + 1);
-  }
-  const detail = [...seen].sort((a, b) => b[1] - a[1])[0]?.[0];
-  return { skill, ...(detail ? { detail } : {}) };
-}
-
 export interface Pick {
   mode: Mode;
   itemId: string;
@@ -248,17 +237,6 @@ export function buildKnownSession(state: State, today: string, canListen: boolea
     ...first.map((w): Pick => ({ itemId: w.id, mode: 'fromEnglish' })),
     ...words.map((w) => ({ itemId: w.id, mode: modeFor(state.progress[w.id], canListen, random, 'meaning') })),
   ], random);
-}
-
-/** Practice of given words only: one lesson, or the weak words. New ones get their card first. */
-export function buildWordSession(state: State, words: Word[], today: string, canListen: boolean, random: Random = Math.random): Pick[] {
-  const chosen = shuffle(pickItems(state, words, SESSION_SIZE, today, random), random);
-  let fresh = 0;
-  return chosen.flatMap((w): Pick[] => {
-    const p = state.progress[w.id];
-    if (!isFresh(p)) return [{ itemId: w.id, mode: modeFor(p, canListen, random) }];
-    return ++fresh <= MOST_NEW ? [{ itemId: w.id, mode: 'new' }] : [];
-  });
 }
 
 const practised = (state: State, day: string): boolean => dayCounts(state.days[day]);

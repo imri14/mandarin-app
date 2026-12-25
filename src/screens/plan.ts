@@ -1,16 +1,16 @@
-import { go } from '../app';
+import { app, go } from '../app';
 import { todayText } from '../flow';
 import { conversationOf } from '../lib/conversations';
 import { addDays, shortDate } from '../lib/dates';
-import { dialoguesOf, monthTargets, weekTargets } from '../lib/goals';
-import { courseLink, dayNumber, flowersSoFar, hoursSoFar, MONTH_DAYS, moveOn, phase, UNITS, unitName, unitOf, unitWords, waitingWords } from '../lib/plan';
+import { monthTargets, weekTargets } from '../lib/goals';
+import { homeworkOfWeek, nextPart } from '../lib/homework';
+import { courseLink, dayNumber, flowersSoFar, hoursSoFar, MONTH_DAYS, moveOn, phase, UNITS, unitName, unitOf, unitWords } from '../lib/plan';
 import { streak } from '../lib/scheduler';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
-import { setLater, showMeanings } from '../lib/words';
+import { showMeanings } from '../lib/words';
 import { flower, paint } from '../look';
-import { button, foldOut, h, icon, ICONS, pageHead, plural, wordRow } from '../ui';
-import { dialogueList } from './dialogues';
+import { button, foldOut, h, linkRow, pageHead, plural, wordRow } from '../ui';
 import { monthGrid, targetList } from './month';
 
 /** What to ask a tutor for. It names nobody, because the app is public. */
@@ -35,6 +35,8 @@ const ROAD: [string, number, number][] = [
   ['Fluent', 1300, 1900],
 ];
 
+const VIDEOS = 'https://www.youtube.com/channel/UCdwdSGQsSbcapDmODtOr58g';
+
 function tutorSection(): HTMLElement {
   const status = h('p', { class: 'muted', role: 'status' });
   const copy = async () => {
@@ -50,6 +52,7 @@ function tutorSection(): HTMLElement {
 
 const wordList = (words: Word[]): HTMLElement => h('ul', { class: 'words' }, ...words.map((w) => wordRow(w.hanzi, w.pinyin, showMeanings(w))));
 
+/** Everything that is not today: the month, the words, and the plan. */
 export function planScreen(): HTMLElement {
   const view = h('div', {});
   const draw = () => {
@@ -59,26 +62,22 @@ export function planScreen(): HTMLElement {
     const unit = unitOf(plan);
     const next = UNITS[plan.unit + 1];
     const words = unitWords(state, unit);
-    const waiting = waitingWords(state, unit);
-    const learnToo = () => {
-      for (const w of waiting) setLater(state, w, false);
-      save();
-      draw();
-    };
-    const dialogues = dialoguesOf(unit);
     const hours = Math.round(hoursSoFar(state));
     const run = streak(state, today);
     const change = (n: number) => () => {
       moveOn(state, n, today, new Date());
+      delete plan.again;
       save();
       draw();
     };
     const lastDay = shortDate(addDays(plan.start, MONTH_DAYS));
+    /** Homework that is done opens with its recording, to send it or to play it in the lesson. */
+    const homework = homeworkOfWeek(state).filter((x) => !nextPart(state, x));
     paint('red', true);
     view.replaceChildren(
       h('section', { class: 'banner' },
         flower(),
-        pageHead('', 'today', h('a', { href: '#settings', class: 'to-settings' }, icon(ICONS.settings), 'Settings')),
+        pageHead('', 'today'),
         h('h1', {}, now === 'month' ? `Day ${dayNumber(plan, today)} of ${MONTH_DAYS}` : 'Your month'),
         h('p', {}, now === 'warmup'
           ? `It starts on ${shortDate(plan.start)}. Every day you practise gives you a red flower.`
@@ -86,19 +85,21 @@ export function planScreen(): HTMLElement {
       h('div', { class: 'sheet' },
         monthGrid(today),
         now === 'over' && button('Look back', () => go('lookback'), 'primary'),
-        h('section', { class: 'box' },
-          h('p', { class: 'muted' }, now === 'warmup' ? 'First week' : 'This week'),
-          h('h2', {}, unitName(unit)),
-          h('p', {}, h('span', { class: 'muted' }, 'Conversation: '), conversationOf(unit)?.title ?? 'the ones you know'),
-          h('p', {}, h('span', { class: 'muted' }, 'Numbers: '), unit.numbers.focus),
-          words.length > 0 && foldOut(['Words', String(words.length)], wordList(words)),
-          waiting.length > 0 && foldOut(['Words that can wait', String(waiting.length)],
-            h('p', { class: 'muted' }, 'They are in the book, but people rarely say them.'),
-            wordList(waiting),
-            button('Learn them now too', learnToo, 'small')),
-          dialogues.length > 0 && foldOut(['Dialogues', String(dialogues.length)], dialogueList(dialogues)),
-          h('a', { class: 'button', href: courseLink(unit), target: '_blank', rel: 'noopener' }, 'Free course with real speakers')),
+        h('ul', { class: 'list places' },
+          linkRow('Add a lesson', () => go('add')),
+          linkRow('Your words', () => go('library'), String(state.words.length)),
+          linkRow('Settings and backup', () => go('settings'))),
         h('section', {},
+          foldOut([now === 'warmup' ? 'First week' : 'This week', unit.lesson ? `Lesson ${unit.lesson}` : unit.title],
+            h('h2', {}, unit.title),
+            h('p', {}, h('span', { class: 'muted' }, 'Conversation: '), conversationOf(unit)?.title ?? 'the ones you know'),
+            h('p', {}, h('span', { class: 'muted' }, 'Numbers: '), unit.numbers.focus),
+            homework.length > 0 && h('ul', { class: 'list' }, ...homework.map((x) => linkRow('Homework', () => {
+              app.homework = x.id;
+              go('homework');
+            }, x.title))),
+            words.length > 0 && wordList(words),
+            h('a', { class: 'button', href: courseLink(unit), target: '_blank', rel: 'noopener' }, 'Free course with real speakers')),
           foldOut('Goals',
             now !== 'warmup' && h('h2', {}, 'This week'),
             now !== 'warmup' && targetList(weekTargets(state, today)),
@@ -106,6 +107,7 @@ export function planScreen(): HTMLElement {
             targetList(monthTargets(state, today))),
           foldOut('The whole plan',
             foldOut('All weeks',
+              h('p', { class: 'muted' }, 'A new week starts by itself once you know most of the words. If your lessons are faster or slower, you can move it.'),
               now !== 'warmup' && h('div', { class: 'row halves' },
                 plan.unit > 0 && button('Back a week', change(plan.unit - 1), 'small'),
                 next && button(next.lesson ? `Start Lesson ${next.lesson}` : 'Start the review', change(plan.unit + 1), 'small')),
@@ -114,7 +116,8 @@ export function planScreen(): HTMLElement {
             foldOut('The road to fluent',
               h('p', {}, `About ${hours} hours of Chinese so far, with the time before this app. These are estimates for a normal learner.`),
               targetList(ROAD.map(([title, from, to]) => ({ title, have: Math.min(hours, from), need: from, note: `${from} to ${to} hours` }))),
-              h('p', { class: 'muted' }, 'A free extra: play dialogues you already understand while you walk, drive or train.'))))));
+              h('p', { class: 'muted' }, 'A free extra: ', h('a', { href: VIDEOS, target: '_blank', rel: 'noopener' }, 'videos in slow and clear Chinese'), '. Other voices train your ear for real people.')),
+            h('ul', { class: 'list' }, linkRow('How numbers, times and dates work', () => go('numbers')))))));
   };
   draw();
   return view;

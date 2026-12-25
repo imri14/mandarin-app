@@ -12,27 +12,9 @@ import { shuffle } from './random';
 import type { Outcome, Pick, SkillResults } from './scheduler';
 import { readSentence, SENTENCE_PROGRESS, type Sentence } from './sentences';
 import { readTones, TONES_PROGRESS, type Tones } from './tones';
-import type { Answer, Mode, Mistake, Skill, State, Word } from './types';
+import type { Answer, Mistake, Skill, State, Word } from './types';
 import { choicesFor } from './wordCheck';
 import { activeWords, shareMeaning, showMeanings } from './words';
-
-export const MODE_NAMES: Record<Mode, string> = {
-  meaning: 'Meaning',
-  toPinyin: 'Character to pinyin',
-  fromEnglish: 'English to Chinese',
-  blank: 'Fill in the blank',
-  drill: 'Numbers, times and dates',
-  numberEar: 'Numbers by ear',
-  translation: 'Translation',
-  sandhi: 'Tone changes',
-  listening: 'Listening',
-  new: 'New word',
-  hear: 'Meaning by ear',
-  gap: 'Word in a sentence',
-  say: 'Say it',
-  tones: 'Tones by ear',
-  build: 'Build sentences',
-};
 
 export interface Question extends Pick {
   ask: string;

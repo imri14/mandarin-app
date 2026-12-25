@@ -11,20 +11,20 @@ import { monthGrid, targetList } from './month';
 import { player } from './take';
 import { meId } from './talk';
 
-/** How to go on, by the number of days done. */
-const CHOICES = [
+/** How the next month goes on, by the number of days done. The length of a day can be changed in Settings. */
+const NEXT = [
   { from: 24, minutes: 60, title: 'Keep the hour', why: 'It works. Add listening while you walk or drive.' },
-  { from: 14, minutes: 30, title: 'Half an hour a day', why: 'Ten minutes each for words, listening and talking.' },
-  { from: 0, minutes: 15, title: '15 minutes a day', why: 'Small enough for every day. Keep your lessons.' },
+  { from: 14, minutes: 30, title: 'Half an hour a day', why: 'Twenty minutes of words, then a conversation.' },
+  { from: 0, minutes: 15, title: '20 minutes a day', why: 'Only words. Small enough for every day.' },
 ];
 
 export function lookBackScreen(): HTMLElement {
   const today = todayText();
   const plan = state.plan!;
   const days = daysDone(state, today);
-  const best = CHOICES.find((c) => days >= c.from)!;
-  const choose = (minutes: number) => () => {
-    Object.assign(plan, { minutes, start: today, since: weekStart(today), month: plan.month + 1 });
+  const best = NEXT.find((c) => days >= c.from)!;
+  const goOn = () => {
+    Object.assign(plan, { minutes: best.minutes, start: today, since: weekStart(today), month: plan.month + 1 });
     save();
     go('today');
   };
@@ -49,7 +49,7 @@ export function lookBackScreen(): HTMLElement {
         recordings,
         button('Record two minutes', () => go('record'), 'wide')),
       h('section', {}, foldOut('What you aimed for', targetList(monthTargets(state, today)))),
-      over && h('section', {}, h('h2', {}, 'How do you want to go on?'),
-        h('p', { class: 'muted' }, 'A new month starts today.'),
-        h('div', { class: 'options' }, ...CHOICES.map((c) => h('button', { type: 'button', class: c === best ? 'primary' : '', onclick: choose(c.minutes) }, c.title, h('span', { class: 'note' }, c === best ? `Fits you best. ${c.why}` : c.why)))))));
+      over && h('section', {}, h('h2', {}, `Your next month: ${best.title.toLowerCase()}`),
+        h('p', { class: 'muted' }, best.why),
+        button('Start the next month', goOn, 'primary next'))));
 }

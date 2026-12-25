@@ -1,16 +1,15 @@
 import { leave } from '../app';
 import { closing, credit, finish, todayText } from '../flow';
 import { wordsToUse } from '../lib/goals';
-import { dayRecord, phase, readLine, UNITS, unitOf, weekday, type Line, type Unit } from '../lib/plan';
+import { phase, readLine, UNITS, unitOf, weekday, type Line, type Unit } from '../lib/plan';
 import { loadRecording, saveRecording } from '../lib/recorder';
 import { save, state } from '../lib/store';
 import { showMeanings } from '../lib/words';
 import { paint } from '../look';
-import { askToStop, button, foldOut, h, py, speakerButton, topBar, zh, type Child } from '../ui';
+import { button, foldOut, h, py, speakerButton, topBar, zh, type Child } from '../ui';
 import { player, take } from './take';
 
-/** The same talk, faster each time. That is what makes it fluent. */
-const TAKES = [60, 45, 30];
+const SECONDS = 60;
 /** Tone 1 next to tone 4, then tone 2 next to tone 3. */
 const PAIRS = ['书/shū 树/shù', '八/bā 爸/bà', '家/jiā 价/jià', '新/xīn 信/xìn', '分/fēn 份/fèn', '十/shí 使/shǐ', '没/méi 美/měi', '白/bái 百/bǎi', '鱼/yú 雨/yǔ', '国/guó 果/guǒ'];
 const talkId = (unit: Unit) => `talk-${UNITS.indexOf(unit)}`;
@@ -46,22 +45,18 @@ export function shareButton(sound: Blob, name: string, label = 'Share it'): HTML
   return button(label, () => void navigator.share({ files: [file] }).catch(() => {}), 'wide');
 }
 
+/** A minute alone, after the conversation. */
 export function talkScreen(): HTMLElement {
   const today = todayText();
   const plan = state.plan!;
   const unit = talkUnit(today);
   const { topic, cover, lines } = unit.talk;
   const at = UNITS.indexOf(unit);
-  /** After the conversation of the day it is one minute. Extra practice is all three. */
-  const alone = dayRecord(state, today).conversation?.now === 'alone';
-  const takes = alone ? TAKES.slice(0, 1) : TAKES;
-  const part = alone ? 'talk' : 'extra';
   const view = h('div', { class: 'work' });
   const show = (title: string, note: string, close: () => void, ...content: Child[]) => {
     view.replaceChildren(topBar(title, note, close), h('div', { class: 'tap' }, ...content));
     scrollTo(0, 0);
   };
-  const stop = () => askToStop('Every round you finished counts.', leave);
   paint('green');
 
   function prepare(): void {
@@ -76,7 +71,7 @@ export function talkScreen(): HTMLElement {
     void loadRecording(talkId(unit)).then((sound) => sound && old.replaceChildren(h('h2', {}, 'Your last recording'), player(sound, 'Your last recording')));
     show('On your own', '', leave,
       h('h1', {}, topic),
-      h('p', { class: 'muted' }, `${takes.length > 1 ? 'You say it three times: in 60, 45 and 30 seconds.' : 'You talk for one minute.'} Only you hear the recording.`),
+      h('p', { class: 'muted' }, 'You talk for one minute. Only you hear the recording.'),
       questions(cover),
       lines.length > 0 && h('h2', {}, 'You could say'),
       lines.length > 0 && models(lines),
@@ -89,41 +84,29 @@ export function talkScreen(): HTMLElement {
         foldOut('Warm up your tones',
           h('p', { class: 'muted' }, 'Say each pair after the voice.'),
           h('ul', { class: 'words' }, ...PAIRS.map(tonePair)))),
-      h('div', { class: 'onward' }, button('I’m ready', () => speak(0), 'primary next')));
+      h('div', { class: 'onward' }, button('I’m ready', speak, 'primary next')));
   }
 
-  function speak(i: number): void {
-    show(topic, takes.length > 1 ? `Round ${i + 1} of ${takes.length}` : '', i ? stop : prepare,
+  function speak(): void {
+    show(topic, '', prepare,
       plan.notes[at] ? h('p', { class: 'notes' }, plan.notes[at]!) : questions(cover),
       lines.length > 0 && foldOut('Show the sentences', models(lines)),
-      take(takes[i]!, 'Start talking', (sound) => {
-        credit(part);
-        if (i === 0 && takes.length > 1 && lines.length) mend(sound);
-        else if (i + 1 < takes.length) speak(i + 1);
-        else void rate(sound);
-      }, i === 0 ? 'Mistakes are fine. Keep talking until the time is up.' : 'The same again, a little faster.'));
-  }
-
-  /** One sentence is put right before the second take. */
-  function mend(sound: Blob | null): void {
-    show(topic, '', stop,
-      h('h1', {}, 'Say the hardest sentence three times'),
-      sound && player(sound, 'Round 1'),
-      h('p', { class: 'muted' }, 'Listen to each sentence before you say it.'),
-      models(lines),
-      h('div', { class: 'onward' }, button('Next: 45 seconds', () => speak(1), 'primary next')));
+      take(SECONDS, 'Start talking', (sound) => {
+        credit('talk');
+        void rate(sound);
+      }, 'Mistakes are fine. Keep talking until the time is up.'));
   }
 
   async function rate(sound: Blob | null): Promise<void> {
     const kept = sound ? await saveRecording(talkId(unit), sound) : false;
     const answer = (n: number) => () => {
       plan.talks[at] = n;
-      finish(part, n === 3 ? 'No stops. That is what fluent feels like.' : 'Each round makes the next one easier.', 0);
+      finish('talk', n === 3 ? 'No stops. That is what fluent feels like.' : 'Each round makes the next one easier.', 0);
     };
-    show(topic, '', stop,
+    show(topic, '', leave,
       h('section', { class: 'prompt' },
         h('h1', {}, 'How often did you stop?'),
-        sound && player(sound, 'Your last round'),
+        sound && player(sound, 'Your minute'),
         sound && !kept && h('p', { class: 'muted' }, 'This browser does not keep recordings, so share it now if you want to keep it.'),
         sound && weekday(today) === 7 && h('p', { class: 'muted' }, 'It’s Sunday: send this to your tutor, with two questions for the next lesson.'),
         sound && shareButton(sound, `talk-${today}`)),

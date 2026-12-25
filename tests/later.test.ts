@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../src/lib/dates';
 import { wordsToCheck, wordsToUse } from '../src/lib/goals';
-import { addUnitWords, moveOn, newPlan, UNITS, unitWords, waitingWords } from '../src/lib/plan';
+import { addUnitWords, moveOn, newPlan, UNITS, unitWords } from '../src/lib/plan';
 import { buildKnownSession, buildModeSession, buildSession, dueCount, learnedCount, newWords, weakWords } from '../src/lib/scheduler';
 import { emptyState, parseState } from '../src/lib/store';
 import type { State, Word } from '../src/lib/types';
@@ -72,7 +72,7 @@ describe('words of a week that can wait', () => {
   it('come with their lesson, but not as words to learn', () => {
     const state = phone();
     begin(state, 1);
-    expect(names(waitingWords(state, UNITS[1]!))).toContain('包子');
+    expect(names(state.words.filter((w) => w.later))).toContain('包子');
     expect(names(unitWords(state, UNITS[1]!))).not.toContain('包子');
     expect(names(newWords(state, '2027-01-04'))).not.toContain('包子');
   });

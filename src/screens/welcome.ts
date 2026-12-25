@@ -8,8 +8,8 @@ import { button, h } from '../ui';
 import { lessonDayPicker, longDate } from './month';
 
 const POINTS: [Look, string][] = [
-  [{ char: '词', colour: 'blue' }, 'Every day is a short list. Do it from top to bottom.'],
-  [{ char: '说', colour: 'green' }, 'Little time? 15 minutes are enough.'],
+  [{ char: '月', colour: 'violet' }, 'Every day has a short list, always in the same order.'],
+  [{ char: '词', colour: 'blue' }, 'The app picks the words you need most. You only press Start.'],
 ];
 
 /** Shown once, before the first day with the plan. */
@@ -34,6 +34,5 @@ export function welcome(): HTMLElement {
         h('li', {}, h('span', { class: 'tile plain hue red' }, flower()), 'Each day you practise gives you a red flower.')),
       h('h2', {}, 'When do you have a lesson?'),
       lessonDayPicker(save),
-      unchecked ? button('Start with the word check', start('check'), 'primary next') : button('Start', start('today'), 'primary next'),
-      unchecked > 0 && button('Look around first', start('today'), 'quiet')));
+      unchecked ? button('Start with the word check', start('check'), 'primary next') : button('Start', start('today'), 'primary next')));
 }

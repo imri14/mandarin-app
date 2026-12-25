@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildKnownSession, buildModeSession, buildSession, buildWordSession, daysToSave, emergencyLeft, mistakePattern, newWords, streak, updateProgress, week, weakWords,
+  buildKnownSession, buildModeSession, buildSession, daysToSave, emergencyLeft, newWords, streak, updateProgress, week, weakWords,
   type Pick,
 } from '../src/lib/scheduler';
 import { emptyState, parseState } from '../src/lib/store';
@@ -60,7 +60,6 @@ describe('the session of the day', () => {
     for (let i = 0; i < 20; i++) {
       const all = [buildSession(state, TODAY, true, random), ...(['listening', 'meaning', 'fromEnglish', 'toPinyin'] as const).map((m) => buildModeSession(state, m, TODAY, random))].flat();
       expect(all.filter((p) => fresh.has(p.itemId) && p.mode !== 'new')).toEqual([]);
-      expect(buildWordSession(state, state.words, TODAY, true, random).filter((p) => fresh.has(p.itemId) && p.mode !== 'new')).toEqual([]);
     }
   });
   it('brings at most eight new words a day, early in the session', () => {
@@ -98,14 +97,13 @@ describe('the session of the day', () => {
   });
 });
 
-it('finds the most common mistake', () => {
+it('keeps a word weak until it was right four times in a row', () => {
   const state = stateWith('学生 xuésheng,student\n书 shū,book');
   const id = state.words[0]!.id;
   for (const d of ['sheng typed as shang', 'xue typed as xie', 'sheng typed as shang']) {
     state.progress[id] = updateProgress(state.progress[id], 'wrong', { spelling: false }, miss(d), TODAY);
   }
   expect(weakWords(state).map((w) => w.word.hanzi)).toEqual(['学生']);
-  expect(mistakePattern(state.progress[id]!)).toEqual({ skill: 'spelling', detail: 'sheng typed as shang' });
   // Four right answers in a row take it off the list, and a tone slip puts it back.
   for (let i = 0; i < 3; i++) state.progress[id] = right(state.progress[id]);
   expect(weakWords(state)).toHaveLength(1);
