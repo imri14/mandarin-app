@@ -8,7 +8,7 @@ import { addPractice, LONG_PAUSE, PAUSE, watch } from './lib/time';
 import { matchBar, paint } from './look';
 import { closeMeaning, watchWords } from './meaning';
 import { addLessonScreen } from './screens/addLesson';
-import { cardsScreen } from './screens/cards';
+import { cardsScreen, studyScreen } from './screens/cards';
 import { conversationScreen } from './screens/conversation';
 import { doneScreen } from './screens/done';
 import { homeworkScreen } from './screens/homework';
@@ -22,6 +22,7 @@ import { quizScreen } from './screens/quiz';
 import { settingsScreen } from './screens/settings';
 import { recordScreen, talkScreen } from './screens/talk';
 import { todayScreen } from './screens/today';
+import { unsureScreen } from './screens/unsure';
 import { walkScreen } from './screens/walk';
 import { weakScreen } from './screens/weak';
 import { wordCheckScreen } from './screens/wordCheck';
@@ -39,6 +40,8 @@ const SCREENS: Record<string, () => HTMLElement> = {
   check: wordCheckScreen,
   weak: weakScreen,
   cards: cardsScreen,
+  unsure: unsureScreen,
+  study: studyScreen,
   walk: walkScreen,
   quiz: quizScreen,
   homework: homeworkScreen,
@@ -51,7 +54,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   lookback: lookBackScreen,
 };
 /** Screens in the middle of something, so they are not drawn again. */
-const ASKING = ['quiz', 'cards', 'walk', 'weak', 'homework', 'paper', 'check', 'listen', 'conversation', 'talk', 'record', 'done'];
+const ASKING = ['quiz', 'cards', 'study', 'walk', 'weak', 'homework', 'paper', 'check', 'listen', 'conversation', 'talk', 'record', 'done'];
 /** Only time on these screens is practice. The one after a step is not, and the listening mode counts its own. */
 const PRACTICE = ASKING.filter((name) => !['done', 'walk'].includes(name));
 /** Here the learner talks or writes on paper for a while. */

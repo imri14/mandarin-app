@@ -30,6 +30,7 @@ const LOOKS: Record<Part, Look> = {
   lesson: { char: '课', colour: 'blue' },
   review: { char: '月', colour: 'red' },
   cards: { char: '学', colour: 'violet' },
+  study: { char: '记', colour: 'coral' },
   extra: { char: '词', colour: 'blue' },
 };
 

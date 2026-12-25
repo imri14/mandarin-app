@@ -37,7 +37,14 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 **Learn new words**, right below the colour field, is always there and belongs to no step: five flashcards for two minutes. One side has the characters, the pinyin and the sound, and a tap turns the card to its meaning and a sentence. **Got it** or a swipe to the right puts it away. **Not yet** or a swipe to the left brings it back a few cards later, until all five are done.
 
 - The cards take the next new words of the plan, so the step New words gets shorter by them. A word that you learned with a card is asked in the rounds from the same day on. It still has to be written from English before it counts as known.
-- You can learn ten words more than the day has room for. After that the cards go over the words you learned last, which changes nothing in your progress.
+- You can learn ten words more than the day has room for.
+
+**Words you don’t know 100%**, below it, has every word that you met and don’t know for sure yet, by what is missing: it went wrong lately, you are still learning it, or you know it but never wrote it from memory. A tap on a word shows what it means. The button studies five of them with the same cards.
+
+- Those that went wrong lately come first. Every set has other words, until all of them had their turn that day.
+- A word that you know by its characters is asked from its English instead: say it, then turn the card.
+- A card moves no word up, because only you say whether you knew it. **Not yet** makes the word come up in the rounds again today. After the cards you can write the five from memory, and that counts.
+- A word leaves the list once it was right on different days and you wrote it from its English without help. New words that you never got right are not on it, because **Learn new words** and the step New words teach those.
 
 **Just listen**, below the list, is for a walk or the car. After one tap the app says a word, leaves time to remember it, says what it means, and then a short sentence with its English. After every five words it asks them once more in short. The app picks the words: weak ones first, then those that were learned lately, and those that were already played today last.
 

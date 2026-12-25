@@ -1,7 +1,8 @@
-import { go, leave } from '../app';
+import { go, leave, startSession } from '../app';
 import { big, readyToDraw } from '../characters';
 import { closing, credit, todayText } from '../flow';
-import { cardsNow, met } from '../lib/cards';
+import { almostKnown, cardsNow, met, SET, studied, studyNow, withoutCard } from '../lib/cards';
+import { shuffle } from '../lib/random';
 import { loadSounds, soundsOf } from '../lib/recordings';
 import { hush, speak } from '../lib/speech';
 import { save, state } from '../lib/store';
@@ -21,18 +22,53 @@ const FLY = 180;
 /** The first card waits this long for the drawings of its characters. */
 const PATIENCE = 400;
 
-/**
- * Flashcards. One side has the characters and the pinyin, the other what they mean. A card that is not known yet comes back,
- * until all of them are.
- */
+/** New words. */
 export function cardsScreen(): HTMLElement {
   const today = todayText();
-  const { words, fresh } = cardsNow(state, today);
+  const words = cardsNow(state, today);
+  return cards('cards', words, false, (word, known) => {
+    if (known) met(state, word, today);
+  }, () => {
+    const more = cardsNow(state, today).length;
+    return closing('cards', `${plural(words.length, 'new word')} learned`, [listOf('Your new words', words)], false, [
+      more ? button(`${more} more cards`, () => go('cards'), 'primary next') : button('Go over them again', () => go('study'), 'primary next'),
+      button('Done', leave, 'quiet'),
+    ]);
+  });
+}
+
+/** Words that were met and are not known for sure. After the cards they can be written from memory, which is what proves them. */
+export function studyScreen(): HTMLElement {
+  const today = todayText();
+  const words = studyNow(state, today);
+  /** Those that did not come at once. */
+  const hard = new Set<Word>();
+  return cards('study', words, true, (word, known) => {
+    if (!known) hard.add(word);
+    studied(state, word, !hard.has(word), today);
+  }, () => {
+    const more = Math.min(SET, withoutCard(state, today).length);
+    const knew = words.length - hard.size;
+    return closing('study', `You knew ${knew} of ${words.length} at once`, [listOf('These words', words)], !knew, [
+      button(`Now write ${words.length > 1 ? 'them' : 'it'} from memory`, () => startSession(shuffle(words).map((w) => ({ mode: 'fromEnglish', itemId: w.id })), 'extra', lookOf('study', today).colour), 'primary next'),
+      h('div', { class: 'row halves' }, more > 0 && button(more > 1 ? `${more} more cards` : '1 more card', () => go('study'), 'quiet'), button('Done', leave, 'quiet')),
+    ]);
+  });
+}
+
+const listOf = (title: string, words: Word[]): HTMLElement =>
+  foldOut(title, h('ul', { class: 'words' }, ...words.map((w) => wordRow(w.hanzi, w.pinyin, showMeanings(w)))));
+
+/**
+ * Flashcards. One side has the characters and the pinyin, the other what they mean. A card that is not known yet comes back,
+ * until all of them are. With `turns`, words that are almost known are asked from their English.
+ */
+function cards(part: 'cards' | 'study', words: Word[], turns: boolean, answered: (word: Word, known: boolean) => void, end: () => HTMLElement): HTMLElement {
   if (!words.length) {
     queueMicrotask(() => go('today'));
     return h('div');
   }
-  paint(lookOf('cards', today).colour);
+  paint(lookOf(part, todayText()).colour);
   const queue = [...words];
   const { view, progress, show } = stage(leave);
   loadSounds(words.flatMap((w) => soundsOf(w.hanzi)));
@@ -41,15 +77,14 @@ export function cardsScreen(): HTMLElement {
     hush();
     progress(words.length - queue.length, words.length);
     const word = queue.shift();
-    if (word) return show(flashcard(word, (known) => {
-      if (known) {
-        met(state, word, today);
-        save();
-      } else queue.splice(AGAIN_AFTER, 0, word);
+    if (word) return show(flashcard(word, turns && almostKnown(state, word), (known) => {
+      answered(word, known);
+      save();
+      if (!known) queue.splice(AGAIN_AFTER, 0, word);
       next();
     }));
-    credit('cards');
-    view.replaceWith(result(words, fresh));
+    credit(part);
+    view.replaceWith(end());
     scrollTo(0, 0);
   }
 
@@ -58,11 +93,13 @@ export function cardsScreen(): HTMLElement {
 }
 
 /** One card. A tap turns it. After that a button says how it went, or the card is pushed to its side. */
-function flashcard(word: Word, answer: (known: boolean) => void): HTMLElement {
+function flashcard(word: Word, fromEnglish: boolean, answer: (known: boolean) => void): HTMLElement {
   let turned = false;
   let gone = false;
-  const front = h('section', { class: 'side' }, big(word.hanzi), h('div', { class: 'spoken' }, py(word.pinyin, 'under'), speakerButton(word.hanzi)), h('p', { class: 'muted' }, 'Tap to see what it means'));
-  const back = h('section', { class: 'side', inert: true }, ...only([picture(word), h('p', { class: 'text' }, showMeanings(word)), exampleRow(word)]));
+  const chinese = [big(word.hanzi), h('div', { class: 'spoken' }, py(word.pinyin, 'under'), speakerButton(word.hanzi))];
+  const meaning = [picture(word), h('p', { class: 'text' }, showMeanings(word))];
+  const front = h('section', { class: 'side' }, ...only(fromEnglish ? meaning : chinese), h('p', { class: 'muted' }, fromEnglish ? 'Say it in Chinese, then tap' : 'Tap to see what it means'));
+  const back = h('section', { class: 'side', inert: true }, ...only([...(fromEnglish ? chinese : meaning), exampleRow(word)]));
   const card = h('div', { class: 'flashcard' }, h('div', { class: 'sides' }, front, back));
 
   // On this side a tap on a word turns the card, too. It does not give the answer away.
@@ -123,14 +160,6 @@ function flashcard(word: Word, answer: (known: boolean) => void): HTMLElement {
     if (Math.abs(moved) < 8 && !(e.target as Element).closest('button')) turn();
   });
 
-  void speak(word.hanzi);
+  if (!fromEnglish) void speak(word.hanzi);
   return h('div', { class: 'tap' }, card, h('div', { class: 'answer' }, turnIt));
-}
-
-function result(words: Word[], fresh: boolean): HTMLElement {
-  return closing(
-    'cards',
-    fresh ? `${plural(words.length, 'new word')} learned` : `You went over ${plural(words.length, 'word')}`,
-    [foldOut(fresh ? 'Your new words' : 'Your words', h('ul', { class: 'words' }, ...words.map((w) => wordRow(w.hanzi, w.pinyin, showMeanings(w)))))],
-  );
 }

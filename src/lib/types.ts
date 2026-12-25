@@ -81,6 +81,8 @@ export interface Progress {
   recalled?: boolean;
   /** The last day it was written from English without help, or asked in the weekly check. */
   checked?: string;
+  /** The last day it was on a flashcard of the words that are not known for sure. */
+  card?: string;
   skills: Partial<Record<Skill, { right: number; wrong: number }>>;
   recentMistakes: Mistake[];
 }
@@ -140,6 +142,7 @@ export type Part =
   | 'review'
   /** Flashcards with new words, whenever there is time. */
   | 'cards'
+  | 'study'
   | 'extra';
 
 /** The last time a word was written by hand and checked on a photo, and how often in a row it could be read. */

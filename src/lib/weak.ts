@@ -41,6 +41,10 @@ function mainReason(p: Progress, all: Map<Reason, number>): Reason {
   return skill === 'grammar' ? 'meaning' : skill;
 }
 
+/** Words that were met and are not known for sure: not known yet, or never written from memory. */
+export const unsureWords = (state: State): Word[] =>
+  activeWords(state).filter((w) => !isFresh(state.progress[w.id]) && !knowsWell(state.progress[w.id]));
+
 /**
  * The words that need work most: those that went wrong lately, and then taught words that were never written from
  * memory, the ones for the next conversation first. A word that was never right is a new word, and has its place there.
@@ -55,9 +59,7 @@ export function weakToday(state: State, today: string, count = WEAK_ROUND): Weak
   if (missed.length >= count) return missed;
   /** Those that are due come first, so that they do not pile up, and then the ones that were not seen for longest. */
   const seen = (w: Word) => `${isDue(state.progress[w.id], today) ? 0 : 1} ${state.progress[w.id]?.lastSeen}`;
-  const unsure = activeWords(state)
-    .filter((w) => !isFresh(state.progress[w.id]) && !knowsWell(state.progress[w.id]))
-    .sort((a, b) => seen(a).localeCompare(seen(b)));
+  const unsure = unsureWords(state).sort((a, b) => seen(a).localeCompare(seen(b)));
   const rest = [...new Set([...(state.plan ? conversationWords(state, today) : []), ...unsure])]
     .filter((w) => !knowsWell(state.progress[w.id]) && !missed.some((m) => m.word === w));
   return [...missed, ...rest.slice(0, count - missed.length).map((word): WeakWord => ({ word, reason: 'memory', missed: false }))];
