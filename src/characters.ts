@@ -1,6 +1,6 @@
 import { cut } from './lib/glossary';
-import { state } from './lib/store';
-import { fitted, h, svg, zh } from './ui';
+import { save, state } from './lib/store';
+import { button, fitted, h, icon, ICONS, svg, zh } from './ui';
 
 /** A character as it is written by hand: the outline of each stroke in order, and the line that the brush follows. */
 interface Drawing {
@@ -40,24 +40,24 @@ const PAPER = 'translate(0 900) scale(1 -1)';
 const outline = (d: string, cls = ''): SVGElement => svg('path', { d, class: cls });
 const drawn = (...inside: SVGElement[]): SVGElement => svg('svg', { viewBox: '0 0 1024 1024', 'aria-hidden': 'true' }, svg('g', { transform: PAPER }, ...inside));
 
-/** Seconds for one stroke, by its length, and between two of them. */
-const secondsFor = (length: number): number => 0.12 + length / 2400;
-const REST = 0.07;
-/** A long word is written faster, so that it never takes longer than this. */
-const LONGEST = 4.5;
+/** Seconds for one stroke, by its length, and between two of them. That is about as fast as a teacher writes on the board. */
+const secondsFor = (length: number): number => 0.22 + length / 1300;
+const REST = 0.16;
+/** The learner chooses how fast it goes. A tap on the button takes the next one. */
+const PACES = [['Normal', 1], ['Slow', 0.5], ['Fast', 2]] as const;
+const paceNow = (): number => Math.max(0, PACES.findIndex(([, pace]) => pace === state.writing));
 
 let clips = 0;
 
 /** The whole word in a pale colour, and then every stroke of it in ink, one after the other. */
 function writing(all: Drawing[]): SVGElement[] {
   const lengths = all.map(({ medians }) => medians.map((m) => m.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - m[i]![0], y - m[i]![1]), 0)));
-  const total = lengths.flat().reduce((sum, length) => sum + secondsFor(length) + REST, 0);
-  const speed = Math.min(1, LONGEST / total);
+  const [, pace] = PACES[paceNow()]!;
   let at = 0.25;
   return all.map(({ strokes, medians }, n) => {
     const ink = strokes.flatMap((stroke, i) => {
       const length = Math.round(lengths[n]![i]!);
-      const time = secondsFor(length) * speed;
+      const time = secondsFor(length) / pace;
       const id = `stroke-${++clips}`;
       const clip = svg('clipPath', { id }, outline(stroke));
       const brush = svg('path', {
@@ -69,7 +69,7 @@ function writing(all: Drawing[]): SVGElement[] {
       at += time;
       const dry = outline(stroke, 'dry');
       dry.setAttribute('style', `animation-delay:${at.toFixed(2)}s`);
-      at += REST * speed;
+      at += REST / pace;
       return [clip, brush, dry];
     });
     return drawn(...strokes.map((stroke) => outline(stroke, 'pale')), ...ink);
@@ -101,4 +101,24 @@ export function big(hanzi: string, write = false): HTMLElement {
   if (!draw() && write) void readyToDraw([hanzi]).then(() => drawingsOf(hanzi) && draw());
   if (write) view.addEventListener('click', draw);
   return view;
+}
+
+/** A word that is written, and a button for how fast. The button is only there if the strokes are. */
+export function written(hanzi: string): { word: HTMLElement; pace: HTMLElement } {
+  const word = big(hanzi, true);
+  const pace = h('span', { class: 'pace', hidden: true });
+  const draw = (): void => {
+    const [name] = PACES[paceNow()]!;
+    const next = button('', () => {
+      state.writing = PACES[(paceNow() + 1) % PACES.length]![1];
+      save();
+      draw();
+      word.click();
+    }, 'small', { 'aria-label': `Writing speed: ${name}. Change it` });
+    next.append(icon(ICONS.pen), name);
+    pace.replaceChildren(next);
+  };
+  draw();
+  if (isWord(hanzi)) void readyToDraw([hanzi]).then(() => (pace.hidden = !drawingsOf(hanzi)));
+  return { word, pace };
 }

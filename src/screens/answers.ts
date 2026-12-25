@@ -1,4 +1,4 @@
-import { big } from '../characters';
+import { big, written } from '../characters';
 import picturesJson from '../data/pictures.json';
 import { exampleFor } from '../lib/examples';
 import type { Question } from '../lib/questions';
@@ -19,13 +19,14 @@ export const picture = (word: Word): HTMLElement | null =>
 /** Everything about one word, with its sound. The characters are written stroke by stroke. */
 export function card(word: Word, ask: string, twin?: Word): HTMLElement {
   void speak(word.hanzi);
+  const drawn = written(word.hanzi);
   return h(
     'section',
     { class: 'prompt card' },
     h('p', { class: 'ask' }, ask),
     picture(word),
-    big(word.hanzi, true),
-    h('div', { class: 'spoken' }, py(word.pinyin, 'under'), speakerButton(word.hanzi)),
+    drawn.word,
+    h('div', { class: 'spoken' }, py(word.pinyin, 'under'), speakerButton(word.hanzi), drawn.pace),
     h('p', { class: 'text' }, showMeanings(word)),
     twin && h('p', { class: 'muted' }, zh(twin.hanzi), ' ', py(twin.pinyin), ' is right too.'),
   );

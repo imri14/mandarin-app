@@ -242,5 +242,7 @@ export interface State {
   lastExport: string | null;
   /** Numbers, times and dates are answered with the normal keyboard, not the character keys. Unset until it is chosen. */
   keyboard?: boolean;
+  /** How fast characters are written on the screen: 0.5 is slow and 2 is fast. Missing until it is changed. */
+  writing?: number;
   plan?: PlanRecord;
 }
