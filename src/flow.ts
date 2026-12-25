@@ -8,7 +8,7 @@ import { buildLesson, lessonWords } from './lib/lessons';
 import { buildListening } from './lib/listening';
 import { buildMixups, type Mixup } from './lib/mixups';
 import { moreToday, noteMore, type More } from './lib/more';
-import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
+import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, partMinutes, phase } from './lib/plan';
 import { shuffle } from './lib/random';
 import { buildKnownSession, buildModeSession, buildSession, isFresh, streak, type Pick } from './lib/scheduler';
 import { canSpeak } from './lib/speech';
@@ -35,7 +35,7 @@ const ROUNDS: Partial<Record<Part, (today: string, listen: boolean) => Pick[]>> 
   weekly: (today) => buildWeekly(state, today),
   session: (today, listen) => buildSession(state, today, listen),
   listening: (today, listen) => (listen ? buildListening(state, today) : buildModeSession(state, 'meaning', today)),
-  recall: (today) => buildModeSession(state, recallMode(today), today, Math.random, 20, recallMode(today) === 'fromEnglish' ? wantedWords(today) : []),
+  recall: (today) => buildModeSession(state, recallMode(today), today, Math.random, 2 * partMinutes(state, 'recall'), recallMode(today) === 'fromEnglish' ? wantedWords(today) : []),
   write: (today) => buildLesson(state, today),
   // Eight of this week's numbers, half of them by ear, then three sentences that use them.
   numbers: (today, listen) => [...buildNumbers(state, drillsToday(state.plan, today), listen, 8), ...buildModeSession(state, 'build', today, Math.random, 3)],
@@ -69,7 +69,7 @@ function startWeak(today: string): void {
 }
 /** The sounds that are mixed up come first, because they are quick. */
 export function startWeakRound(words: WeakWord[], mixups: Mixup[]): void {
-  startSession([...buildMixups(mixups), ...buildWeak(state, words, canSpeak())], 'weak', lookOf('weak', todayText()).colour);
+  startSession([...buildMixups(mixups), ...buildWeak(words, canSpeak())], 'weak', lookOf('weak', todayText()).colour);
 }
 
 /** Opens whatever finishes a step of the day, or with `more` the same on top of it. A round that was stopped goes on where it was. */

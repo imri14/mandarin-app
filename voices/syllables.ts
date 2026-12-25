@@ -11,7 +11,7 @@ const TONES = [1, 2, 3, 4] as const;
 export function syllables(): string[] {
   const words = [
     ...starterLessons.flatMap((l) => l.words),
-    ...UNITS.flatMap((u) => [...(u.words ?? []), ...(u.small ?? [])]).map((l) => parseLine(l) as unknown as { hanzi: string; pinyin: string }),
+    ...UNITS.flatMap((u) => [...(u.words ?? []), ...(u.small ?? []), ...(u.more ?? [])]).map((l) => parseLine(l) as unknown as { hanzi: string; pinyin: string }),
   ];
   const own = new Set(words.flatMap((w) => splitPinyin(w.pinyin, w.hanzi).syllables).filter((s) => s.letters !== 'r').map((s) => nameOf(markSyllable(s.letters, s.tone))));
   const every = [...SYLLABLES].flatMap((letters) => TONES.map((tone) => `${letters}${tone}`));

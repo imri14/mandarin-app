@@ -27,7 +27,7 @@ export function welcome(): HTMLElement {
     h('section', { class: 'banner hello' },
       flower(),
       h('h1', {}, 'Your month of Mandarin'),
-      h('p', {}, phase(plan, today) === 'warmup' ? `It starts on ${longDate(plan.start)}. Until then you warm up with the words you know.` : 'It starts today.')),
+      h('p', {}, phase(plan, today) === 'warmup' ? `It starts on ${longDate(plan.start)}. Until then you check the words you know and learn the first new ones.` : 'It starts today.')),
     h('div', { class: 'sheet' },
       h('ul', { class: 'points' },
         ...POINTS.map(([look, text]) => h('li', {}, tile(look), text)),

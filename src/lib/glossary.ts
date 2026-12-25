@@ -28,7 +28,6 @@ const EXTRA: Record<string, Meaning> = {
   ...Object.fromEntries(DAYS.flatMap(([day, pinyin, english]) => [[`周${day}`, { pinyin: `zhōu${pinyin}`, english }], [`礼拜${day}`, { pinyin: `lǐbài${pinyin}`, english }]])),
   周日: { pinyin: 'zhōurì', english: 'Sunday' },
   礼拜天: { pinyin: 'lǐbàitiān', english: 'Sunday' },
-  今晚: { pinyin: 'jīnwǎn', english: 'tonight' },
   蛋糕: { pinyin: 'dàngāo', english: 'cake' },
   ...CITIES,
   周: { pinyin: 'zhōu', english: 'week' },
@@ -45,7 +44,7 @@ const EXTRA: Record<string, Meaning> = {
 /** Every word that the app teaches, now or in a later week. */
 const LISTED = (() => {
   const all = new Map<string, Meaning[]>(Object.entries(EXTRA).map(([hanzi, meaning]) => [hanzi, [meaning]]));
-  const lines = UNITS.flatMap((u) => [...(u.small ?? []), ...(u.words ?? []), ...(u.phrases ?? []), ...(u.later ?? [])]).map((l) => parseLine(l) as ParsedWord);
+  const lines = UNITS.flatMap((u) => [...(u.small ?? []), ...(u.words ?? []), ...(u.phrases ?? []), ...(u.more ?? []), ...(u.later ?? [])]).map((l) => parseLine(l) as ParsedWord);
   for (const { hanzi, pinyin, english } of [...starterLessons.flatMap((l) => l.words), ...lines]) {
     const before = all.get(hanzi) ?? [];
     if (!before.some((m) => pinyinKey(m.pinyin, hanzi) === pinyinKey(pinyin, hanzi))) all.set(hanzi, [...before, { pinyin, english }]);

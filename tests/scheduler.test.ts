@@ -65,13 +65,13 @@ describe('the session of the day', () => {
       expect(all.filter((p) => fresh.has(p.itemId) && p.mode !== 'new')).toEqual([]);
     }
   });
-  it('brings at most eight new words a day, early in the session', () => {
+  it('brings at most eight new words in a round and fifteen a day, early in the session', () => {
     const state = reviewed(30);
     stateWith(list(100, 20), 'Lesson 2', state);
     const picks = buildSession(state, TODAY, true, seeded());
     expect(modes(picks).new).toBe(8);
     expect(picks.map((p) => p.mode).lastIndexOf('new')).toBeLessThan(16);
-    state.days[TODAY] = { answered: 0, correct: 0, taught: 6 };
+    state.days[TODAY] = { answered: 0, correct: 0, taught: 13 };
     expect(newWords(state, TODAY)).toHaveLength(2);
   });
   it('asks a word from a low box before one from a high box', () => {

@@ -35,7 +35,7 @@ export function expert(): State {
   const state = emptyState();
   seedStarterWords(state, NOW);
   state.plan = { ...newPlan(TODAY), start: TODAY, unit: UNITS.length - 1 };
-  addUnitWords(state, TODAY, NOW);
+  addUnitWords(state, NOW);
   for (const w of state.words) state.progress[w.id] = { ...checkedProgress('known', TODAY), recalled: true };
   return state;
 }

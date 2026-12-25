@@ -1,8 +1,8 @@
 import { go, leave } from '../app';
 import { readyToDraw } from '../characters';
 import { closing, credit, todayText } from '../flow';
-import { CHECK_ROUND, wordsToCheck } from '../lib/goals';
-import { dayRecord } from '../lib/plan';
+import { CHECK_ROUND } from '../lib/goals';
+import { dayRecord, wordsToCheck } from '../lib/plan';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { checkedProgress, inLessonOrder, type CheckResult } from '../lib/wordCheck';

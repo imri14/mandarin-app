@@ -1,6 +1,6 @@
 import { dialogueToday, checkMinutes, CHECK_ROUND, recallMode, tonesText, uncheckedCount, weakText } from './goals';
 import { canTakePhoto, LEAST, wordsToWrite } from './paper';
-import { dayRecord, drillsToday } from './plan';
+import { dayRecord, drillsToday, partMinutes } from './plan';
 import { dueCount, isFresh, newWords } from './scheduler';
 import { TONES_PROGRESS } from './tones';
 import type { Part, State } from './types';
@@ -48,7 +48,7 @@ function helpful(state: State, today: string, canListen: boolean, canPhoto: bool
 
   if (activeWords(state).some((w) => !isFresh(state.progress[w.id]))) {
     const reading = recallMode(today) === 'toPinyin';
-    more.push({ part: 'recall', title: reading ? 'Read the characters' : 'Words from memory', why: reading ? 'Read words without pinyin, to need it less' : 'Words you write from memory come faster when you talk', minutes: 10 });
+    more.push({ part: 'recall', title: reading ? 'Read the characters' : 'Words from memory', why: reading ? 'Read words without pinyin, to need it less' : 'Words you write from memory come faster when you talk', minutes: partMinutes(state, 'recall') });
   }
   more.push({ part: 'dialogue', title: 'Dialogue', why: `Listen to “${dialogueToday(state, today).title}” and say it`, minutes: 10 });
   return more;

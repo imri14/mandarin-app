@@ -16,7 +16,7 @@ function phone(share = 1): State {
   seedStarterWords(state, NOW);
   state.plan = newPlan(TODAY);
   moveOn(state, 0, MONDAY, new Date(`${MONDAY}T09:00:00`));
-  addUnitWords(state, MONDAY, NOW);
+  addUnitWords(state, NOW);
   const words = activeWords(state);
   for (const w of words.slice(0, Math.ceil(words.length * share))) state.progress[w.id] = checkedProgress('known', TODAY, seeded());
   return state;

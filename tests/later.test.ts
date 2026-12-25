@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../src/lib/dates';
-import { wordsToCheck, wordsToUse } from '../src/lib/goals';
-import { addUnitWords, moveOn, newPlan, UNITS, unitWords } from '../src/lib/plan';
+import { wordsToUse } from '../src/lib/goals';
+import { addUnitWords, moveOn, newPlan, UNITS, unitWords, wordsToCheck } from '../src/lib/plan';
 import { buildKnownSession, buildModeSession, buildSession, dueCount, isFresh, newWords, weakWords } from '../src/lib/scheduler';
 import { emptyState, parseState } from '../src/lib/store';
 import type { State, Word } from '../src/lib/types';
@@ -84,7 +84,7 @@ describe('words of a week that can wait', () => {
     begin(state, 5);
     expect(find(state, '那边').later).toBeUndefined();
     setLater(state, find(state, '那边'), true);
-    addUnitWords(state, addDays(MONDAY, 36), at(addDays(MONDAY, 36)));
+    addUnitWords(state, at(addDays(MONDAY, 36)));
     expect(find(state, '那边').later).toBe(true);
   });
   it('are put off once on a phone that already had them', () => {
@@ -105,7 +105,7 @@ describe('words of a week that can wait', () => {
 describe('the order of new words', () => {
   it('begins with those that the conversation needs first', () => {
     const state = phone();
-    addUnitWords(state, MONDAY, at(MONDAY));
+    addUnitWords(state, at(MONDAY));
     const first = unitWords(state, UNITS[0]!).map((w) => w.hanzi);
     expect(first.slice(0, 4)).toEqual(['在', '星期', '周末', '都']);
     // Said in no conversation of this week.

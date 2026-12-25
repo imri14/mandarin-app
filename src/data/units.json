@@ -5,6 +5,7 @@
   "lesson": 5,
   "small": ["在 zài,at / in / to be at", "去 qù,to go", "来 lái,to come", "想 xiǎng,to want to / to think / to miss", "都 dōu,all / both", "我们 wǒmen,we / us", "吃 chī,to eat", "说 shuō,to say / to speak", "知道 zhīdào,to know", "可以 kěyǐ,may / can", "能 néng,can / to be able to", "吧 ba,let’s / suggestion (particle)", "朋友 péngyou,friend", "周末 zhōumò,weekend", "生日 shēngrì,birthday"],
   "phrases": ["对不起 duìbuqǐ,sorry", "没关系 méi guānxi,it’s okay / never mind", "请再说一遍 qǐng zài shuō yí biàn,please say it again"],
+  "more": ["早上好 zǎoshang hǎo,good morning", "晚安 wǎn'ān,good night", "不好意思 bù hǎoyìsi,sorry / excuse me", "很多 hěn duō,many / a lot", "有人 yǒu rén,someone"],
   "talk": {"topic": "My week, day by day", "minutes": 1, "cover": ["Which days do you work or study?", "Which day do you rest?", "What do you like doing on your day off?"], "lines": ["星期一我上课。|Xīngqīyī wǒ shàngkè.|On Monday I have class.", "星期三我学习中文。|Xīngqīsān wǒ xuéxí Zhōngwén.|On Wednesday I study Chinese.", "星期六我休息，我喜欢看电影。|Xīngqīliù wǒ xiūxi, wǒ xǐhuān kàn diànyǐng.|On Saturday I rest. I like watching films."]},
   "numbers": {"focus": "Days and dates", "kinds": ["weekday", "monthDay", "fullDate"]}
  },
@@ -15,6 +16,7 @@
   "words": ["手机 shǒujī,cell phone / mobile phone", "电话 diànhuà,telephone / phone call", "东西 dōngxi,thing / things", "超市 chāoshì,supermarket", "坐 zuò,to sit / to take (a bus or taxi)", "好吃 hǎochī,delicious / tasty"],
   "small": ["了 le,finished / changed (particle)", "还 hái,still / also", "你们 nǐmen,you (plural)", "到 dào,to arrive / until", "跟 gēn,with", "一起 yìqǐ,together", "没 méi,not (past) / haven’t", "觉得 juéde,to feel / to think", "但是 dànshì,but", "可能 kěnéng,maybe / possible", "就 jiù,then / just / right away", "给 gěi,to give / for", "小时 xiǎoshí,hour"],
   "phrases": ["喂 wèi,hello (on the phone)", "没问题 méi wèntí,no problem", "听不懂 tīng bu dǒng,I don’t understand (what you say)"],
+  "more": ["高 gāo,tall / high", "长 cháng,long", "慢 màn,slow", "错 cuò,wrong", "忘 wàng,to forget", "看到 kàndào,to see (notice)", "听到 tīngdào,to hear (notice)", "听说 tīngshuō,I heard that", "回去 huíqù,to go back", "过来 guòlái,to come over", "家里 jiālǐ,in the home", "多久 duōjiǔ,how long (time)", "办法 bànfǎ,way / solution", "聊天 liáotiān,to chat"],
   "also": ["号 hào,number"],
   "later": ["些 xiē,some / a few", "牛奶 niúnǎi,milk", "晚饭 wǎnfàn,dinner", "那边 nàbiān,there / over there", "包子 bāozi,steamed bun", "非常 fēicháng,very / extremely", "米饭 mǐfàn,rice (cooked)", "出租车 chūzūchē,taxi"],
   "talk": {"topic": "Where I want to go, and with whom", "minutes": 1, "cover": ["Where do you want to go this week?", "Who do you want to go with?", "What do you want to do or buy there?"], "lines": ["我想去超市买东西。|Wǒ xiǎng qù chāoshì mǎi dōngxi.|I want to go to the supermarket to buy some things.", "我想跟朋友一起去。|Wǒ xiǎng gēn péngyou yìqǐ qù.|I want to go with a friend.", "我觉得星期六下午三点可以。|Wǒ juéde xīngqīliù xiàwǔ sān diǎn kěyǐ.|I think Saturday at three in the afternoon is fine."]},
@@ -27,6 +29,7 @@
   "words": ["见 jiàn,to meet / to see", "事 shì,matter / thing to do", "上班 shàngbān,to go to work / to start work", "课 kè,class / lesson", "里 lǐ,in / inside", "医院 yīyuàn,hospital"],
   "small": ["怎么 zěnme,how", "谁 shéi,who", "时候 shíhou,time / moment", "太 tài,too", "最近 zuìjìn,recently / lately", "有时候 yǒu shíhou,sometimes", "工作 gōngzuò,to work / job", "所以 suǒyǐ,so / that’s why", "还有 háiyǒu,and also / there is also", "还是 háishi,or (in a question)", "自己 zìjǐ,oneself / self", "比较 bǐjiào,fairly / comparatively", "年 nián,year", "以前 yǐqián,before / in the past"],
   "phrases": ["真的 zhēn de,for real / true", "什么意思 shénme yìsi,what does it mean"],
+  "more": ["之前 zhīqián,before (something)", "之后 zhīhòu,after (something)", "出来 chūlái,to come out", "起来 qǐlái,to get up", "只有 zhǐyǒu,to have only", "路 lù,road / way", "房子 fángzi,house", "机会 jīhuì,chance", "礼物 lǐwù,present / gift", "年轻 niánqīng,young", "老板 lǎobǎn,boss", "麻烦 máfan,trouble / troublesome", "练习 liànxí,to practise", "担心 dānxīn,to worry", "照片 zhàopiàn,photo", "颜色 yánsè,colour", "开心 kāixīn,happy / having fun", "帮忙 bāngmáng,to help out"],
   "later": ["电影院 diànyǐngyuàn,cinema / movie theater", "下课 xiàkè,to finish class", "店 diàn,shop / store", "后 hòu,after / later"],
   "talk": {"topic": "My day, hour by hour", "minutes": 1, "cover": ["When do you get up and go to sleep?", "What do you do in the morning?", "What do you do in the evening?"], "lines": ["我早上七点起床。|Wǒ zǎoshang qī diǎn qǐchuáng.|I get up at seven in the morning.", "中午十二点半我吃饭。|Zhōngwǔ shí’èr diǎn bàn wǒ chīfàn.|At half past twelve I eat.", "晚上十一点一刻我睡觉。|Wǎnshang shíyī diǎn yí kè wǒ shuìjiào.|At a quarter past eleven at night I go to sleep."]},
   "numbers": {"focus": "Clock times", "kinds": ["hour", "minute", "part"]}
@@ -38,7 +41,8 @@
   "words": ["小 xiǎo,small / little", "学校 xuéxiào,school", "漂亮 piàoliang,pretty / beautiful", "医生 yīshēng,doctor"],
   "small": ["认识 rènshi,to know (a person)", "高兴 gāoxìng,happy / glad", "住 zhù,to live / to stay", "累 lèi,tired", "再 zài,again", "走 zǒu,to walk / to leave", "用 yòng,to use", "已经 yǐjīng,already", "告诉 gàosu,to tell", "如果 rúguǒ,if", "应该 yīnggāi,should / ought to", "一下 yíxià,a moment / briefly", "最 zuì,most / the most", "就是 jiùshì,exactly / it’s just that", "一点儿 yìdiǎnr,a little / some"],
   "phrases": ["慢一点儿 màn yìdiǎnr,more slowly / slower", "怎么说 zěnme shuō,how do you say it"],
-  "later": ["房间 fángjiān,room", "外 wài,outside", "看见 kànjiàn,to see", "桌子 zhuōzi,table / desk", "书店 shūdiàn,bookstore / bookshop", "前 qián,in front / before", "午饭 wǔfàn,lunch", "饭 fàn,meal / food", "病人 bìngrén,patient / sick person"],
+  "more": ["最好 zuìhǎo,had better / the best", "介绍 jièshào,to introduce", "打开 dǎkāi,to open", "讲 jiǎng,to tell / to explain", "洗手间 xǐshǒujiān,toilet / bathroom", "进来 jìnlái,to come in", "洗澡 xǐzǎo,to take a shower", "手 shǒu,hand", "洗 xǐ,to wash", "教 jiāo,to teach", "城市 chéngshì,city", "父母 fùmǔ,parents", "男生 nánshēng,boy / young man", "女生 nǚshēng,girl / young woman", "结婚 jiéhūn,to get married", "聪明 cōngming,clever / smart", "办公室 bàngōngshì,office", "银行 yínháng,bank", "参加 cānjiā,to take part / to join in", "眼睛 yǎnjing,eyes", "头发 tóufa,hair"],
+  "later": ["外 wài,outside", "看见 kànjiàn,to see", "桌子 zhuōzi,table / desk", "书店 shūdiàn,bookstore / bookshop", "前 qián,in front / before", "午饭 wǔfàn,lunch", "饭 fàn,meal / food", "病人 bìngrén,patient / sick person"],
   "talk": {"topic": "The people I know and where they work", "minutes": 1, "cover": ["Who are the people you see most?", "What do they do, and where?", "What are they like?"], "lines": ["他在医院工作。|Tā zài yīyuàn gōngzuò.|He works at a hospital.", "我朋友在学校工作。|Wǒ péngyou zài xuéxiào gōngzuò.|My friend works at a school.", "我的老师很忙。|Wǒ de lǎoshī hěn máng.|My teacher is very busy."]},
   "numbers": {"focus": "Up to 999", "kinds": ["n99", "n999"]}
  },
@@ -48,7 +52,8 @@
   "reviews": [5, 6, 7, 8],
   "words": ["大家 dàjiā,everyone", "没事 méishì,it’s nothing / no problem", "请问 qǐngwèn,excuse me / may I ask", "哪 nǎ,which"],
   "small": ["怎么样 zěnmeyàng,how is it / how about it", "有点儿 yǒudiǎnr,a bit / rather", "问题 wèntí,question / problem", "其实 qíshí,actually / in fact", "这样 zhèyàng,like this / this way", "感觉 gǎnjué,to feel (well or tired) / a feeling", "需要 xūyào,to need", "找 zhǎo,to look for", "地方 dìfang,place", "特别 tèbié,especially / special", "一定 yídìng,definitely / surely", "一样 yíyàng,the same", "快 kuài,fast / quick", "别 bié,don’t (do that)", "那个 nàge,that one"],
-  "later": ["同学 tóngxué,classmate", "国 guó,country"],
+  "more": ["不过 búguò,however", "而且 érqiě,and what’s more", "找到 zhǎodào,to have found", "相信 xiāngxìn,to believe", "决定 juédìng,to decide", "简单 jiǎndān,simple", "清楚 qīngchu,clear / to know clearly", "奇怪 qíguài,strange", "放松 fàngsōng,to relax", "害怕 hàipà,to be afraid", "小心 xiǎoxīn,to be careful", "慢慢 mànmàn,slowly", "习惯 xíguàn,to get used to / habit", "楼 lóu,building / floor (of a building)", "可惜 kěxī,what a pity", "有用 yǒuyòng,useful", "随便 suíbiàn,as you like", "欢迎 huānyíng,welcome", "好好 hǎohǎo,properly"],
+  "later": ["国 guó,country"],
   "talk": {"topic": "Your two weakest talks", "minutes": 1, "cover": ["Which two talks did you stop in most?", "Do the first one until Wednesday and the second one from Thursday."], "lines": []},
   "numbers": {"focus": "Mixed", "kinds": []}
  },
@@ -58,6 +63,7 @@
   "lesson": 9,
   "words": ["上 shàng,on / up / last (week or month)", "第 dì,prefix for order (第一 is first)", "玩 wán,to play / to have fun", "电视 diànshì,TV / television", "狗 gǒu,dog", "唱歌 chànggē,to sing"],
   "small": ["下 xià,under / down / next (week or month)", "里面 lǐmiàn,inside", "外面 wàimiàn,outside", "那边 nàbiān,there / over there", "这里 zhèlǐ,here", "从 cóng,from", "先 xiān,first (before something else)", "等 děng,to wait", "开始 kāishǐ,to start / to begin", "出去 chūqù,to go out", "回来 huílái,to come back", "以后 yǐhòu,later on / in the future"],
+  "more": ["同学 tóngxué,classmate", "房间 fángjiān,room", "旁边 pángbiān,next to / beside", "下面 xiàmiàn,below", "前面 qiánmiàn,in front / ahead", "后面 hòumiàn,behind", "上次 shàngcì,last time", "下次 xiàcì,next time", "第一次 dì yī cì,the first time", "游戏 yóuxì,game", "故事 gùshi,story", "视频 shìpín,video", "继续 jìxù,to go on / to continue", "离开 líkāi,to leave (a place)", "跑 pǎo,to run", "搬家 bānjiā,to move (house)", "跳舞 tiàowǔ,to dance", "游泳 yóuyǒng,to swim"],
   "later": ["前边 qiánbian,in front / the front", "边 biān,side / edge", "外边 wàibian,outside", "椅子 yǐzi,chair", "白天 báitiān,daytime", "读书 dúshū,to read / to study", "唱 chàng,to sing", "歌 gē,song", "好听 hǎotīng,nice to listen to / pleasant to hear"],
   "talk": {"topic": "My plan for tomorrow, with times and places", "minutes": 1, "cover": ["Where will you be in the morning?", "What will you do in the afternoon, and at what time?", "What do you want to do in the evening?"], "lines": ["明天上午我在学校上课。|Míngtiān shàngwǔ wǒ zài xuéxiào shàngkè.|Tomorrow morning I have class at school.", "下午三点我回家。|Xiàwǔ sān diǎn wǒ huí jiā.|At three in the afternoon I go home.", "晚上我想看书。|Wǎnshang wǒ xiǎng kàn shū.|In the evening I want to read."]},
   "numbers": {"focus": "Dates with times", "kinds": ["dateTime", "dayTime", "fullDate"]}
@@ -68,6 +74,7 @@
   "lesson": 10,
   "words": ["这些 zhèxiē,these", "那些 nàxiē,those", "衣服 yīfu,clothes", "件 jiàn,measure word for clothes", "穿 chuān,to wear / to put on", "贵 guì,expensive", "便宜 piányi,cheap", "少 shǎo,few / little (not much)", "男 nán,male / man", "女 nǚ,female / woman", "这儿 zhèr,here", "那儿 nàr,there"],
   "small": ["更 gèng,even more", "比 bǐ,than / compared with", "帮 bāng,to help", "拿 ná,to take / to hold", "送 sòng,to give (a present) / to see someone off", "行 xíng,all right / that works", "别的 bié de,other / something else", "不错 búcuò,not bad / pretty good"],
+  "more": ["选 xuǎn,to choose", "试 shì,to try", "花 huā,to spend / flower", "换 huàn,to change / to swap", "差不多 chàbuduō,almost the same / almost", "不同 bùtóng,different", "包 bāo,bag", "鞋 xié,shoe", "帅 shuài,handsome", "坏 huài,bad / broken", "红 hóng,red", "网上 wǎngshang,online", "适合 shìhé,to suit", "价格 jiàgé,price", "一共 yígòng,altogether", "一般 yìbān,usually / so-so"],
   "later": ["杯子 bēizi,cup / glass", "售货员 shòuhuòyuán,shop assistant / salesperson", "这边 zhèbiān,here / this side", "水果 shuǐguǒ,fruit", "斤 jīn,half a kilo / 500 grams", "苹果 píngguǒ,apple", "商店 shāngdiàn,shop / store", "元 yuán,yuan (written)"],
   "talk": {"topic": "Shopping for clothes, both sides", "minutes": 1, "cover": ["Ask what something costs.", "Answer as the seller.", "Say it is too expensive, and agree on a price."], "lines": ["这件衣服多少钱？|Zhè jiàn yīfu duōshao qián?|How much is this?", "一百二十块。|Yìbǎi èrshí kuài.|A hundred and twenty yuan.", "太贵了！一百块，行吗？|Tài guì le! Yìbǎi kuài, xíng ma?|Too expensive! A hundred, all right?"]},
   "numbers": {"focus": "Prices", "kinds": ["price"]}
@@ -78,6 +85,7 @@
   "lesson": 11,
   "words": ["车 chē,car / vehicle", "开车 kāichē,to drive", "问 wèn,to ask", "大学 dàxué,university / college", "学 xué,to study / to learn", "正在 zhèngzài,in the middle of / right now", "睡 shuì,to sleep"],
   "small": ["懂 dǒng,to understand", "难 nán,difficult / hard", "容易 róngyì,easy", "让 ràng,to let / to make (someone do something)", "或者 huòzhě,or (in a statement)", "只 zhǐ,only", "非常 fēicháng,very / extremely", "生活 shēnghuó,life / daily life", "当然 dāngrán,of course", "记得 jìde,to remember"],
+  "more": ["专业 zhuānyè,major (at university)", "毕业 bìyè,to graduate", "考试 kǎoshì,exam / to take an exam", "经验 jīngyàn,experience", "计划 jìhuà,plan / to plan", "兴趣 xìngqù,interest", "努力 nǔlì,to work hard / hard-working", "安静 ānjìng,quiet", "同事 tóngshì,colleague", "辛苦 xīnkǔ,hard (tiring)", "地铁 dìtiě,underground / subway", "路上 lùshang,on the way", "自行车 zìxíngchē,bicycle", "图书馆 túshūguǎn,library", "解决 jiějué,to solve", "翻译 fānyì,to translate", "怎么办 zěnme bàn,what should I do", "了解 liǎojiě,to know well", "小时候 xiǎoshíhou,as a child"],
   "also": ["对 duì,to / towards (someone)"],
   "later": ["饭店 fàndiàn,restaurant / hotel", "读 dú,to read / to attend (a school)", "大学生 dàxuéshēng,university student / college student", "医 yī,medicine (the subject)", "那里 nàlǐ,there", "小朋友 xiǎopéngyǒu,child / kid"],
   "talk": {"topic": "What I’m doing now and what I want to study", "minutes": 1, "cover": ["What are you learning now?", "Why?", "What do you want to learn next?"], "lines": ["我在学习中文。|Wǒ zài xuéxí Zhōngwén.|I am learning Chinese.", "因为我喜欢中国电影。|Yīnwèi wǒ xǐhuān Zhōngguó diànyǐng.|Because I like Chinese films.", "我还想学习音乐。|Wǒ hái xiǎng xuéxí yīnyuè.|I also want to study music."]},
@@ -89,6 +97,7 @@
   "lesson": 12,
   "words": ["天气 tiānqì,weather", "公司 gōngsī,company", "冷 lěng,cold", "热 rè,hot", "下雨 xià yǔ,to rain", "生病 shēngbìng,to get sick / to fall ill", "药 yào,medicine", "回 huí,to go back / to return", "天 tiān,day / sky"],
   "small": ["身体 shēntǐ,body / health", "舒服 shūfu,comfortable / well", "过 guo,have done it before (particle)", "完 wán,to finish / done", "才 cái,only just / not until", "又 yòu,again (it happened)", "一直 yìzhí,all the time / straight on", "好像 hǎoxiàng,to seem / it looks like", "肯定 kěndìng,certainly / for sure"],
+  "more": ["发现 fāxiàn,to find out / to notice", "突然 tūrán,suddenly", "后来 hòulái,later (in the past)", "紧张 jǐnzhāng,nervous", "难受 nánshòu,to feel bad", "运动 yùndòng,to do sport / sport", "健康 jiànkāng,healthy / health", "头 tóu,head", "疼 téng,to hurt", "变 biàn,to become / to change", "公园 gōngyuán,park", "哭 kū,to cry", "笑 xiào,to laugh / to smile", "声音 shēngyīn,sound / voice", "关系 guānxi,relationship", "情况 qíngkuàng,situation", "原因 yuányīn,reason", "检查 jiǎnchá,to check"],
   "later": ["雨 yǔ,rain", "看病 kànbìng,to see a doctor", "病 bìng,sick / illness"],
   "talk": {"topic": "Yesterday, and the weather", "minutes": 1, "cover": ["What was the weather like?", "Where were you?", "What did you do, and what didn’t you do?"], "lines": ["昨天下雨了，有点儿冷。|Zuótiān xià yǔ le, yǒudiǎnr lěng.|It rained yesterday, and it was a bit cold.", "我一直在家。|Wǒ yìzhí zài jiā.|I was at home the whole time.", "我昨天没上课，我休息了。|Wǒ zuótiān méi shàngkè, wǒ xiūxi le.|I had no class yesterday. I rested."]},
   "numbers": {"focus": "Past dates", "kinds": ["fullDate", "year"]}
@@ -98,6 +107,7 @@
   "title": "Review lessons 9 to 12",
   "reviews": [9, 10, 11, 12],
   "small": ["的话 dehuà,if (after the condition)", "咱们 zánmen,we (you and I)", "挺 tǐng,quite / pretty", "那么 nàme,so (like that)", "事情 shìqing,affair / thing (that happens)", "一会儿 yíhuìr,a little while / in a moment", "大概 dàgài,about / roughly", "刚才 gāngcái,just now", "经常 jīngcháng,often", "马上 mǎshàng,right away / at once"],
+  "more": ["得 de,how it is done (particle)", "把 bǎ,puts the thing before the verb (particle)", "比如 bǐrú,for example", "虽然 suīrán,although", "除了 chúle,except / apart from", "平时 píngshí,normally", "总是 zǒngshì,always", "越来越 yuè lái yuè,more and more", "必须 bìxū,must", "确实 quèshí,indeed", "完全 wánquán,completely", "只能 zhǐnéng,can only", "那样 nàyàng,like that / that way", "主要 zhǔyào,mainly / main", "原来 yuánlái,so it turns out / originally", "也许 yěxǔ,perhaps", "为了 wèile,in order to / for"],
   "talk": {"topic": "Your two weakest talks", "minutes": 1, "cover": ["Which two talks did you stop in most?", "Do the first one until Wednesday and the second one from Thursday."], "lines": []},
   "numbers": {"focus": "Mixed", "kinds": []}
  },
@@ -107,6 +117,7 @@
   "lesson": 13,
   "words": ["请 qǐng,please", "卖 mài,to sell", "打电话 dǎ diànhuà,to make a phone call / to call", "服务员 fúwùyuán,waiter / waitress", "早饭 zǎofàn,breakfast"],
   "small": ["饿 è,hungry", "餐厅 cāntīng,restaurant", "晚饭 wǎnfàn,dinner", "这么 zhème,so (like this)", "最后 zuìhòu,last / in the end", "够 gòu,enough", "这种 zhè zhǒng,this kind", "那种 nà zhǒng,that kind", "每 měi,every / each"],
+  "more": ["买单 mǎidān,to pay the bill", "渴 kě,thirsty", "辣 là,spicy", "甜 tián,sweet", "肉 ròu,meat", "鱼 yú,fish", "味道 wèidao,taste", "方便 fāngbiàn,convenient", "联系 liánxì,to contact / to be in touch", "地址 dìzhǐ,address", "安排 ānpái,to arrange", "打算 dǎsuàn,to intend", "提前 tíqián,in advance", "见面 jiànmiàn,to meet up", "同意 tóngyì,to agree", "今晚 jīnwǎn,tonight"],
   "later": ["女士 nǚshì,madam / lady", "面包 miànbāo,bread", "鸡蛋 jīdàn,egg", "先生 xiānsheng,sir / Mr.", "一半 yíbàn,half"],
   "talk": {"topic": "Ordering in a café, both sides", "minutes": 1, "cover": ["Greet the customer and ask what they want.", "Order two or three things.", "Ask the price and pay."], "lines": ["你好，你想喝什么？|Nǐ hǎo, nǐ xiǎng hē shénme?|Hello, what would you like to drink?", "我要一杯咖啡和两杯茶。|Wǒ yào yì bēi kāfēi hé liǎng bēi chá.|I want one coffee and two teas.", "三十五块。|Sānshíwǔ kuài.|Thirty-five yuan."]},
   "numbers": {"focus": "两 with cups, books and people", "kinds": ["count", "price"]}
@@ -117,6 +128,7 @@
   "lesson": 14,
   "words": ["开 kāi,to drive / to open / to set off", "有些 yǒuxiē,some", "说话 shuōhuà,to talk / to speak", "不要 búyào,don’t / not to want", "晚 wǎn,late", "字 zì,character / written word", "明年 míngnián,next year"],
   "small": ["次 cì,times (how often)", "像 xiàng,to be like / to look like", "厉害 lìhai,amazing / strong", "明白 míngbai,to get it / clear", "其他 qítā,the other / the rest", "别人 biérén,other people / someone else", "有意思 yǒu yìsi,interesting / fun", "无聊 wúliáo,boring / bored", "以为 yǐwéi,to think (wrongly)"],
+  "more": ["被 bèi,by / done by (particle)", "着 zhe,still going on (particle)", "开玩笑 kāi wánxiào,to joke", "讨厌 tǎoyàn,to hate / annoying", "小说 xiǎoshuō,novel", "新闻 xīnwén,news", "文化 wénhuà,culture", "英语 Yīngyǔ,English (language)", "想法 xiǎngfǎ,idea / opinion", "理解 lǐjiě,to understand (a reason or a feeling)", "认真 rènzhēn,serious / careful", "关心 guānxīn,to care about", "可爱 kě'ài,cute", "附近 fùjìn,nearby", "干净 gānjìng,clean", "爱好 àihào,hobby", "一切 yíqiè,everything"],
   "later": ["火车 huǒchē,train", "有的 yǒude,some (of them)", "听见 tīngjiàn,to hear", "哪些 nǎxiē,which ones / which", "汉语 Hànyǔ,Chinese (language)", "汉字 Hànzì,Chinese character", "中学 zhōngxué,middle school / secondary school", "小学 xiǎoxué,primary school / elementary school", "中学生 zhōngxuéshēng,middle school student", "小学生 xiǎoxuéshēng,primary school student", "上学 shàngxué,to go to school", "她们 tāmen,they / them (women)", "它们 tāmen,they / them (things)"],
   "talk": {"topic": "My last weekend", "minutes": 1, "cover": ["What did you do on Saturday?", "What did you do on Sunday?", "What did you like best?"], "lines": ["星期六我看了一个电影。|Xīngqīliù wǒ kàn le yí ge diànyǐng.|On Saturday I watched a film.", "星期天我和朋友吃饭了。|Xīngqītiān wǒ hé péngyou chīfàn le.|On Sunday I ate with a friend.", "我没学习，我休息了。|Wǒ méi xuéxí, wǒ xiūxi le.|I didn’t study, I rested."]},
   "numbers": {"focus": "万: 10,000 and up", "kinds": ["n99999", "millions"]}
@@ -127,6 +139,7 @@
   "lesson": 15,
   "words": ["爱 ài,to love / to like", "去年 qùnián,last year", "哪个 nǎge,which one / which", "接 jiē,to pick up / to meet (someone)", "早 zǎo,early", "飞机 fēijī,plane / airplane", "机场 jīchǎng,airport", "家人 jiārén,family member", "男朋友 nánpéngyou,boyfriend", "女朋友 nǚpéngyou,girlfriend"],
   "small": ["远 yuǎn,far", "带 dài,to bring / to take along", "准备 zhǔnbèi,to prepare / to get ready", "希望 xīwàng,to hope / hope", "国家 guójiā,country", "重要 zhòngyào,important"],
+  "more": ["离 lí,away from (distance)", "近 jìn,near", "世界 shìjiè,world", "将来 jiānglái,the future", "加油 jiāyóu,come on! (you can do it)", "票 piào,ticket", "酒店 jiǔdiàn,hotel", "外国人 wàiguórén,foreigner", "帮助 bāngzhù,help (that someone gives)", "生气 shēngqì,angry", "幸福 xìngfú,happy (in life) / happiness", "左边 zuǒbian,left side", "右边 yòubian,right side", "遇到 yùdào,to run into (someone)"],
   "later": ["好玩儿 hǎowánr,fun", "北京 Běijīng,Beijing", "西安 Xī’ān,Xi’an"],
   "talk": {"topic": "A trip I want to take", "minutes": 1, "cover": ["Where do you want to go, and how?", "When do you leave and arrive?", "What do you want to do there?"], "lines": ["我想坐飞机去上海。|Wǒ xiǎng zuò fēijī qù Shànghǎi.|I want to fly to Shanghai.", "飞机下午两点二十分到。|Fēijī xiàwǔ liǎng diǎn èrshí fēn dào.|The plane arrives at 2:20 in the afternoon.", "我想在那儿住五天。|Wǒ xiǎng zài nàr zhù wǔ tiān.|I want to stay there for five days."]},
   "numbers": {"focus": "Flight times", "kinds": ["timetable", "dateTime"]}

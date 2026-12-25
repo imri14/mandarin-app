@@ -4,6 +4,7 @@ import { starterLessons } from './content';
 import { addDays, toDate, weekStart } from './dates';
 import { DRILLS, drillProgressId, earProgressId, type DrillKind } from './drills';
 import { parseLine, type ParsedWord } from './parseVocab';
+import { isFresh } from './progress';
 import type { Day, Part, PlanRecord, State, Word } from './types';
 import { activeWords, addWords, bringBack, lessonNamed, putOff, wordKey } from './words';
 
@@ -32,6 +33,8 @@ export interface Unit {
   small?: string[];
   /** Things to say when a conversation gets stuck. */
   phrases?: string[];
+  /** Other words that people say a lot. They come after those of the week, and the next week does not wait for them. */
+  more?: string[];
   /** Another meaning for a word from an earlier lesson. */
   also?: string[];
   /** Words of the book lesson that people rarely say. They wait. */
@@ -65,7 +68,19 @@ const EASY = ['n99', 'n999', 'hour', 'weekday', 'monthDay'];
 export const drillsToday = (plan: PlanRecord | undefined, today: string): DrillKind[] =>
   plan && phase(plan, today) !== 'warmup' ? drillKinds(unitOf(plan)) : DRILLS.filter((k) => EASY.includes(k.id));
 
-const parse = (lines: string[] = []): ParsedWord[] => lines.map((l) => parseLine(l) as ParsedWord);
+type UnitWord = ParsedWord & { key: string };
+/** Each line of the units is read only once, because there are many. */
+const read = new Map<string, UnitWord>();
+function parseUnitLine(line: string): UnitWord {
+  const known = read.get(line);
+  if (known) return known;
+  const word = parseLine(line) as ParsedWord;
+  const found = { ...word, key: wordKey(word) };
+  read.set(line, found);
+  return found;
+}
+const parse = (lines: string[] = []): UnitWord[] => lines.map(parseUnitLine);
+const keysOf = (lines?: string[]): string[] => parse(lines).map((w) => w.key);
 
 /** Words in the order in which the conversations of these weeks need them, and then the others. Week 0 is before the plan. */
 export function byNeed<T extends { hanzi: string }>(words: T[], weeks: number[]): T[] {
@@ -82,37 +97,61 @@ function unitKeys(unit: Unit): string[] {
   const words = [...parse(unit.small), ...parse(unit.words), ...starterWords(unit).filter((w) => !w.later), ...parse(unit.phrases)];
   return byNeed(words, [UNITS.indexOf(unit) + 1]).map(wordKey);
 }
+const KEYS = new Map(UNITS.map((unit) => [unit, { week: unitKeys(unit), more: keysOf(unit.more) }]));
 /** The words to learn in a week, those of its conversation first. */
 export function unitWords(state: State, unit: Unit): Word[] {
   const words = new Map(activeWords(state).map((w) => [wordKey(w), w]));
-  return unitKeys(unit).flatMap((key) => words.get(key) ?? []);
+  return KEYS.get(unit)!.week.flatMap((key) => words.get(key) ?? []);
 }
+/** All words that the units bring, in the order to learn them: this week's, what is left of the weeks before it, and then those of the next weeks. */
+export function planWords(state: State): Word[] {
+  const words = new Map(activeWords(state).map((w) => [wordKey(w), w]));
+  const now = state.plan?.unit ?? 0;
+  return [now, ...UNITS.keys()].flatMap((i) => Object.values(KEYS.get(UNITS[i]!)!).flat()).flatMap((key) => {
+    const word = words.get(key);
+    return word && words.delete(key) ? word : [];
+  });
+}
+/** Words that come with a card, so the word check leaves them out. The starter words are not among them. */
+const WITH_CARD = new Set(UNITS.flatMap((u) => [u.small, u.words, u.phrases, u.more].flatMap((lines) => keysOf(lines))));
+/** Words that were never asked. This week's are left out, because each of them gets its card. */
+export function wordsToCheck(state: State, today: string): Word[] {
+  const { plan } = state;
+  const week = new Set(plan && phase(plan, today) !== 'warmup' ? KEYS.get(unitOf(plan))!.week : []);
+  return activeWords(state).filter((w) => !state.progress[w.id] && !WITH_CARD.has(wordKey(w)) && !week.has(wordKey(w)));
+}
+
 /** The list for words that belong to no lesson of the book. */
 const EVERYDAY = 'Everyday words';
-/** Adds the words of every unit that has begun. Words that were deleted stay deleted. */
-export function addUnitWords(state: State, today: string, now: Date): void {
+/** So many new words are always there, enough for two days. */
+const READY = 30;
+/** Adds the words of every unit that has begun, and of the next ones as soon as few new words are left. Words that were deleted stay deleted. */
+export function addUnitWords(state: State, now: Date): void {
   const { plan } = state;
-  if (!plan || today < plan.start) return;
-  UNITS.slice(0, plan.unit + 1).forEach((unit, i) => {
+  if (!plan) return;
+  const few = () => planWords(state).filter((w) => isFresh(state.progress[w.id])).length < READY;
+  UNITS.forEach((unit, i) => {
+    if (i > plan.unit && !few()) return;
     const add = (lesson: string, lines: string[] = [], mark = '', later = false) => {
       const words = parse(lines).map((w) => ({ ...w, later }));
-      const fresh = words.filter((w) => !state.seeded.includes(mark + wordKey(w)));
+      const fresh = words.filter((w) => !state.seeded.includes(mark + w.key));
       if (!fresh.length) return;
-      state.seeded.push(...fresh.map((w) => mark + wordKey(w)));
+      state.seeded.push(...fresh.map((w) => mark + w.key));
       const have = new Set(state.words.map(wordKey));
       // A second meaning goes to a word that is there, and a new word is only added if it is not.
-      const wanted = fresh.filter((w) => have.has(wordKey(w)) === !!mark);
+      const wanted = fresh.filter((w) => have.has(w.key) === !!mark);
       const at = new Date(now.getTime() + i);
       if (wanted.length) addWords(state, lessonNamed(state, lesson, at).id, wanted, at);
     };
     const own = unit.lesson ? unitName(unit) : EVERYDAY;
     add(EVERYDAY, unit.small);
     add('Useful phrases', unit.phrases);
+    add(EVERYDAY, unit.more);
     add(own, unit.words);
     add(own, unit.also, 'also ');
     add(own, unit.later, '', true);
-    putOff(state, parse(unit.later).map(wordKey));
-    bringBack(state, unitKeys(unit));
+    putOff(state, keysOf(unit.later));
+    bringBack(state, Object.values(KEYS.get(unit)!).flat());
   });
 }
 
@@ -138,7 +177,7 @@ export function moveOn(state: State, unit: number, today: string, now: Date): vo
   const plan = state.plan!;
   plan.unit = Math.min(UNITS.length - 1, Math.max(0, unit));
   plan.since = weekStart(today < plan.start ? plan.start : today);
-  addUnitWords(state, today, now);
+  addUnitWords(state, now);
 }
 
 /** Minutes for finishing a part once. The word checks count their own, because their length differs. Homework has several parts. */
@@ -149,12 +188,15 @@ export const PART_MINUTES: Record<Part, number> = {
 /** Conversations and recordings of yourself wait until there are enough words. lib/speaking.ts decides when. */
 export const speaks = (state: State): boolean => !!state.plan?.speaks;
 
+/** Until speaking begins, its time goes to words. */
+export const partMinutes = (state: State, part: Part): number => PART_MINUTES[part] + (part === 'recall' && !speaks(state) ? 5 : 0);
+
 export const dayRecord = (state: State, day: string): Day => (state.days[day] ??= { answered: 0, correct: 0, minutes: 0 });
 
 export function finishPart(state: State, part: Part, today: string, times = 1): void {
   const day = dayRecord(state, today);
   day.done = { ...day.done, [part]: Math.max(0, (day.done?.[part] ?? 0) + times) };
-  day.minutes = Math.max(0, (day.minutes ?? 0) + times * PART_MINUTES[part]);
+  day.minutes = Math.max(0, (day.minutes ?? 0) + times * partMinutes(state, part));
 }
 
 export const dayCounts = (day: Day | undefined): boolean => (day?.minutes ?? 0) >= DAY_MINUTES;

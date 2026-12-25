@@ -89,11 +89,9 @@ function first(state: State, mark: string): boolean {
 
 /** A word that is rare in everyday talk is put off once, and comes back once when its week begins. */
 export function putOff(state: State, keys: string[]): void {
-  const words = new Map(state.words.map((w) => [wordKey(w), w]));
-  for (const key of keys) {
-    const word = words.get(key);
-    if (first(state, LATER + key) && word) word.later = true;
-  }
+  const fresh = keys.filter((key) => first(state, LATER + key));
+  if (!fresh.length) return;
+  for (const word of state.words) if (fresh.includes(wordKey(word))) word.later = true;
 }
 export function bringBack(state: State, keys: string[]): void {
   for (const word of state.words) {

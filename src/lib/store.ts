@@ -114,7 +114,7 @@ export function prepare(now = new Date()): void {
   seedStarterWords(state, now);
   addOldMinutes(state);
   state.plan ??= newPlan(dayOf(now));
-  addUnitWords(state, dayOf(now), now);
+  addUnitWords(state, now);
   beginDay(state, dayOf(now), now);
 }
 prepare();

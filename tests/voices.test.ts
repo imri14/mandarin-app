@@ -18,7 +18,7 @@ import { stateWith } from './helpers';
 /** Every word that the app teaches. */
 const words = [
   ...starterLessons.flatMap((l) => l.words.map((w) => `${w.hanzi} ${w.pinyin},${w.english}`)),
-  ...UNITS.flatMap((u) => [...(u.words ?? []), ...(u.small ?? [])]),
+  ...UNITS.flatMap((u) => [...(u.words ?? []), ...(u.small ?? []), ...(u.more ?? [])]),
 ];
 let app: typeof import('../src/lib/recordings') & typeof import('../src/lib/questions') & typeof import('../src/lib/store');
 

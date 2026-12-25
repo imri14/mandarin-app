@@ -12,20 +12,20 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 
 | Step | Minutes | What |
 |---|---|---|
-| 词 New words | 10 | New words with their cards, and the ones that are due |
+| 词 New words | 20 | Two rounds of new words with their cards, and the ones that are due. One round once conversations have begun |
 | 弱 Weak words | 10 | Ten words that go wrong most, see below |
 | 音 Tones and listening | 5 | Hear a tone or a word, then catch one thing in a whole sentence: the time, the day, the price, or a word |
 | 数 Numbers | 5 | The kind of the week, by ear and in writing, then in sentences |
-| 中 Today’s words again | 10 | The new ones and those that went wrong today, from memory. On Friday the characters are read instead |
+| 中 Today’s words again | 15 | The new ones and those that went wrong today, from memory. On Friday the characters are read instead |
 | 句 Sentences | 5 | A short lesson on how to build a sentence, with a small conversation at the end |
-| 听 Dialogue | 10 | Listen, read along, say each line |
+| 听 Dialogue | 10 | Listen, read along, say each line. Only on Saturday, in the place of the second round of new words, until conversations begin |
 | 说 Conversation | 5 | Someone asks and you answer out loud, first with help and later only by ear. Then you hear your own answer and a good one. On Saturday it takes the place of the dialogue too, with a minute on your own |
 
 - **Weak words** are the ones you got wrong lately: a mistake counts half as much after a week, and less after every right answer. If there are fewer than ten, words come along that you have never written from memory, first those for the next conversation. Before the round the app names them and says what goes wrong: the tones, the pinyin, the meaning, the sound, or finding the word. Each word is asked first in that way, and later in the round from English. After four right answers in a row, a word is not weak any more.
 - **Sounds you mix up** come at the start of that round, up to three pairs such as běn and bǎn. The app finds them in the slips of the last two weeks, typed or by ear. One of the two is said, and you tap which one it was. After a mistake you hear both. A pair goes away after four right answers in a row, until you mix it up again.
 - The **weekly word check** (会) comes on Sunday, in the place of the weak words. It asks every known word from its English, except those you wrote from memory during the week, because they have proved themselves already. A word that does not come, or only with help, is not known any more and goes back to practice. The check asks at most 70 words a day and the rest on the next day, and a missed Sunday is made up for during the week.
 - Homework from the tutor is a step of its own (作) in the week of its lesson, until it is done. It takes the place of steps like it, so the day does not get longer. You can do it in parts, also on different days.
-- **Words come before speaking.** Conversation, and the recording of yourself, are only on the list once you know 150 words for sure: known, and written from memory. They come by themselves on the next day, and then they stay. Another number, or right now, can be chosen in Settings. The number itself is in `src/lib/speaking.ts`.
+- **Words come before speaking.** Conversation, and the recording of yourself, are only on the list once you know 150 words for sure: known, and written from memory. They come by themselves on the next day, and then they stay. Until then their time goes to new words. Another number, or right now, can be chosen in Settings. The number itself is in `src/lib/speaking.ts`.
 - Fifteen minutes give the day a red flower, like the ones children in China get for good work. The list shows after which step that is. Sunday is only words.
 - With more time after the last step, the app names one more thing to do, and why: words that are not checked or are waiting, new words if there is room for them, weak words, then the numbers or tones that go wrong. The next time it names something else (`src/lib/more.ts`).
 - A round that is stopped in the middle goes on from there, until the end of the day.
@@ -42,7 +42,7 @@ The flower at the top right opens everything else: the month, the meters, **Add 
 
 ## Words
 
-The words come by themselves, week by week: those that people say most in everyday conversation, and those of lessons 5 to 15. How often a word is said was counted in three open collections of recorded or written-down speech: [MagicData-RAMC](https://openslr.org/123) (phone calls), AliMeeting (meetings) and [SUBTLEX-CH](https://pmc.ncbi.nlm.nih.gov/articles/PMC2880003) (films). None of their sentences are in this app.
+The words come by themselves: those that people say most in everyday conversation, and those of lessons 5 to 15. The words of the week are first, and when they are learned, those of the next weeks follow, so nobody has to wait for Monday. New words begin on the first day, also before the month starts. How often a word is said was counted in three open collections of recorded or written-down speech: [MagicData-RAMC](https://openslr.org/123) (phone calls), AliMeeting (meetings) and [SUBTLEX-CH](https://pmc.ncbi.nlm.nih.gov/articles/PMC2880003) (films). None of their sentences are in this app.
 
 Words of the book that people rarely say are **kept for later**: nothing asks for them, and their progress stays. **Your words > Kept for later** lists them. A word that you paste in yourself, or tap **Learn it now** for, is asked like any other.
 
@@ -64,7 +64,7 @@ Check the preview of the list, then tap **Save**. Lines that could not be read s
 
 Separate several meanings with a slash, not a comma. Text in brackets is a hint. You can write tones as numbers (`hai2zi`). A word you already have is merged and keeps its progress. Using the name of an existing lesson adds the words to it, and `Lesson 5` is enough for `Lesson 5: I'm off today`.
 
-The word check shows the words you have not practised yet, forty at a time, in characters only, with four meanings to choose from. A word you know at once comes back after one to three weeks. The others are taught as new words.
+The word check shows the words you have not practised yet, 75 at a time, in characters only, with four meanings to choose from. A word you know at once comes back after one to three weeks. The others are taught as new words.
 
 **Pinyin steps back.** A known word is shown in characters only: when the app asks what it means, in dialogues and conversations, and on the words of a sentence that you put together. A word that is not known keeps its pinyin, right below it. **Show pinyin**, or a tap on the line, brings all of it back. A word that you needed it for does not move up.
 
@@ -135,7 +135,8 @@ npm run build
 - Words come back after 0, 1, 3, 7, 14, 30, 60, 120 or 240 days. A wrong answer moves a word back two steps.
 - A new word is never asked before it was taught: first its card, then you hear it, find it in a sentence and say it, then it joins the rounds.
 - The first **I don't know** shows how the word begins. An answer with that help counts, but not as known well.
-- At most eight new words a day, those of the week first. None while more than 100 words are waiting for review, until fewer than 60 are left.
+- Up to 15 new words a day: first those that were missed in the word check or added by hand, then those of the week. With 60 words waiting for review it is ten, with 90 five, and with 120 none.
+- A new word brings the words of its sentence with it. They are taught before it, so that nothing in the sentence is unknown.
 - A word leaves **Weak words** after four right answers in a row.
 
 ## Writing by hand
@@ -152,7 +153,7 @@ The models are PP-OCRv6 small of [PaddleOCR](https://github.com/PaddlePaddle/Pad
 
 The files are in `src/data`. Run `npm test` after an edit: it checks that the pinyin fits the characters.
 
-- `units.json`: the weeks of the plan, with their words, talk and numbers. `phrases` are taught whole, and `later` has the words that wait.
+- `units.json`: the weeks of the plan, with their words, talk and numbers. `phrases` are taught whole, `more` has other common words that the next week does not wait for, and `later` has the words that wait.
 - `examples.json`: a sentence for each word, as characters, pinyin and English. It may only use words that were taught by then, which the tests check.
 - `conversations.json`: for each turn what the other person `says`, what `you` should say, good `answers`, and what the other person says `then`. `who` is the voice.
 - `dialogues.json`: each line is speaker, characters, pinyin and English, separated by `|`. The first answer to a question is the right one.

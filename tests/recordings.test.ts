@@ -88,7 +88,7 @@ it('has a file for every recording in the list, and no other files', () => {
 });
 
 it('has no recording that no word needs', () => {
-  const lines = UNITS.flatMap((u) => [u.words, u.small, u.phrases, u.later].flatMap((list = []) => list)).map((l) => parseLine(l) as { hanzi: string; pinyin: string });
+  const lines = UNITS.flatMap((u) => [u.words, u.small, u.phrases, u.more, u.later].flatMap((list = []) => list)).map((l) => parseLine(l) as { hanzi: string; pinyin: string });
   const syllables = EXTRA.map((x) => x.split('/')).map(([hanzi, pinyin]) => ({ hanzi: hanzi!, pinyin: pinyin! }));
   const names = new Set([...starterLessons.flatMap((l) => l.words), ...lines, ...syllables].map((w) => pinyinKey(w.pinyin, w.hanzi)));
   expect(recordings.filter((name) => !names.has(name))).toEqual([]);

@@ -188,8 +188,6 @@ export interface PlanRecord {
   minutes: number;
   /** Days with a tutor lesson. 1 is Monday. */
   lessonDays: number[];
-  /** Too many words are waiting, so no new ones for now. */
-  paused?: boolean;
   /** There are enough words for conversations and for recordings of yourself. */
   speaks?: boolean;
   /** How many words that takes, if it was changed in Settings. */

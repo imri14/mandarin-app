@@ -2,13 +2,17 @@ import { buildNumbers } from './byEar';
 import { grammar, sandhi, translations } from './content';
 import { addDays, weekStart } from './dates';
 import { DRILLS } from './drills';
-import { canRead } from './glossary';
-import { byNeed, dayCounts, phase, unitOf, unitWords, weekday } from './plan';
+import { exampleOf } from './examples';
+import { canRead, cut } from './glossary';
+import { byNeed, dayCounts, phase, planWords, unitOf, wordsToCheck } from './plan';
+import { ALL_SKILLS, isFresh } from './progress';
 import { pickWeighted, shuffle, type Random } from './random';
 import { buildSentences } from './sentences';
 import { buildTones } from './tones';
 import type { Mistake, Mode, Progress, Skill, State, Word } from './types';
 import { activeWords } from './words';
+
+export { ALL_SKILLS, isFresh };
 
 /** Days until a word comes back, for boxes 1 to 9. Long gaps keep the pile small when there are many words. */
 export const BOX_DAYS = [0, 1, 3, 7, 14, 30, 60, 120, 240] as const;
@@ -65,7 +69,6 @@ const failRate = (p: Progress | undefined, skills: Skill[]): number => {
   return all ? wrong / all : 0;
 };
 
-export const ALL_SKILLS: Skill[] = ['meaning', 'spelling', 'tone', 'listening', 'grammar'];
 export const wrongCount = (p: Progress): number => ALL_SKILLS.reduce((n, s) => n + (p.skills[s]?.wrong ?? 0), 0);
 export const isWeak = (p: Progress | undefined): boolean => !!p && wrongCount(p) >= 2 && failRate(p, ALL_SKILLS) >= 0.3;
 export const isDue = (p: Progress | undefined, today: string): boolean => !p || p.dueDate <= today;
@@ -108,42 +111,55 @@ function pickItems<T extends { id: string; lesson?: number }>(state: State, item
   return [...picked, ...later.slice(0, count - picked.length)];
 }
 
-const rights = (p: Progress | undefined): number => ALL_SKILLS.reduce((n, s) => n + (p?.skills[s]?.right ?? 0), 0);
-/** Never answered right, so it needs its card before it is asked. */
-export const isFresh = (p: Progress | undefined): boolean => rights(p) === 0;
 const waiting = (state: State, w: Word, today: string): boolean => !isFresh(state.progress[w.id]) && isDue(state.progress[w.id], today);
 
 /** Words to review. New ones are not in this number. */
 export const dueCount = (state: State, today: string): number => activeWords(state).filter((w) => waiting(state, w, today)).length;
 
-const MOST_NEW = 8;
-/** Above the first number no new words come, until the pile is below the second. */
-const PILE = [100, 60] as const;
+/** How many new words a day can bring while fewer than so many words wait for review. With more than that, none come. */
+const ROOM = [[60, 15], [90, 10], [120, 5]] as const;
+/** So many of them fit in one round. */
+const ROUND_NEW = 8;
 
-/** How many new words still fit into the day: never more than eight, and none while too many words are waiting. */
+/** How many new words still fit into the day. */
 export function roomForNew(state: State, today: string): number {
-  const { plan } = state;
   const due = dueCount(state, today);
-  if (plan && due > PILE[0]) plan.paused = true;
-  else if (plan && due < PILE[1]) delete plan.paused;
-  return plan?.paused ? 0 : Math.max(0, MOST_NEW - (state.days[today]?.taught ?? 0));
+  const most = ROOM.find(([below]) => due < below)?.[1] ?? 0;
+  return Math.max(0, most - (state.days[today]?.taught ?? 0));
 }
 
-/** The new words for today: this week's first, spread up to Friday, then up to three from older lessons. */
-export function newWords(state: State, today: string): Word[] {
+/** From here on a day has its own round of the word check. */
+export const CHECK_FROM = 20;
+
+/**
+ * The next new words, as many as fit into the day: those that were looked up in a sentence, those that were missed in the
+ * word check or added, and then those of the plan. If the sentence of a word has other new words, they come first and the
+ * word a day later, so that its card has a sentence that can be read.
+ */
+export function newWords(state: State, today: string, count = roomForNew(state, today)): Word[] {
   const { plan } = state;
-  const left = roomForNew(state, today);
-  if (!left) return [];
-  // One that was looked up in a sentence comes first.
-  const fresh = (words: Word[]) => words.filter((w) => isFresh(state.progress[w.id])).sort((a, b) => Number(!!b.wanted) - Number(!!a.wanted));
-  const now = plan && phase(plan, today) !== 'warmup' ? plan.unit + 1 : 0;
-  const week = now ? unitWords(state, unitOf(plan!)) : [];
-  const older = fresh(byNeed(activeWords(state).filter((w) => !week.includes(w)), Array.from({ length: now + 1 }, (_, i) => i)));
-  if (!now) return older.slice(0, left);
-  const mine = fresh(week);
-  const days = Math.max(1, 6 - weekday(today));
-  const share = Math.min(left, Math.max(4, Math.ceil(mine.length / days)));
-  return [...mine.slice(0, share), ...older.slice(0, 3)].slice(0, left);
+  if (!count) return [];
+  const unchecked = wordsToCheck(state, today);
+  const checkFirst = plan && (phase(plan, today) === 'warmup' || unchecked.length >= CHECK_FROM) ? unchecked.filter((w) => !w.wanted) : [];
+  const all = activeWords(state).filter((w) => isFresh(state.progress[w.id]) && !checkFirst.includes(w));
+  const ofPlan = planWords(state).filter((w) => all.includes(w));
+  const own = all.filter((w) => !ofPlan.includes(w));
+  const weeks = Array.from({ length: plan ? plan.unit + 2 : 1 }, (_, i) => i);
+  const inOrder = [...byNeed(own, weeks), ...ofPlan];
+
+  const chosen: Word[] = [];
+  const tomorrow: Word[] = [];
+  const seen = new Set<Word>();
+  const choose = (w: Word): void => {
+    if (seen.has(w)) return;
+    seen.add(w);
+    const sentence = new Set(cut(state, exampleOf(w)?.hanzi ?? '').map((p) => p.text));
+    const before = all.filter((x) => !seen.has(x) && sentence.has(x.hanzi));
+    before.forEach(choose);
+    (before.length ? tomorrow : chosen).push(w);
+  };
+  for (const w of [...inOrder.filter((x) => x.wanted), ...inOrder]) if (chosen.length < count) choose(w);
+  return [...chosen, ...tomorrow].slice(0, count);
 }
 
 /** The ways to ask for a word that has already been met. */
@@ -194,7 +210,7 @@ const LEAST_REVIEWS = 10;
  * so it counts for four questions. The rest are reviews and four mixed exercises.
  */
 export function buildSession(state: State, today: string, canListen: boolean, random: Random = Math.random): Pick[] {
-  const fresh = newWords(state, today).map((w): Pick => ({ mode: 'new', itemId: w.id }));
+  const fresh = newWords(state, today).slice(0, ROUND_NEW).map((w): Pick => ({ mode: 'new', itemId: w.id }));
   const extra = others(state, today, canListen, random);
   const room = Math.max(LEAST_REVIEWS, SESSION_SIZE - extra.length - 3 * fresh.length);
   const reviews = pickReviews(state, activeWords(state), room, today, random);

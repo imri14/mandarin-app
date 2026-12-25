@@ -12,7 +12,7 @@ import { fits } from './helpers';
 const words = starterLessons.flatMap((l) => l.words);
 const lines = (list: string[] = []) => list.map((l) => parseLine(l) as { hanzi: string; pinyin: string; english: string });
 /** The words of a week to learn, and with those that wait. */
-const taught = (u: Unit) => [u.words, u.small, u.phrases].flatMap(lines);
+const taught = (u: Unit) => [u.words, u.small, u.phrases, u.more].flatMap(lines);
 const everything = (u: Unit) => [...taught(u), ...lines(u.also), ...lines(u.later)];
 
 describe('starter content', () => {

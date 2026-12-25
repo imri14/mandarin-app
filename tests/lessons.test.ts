@@ -132,7 +132,7 @@ describe('when a lesson begins', () => {
     expect(picks.slice(-5).map((p) => p.itemId)).toEqual([...fresh.map((w) => w.id), 's1']);
     delete state.progress[state.words[4]!.id];
     expect(nextLesson(state, TODAY)!.ready).toBe('later');
-    state.days[TODAY] = { answered: 0, correct: 0, taught: 6 };
+    state.days[TODAY] = { answered: 0, correct: 0, taught: 13 };
     expect(modes(buildLesson(state, TODAY, seeded())).filter((m) => m === 'new')).toHaveLength(2);
   });
   it('teaches a few new words first if some were never learned, and practises the others', () => {

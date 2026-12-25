@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CONVERSATIONS, noteTurn } from '../src/lib/conversations';
 import { addDays } from '../src/lib/dates';
-import { beginDay, DIALOGUES, dialogueToday, dialoguesOf, monthTargets, newMilestones, nextStep, stepDone, stepMinutes, stepsFor, weekTargets, wordsToCheck } from '../src/lib/goals';
+import { beginDay, DIALOGUES, dialogueToday, dialoguesOf, monthTargets, newMilestones, nextStep, stepDone, stepMinutes, stepsFor, weekTargets } from '../src/lib/goals';
 import {
-  addOldMinutes, addUnitWords, dayCounts, dayNumber, daysDone, drillKinds, drillsToday, finishPart, monthDays, moveOn, newPlan, phase, UNITS, unitOf, unitWords, weekIsOver,
+  addOldMinutes, addUnitWords, dayCounts, dayNumber, daysDone, drillKinds, drillsToday, finishPart, monthDays, moveOn, newPlan, phase, UNITS, unitOf, unitWords, weekIsOver, wordsToCheck,
 } from '../src/lib/plan';
 import { daysToSave, newWords, updateProgress } from '../src/lib/scheduler';
 import { HOMEWORK, partsOf } from '../src/lib/homework';
 import { emptyState, parseState } from '../src/lib/store';
-import type { State } from '../src/lib/types';
+import type { State, Word } from '../src/lib/types';
 import { deleteWord, seedStarterWords } from '../src/lib/words';
 import { NOW, TODAY } from './helpers';
 
@@ -20,7 +20,7 @@ function on(day: string): State {
   seedStarterWords(state, NOW);
   state.plan = newPlan(TODAY);
   state.plan.homework = Object.fromEntries(HOMEWORK.map((x) => [x.id, partsOf(x).map(() => TODAY)]));
-  addUnitWords(state, day, at(day));
+  addUnitWords(state, at(day));
   for (const w of wordsToCheck(state, day)) state.progress[w.id] = { box: 5, dueDate: '2027-02-01', lastSeen: TODAY, checked: '2027-12-31', skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
   return state;
 }
@@ -69,17 +69,15 @@ describe('the month', () => {
 });
 
 describe('the words of the weeks', () => {
-  it('waits for the first day, and adds each word once', () => {
+  it('are there before the first day, and are added once', () => {
     const state = emptyState();
     seedStarterWords(state, NOW);
     state.plan = newPlan(TODAY);
     const before = state.words.length;
-    addUnitWords(state, '2026-12-27', at('2026-12-27'));
-    expect(state.words).toHaveLength(before);
-    addUnitWords(state, MONDAY, at(MONDAY));
+    addUnitWords(state, at(TODAY));
     const added = state.words.length;
     expect(added).toBeGreaterThan(before);
-    addUnitWords(state, MONDAY, at(MONDAY));
+    addUnitWords(state, at(MONDAY));
     expect(state.words).toHaveLength(added);
     expect(unitWords(state, UNITS[0]!)).toHaveLength(32);
   });
@@ -87,28 +85,69 @@ describe('the words of the weeks', () => {
     const state = on(MONDAY);
     const word = state.words.find((w) => w.hanzi === '知道')!;
     deleteWord(state, word.id);
-    addUnitWords(state, MONDAY, at(MONDAY));
+    addUnitWords(state, at(MONDAY));
     expect(state.words.some((w) => w.hanzi === '知道')).toBe(false);
   });
-  it('teaches a week in five days, never more than eight words a day', () => {
+  it('come fifteen a day, those of the week first, and those of the next weeks after them', () => {
     const state = on(MONDAY);
-    let left = unitWords(state, UNITS[0]!).length;
-    for (let i = 0; i < 5; i++) {
-      const words = learn(state, addDays(MONDAY, i));
-      expect(words.length).toBeLessThanOrEqual(8);
-      left -= words.length;
+    const week = unitWords(state, UNITS[0]!);
+    const met: Word[] = [];
+    for (let i = 0; i < 6; i++) {
+      const day = addDays(MONDAY, i);
+      addUnitWords(state, at(day));
+      const words = learn(state, day);
+      expect(words).toHaveLength(15);
+      met.push(...words);
+      // Reviews would leave less room.
+      for (const w of words) state.progress[w.id]!.dueDate = '2027-02-01';
     }
-    expect(left).toBe(0);
+    expect(week.filter((w) => !met.slice(0, 45).includes(w))).toEqual([]);
+    expect(met.filter((w) => !week.includes(w)).length).toBeGreaterThan(50);
+    expect(state.plan!.unit).toBe(0);
   });
-  it('stops new words above 100 waiting, until fewer than 60 are left', () => {
+  it('begin during the warm-up, but not with those that the word check still asks', () => {
+    const state = emptyState();
+    seedStarterWords(state, NOW);
+    state.plan = newPlan(TODAY);
+    addUnitWords(state, at(TODAY));
+    const unchecked = wordsToCheck(state, TODAY);
+    expect(unchecked).toHaveLength(state.words.filter((w) => !w.later && w.lessonIds.every((id) => !['Everyday words', 'Useful phrases'].includes(state.lessons.find((l) => l.id === id)!.name))).length);
+    const words = newWords(state, TODAY);
+    expect(words).toHaveLength(15);
+    expect(words.filter((w) => unchecked.includes(w))).toEqual([]);
+    // Missed in the check, so it is taught before the words of the plan.
+    const missed = unchecked[7]!;
+    state.progress[missed.id] = updateProgress(undefined, 'wrong', { meaning: false }, null, TODAY);
+    expect(newWords(state, TODAY)[0]).toBe(missed);
+  });
+  it('come a day after the other new words of their sentence', () => {
+    const state = on(MONDAY);
+    // 我很好，你呢？
+    for (const w of state.words.filter((w) => ['我', '很', '呢'].includes(w.hanzi))) delete state.progress[w.id]!.skills.meaning;
+    const first = learn(state, MONDAY).map((w) => w.hanzi);
+    expect(first).toEqual(expect.arrayContaining(['很', '呢']));
+    expect(first).not.toContain('我');
+    expect(newWords(state, addDays(MONDAY, 1)).map((w) => w.hanzi)).toContain('我');
+  });
+  it('are all taught in the end, whatever their sentences are made of', () => {
+    const state = on(MONDAY);
+    state.progress = {};
+    for (let i = 0; i < 80; i++) {
+      addUnitWords(state, at(MONDAY));
+      for (const w of newWords(state, MONDAY, 15)) state.progress[w.id] = { box: 5, dueDate: '2027-12-01', lastSeen: MONDAY, skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
+      for (const w of wordsToCheck(state, MONDAY).slice(0, 5)) state.progress[w.id] ??= { box: 5, dueDate: '2027-12-01', lastSeen: MONDAY, skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
+    }
+    expect(state.words.filter((w) => !w.later && !state.progress[w.id])).toEqual([]);
+    expect(state.words.filter((w) => !w.later).length).toBeGreaterThan(550);
+  });
+  it('are fewer the more words wait for review', () => {
     const state = on(MONDAY);
     const old = state.words.filter((w) => state.progress[w.id]);
-    old.slice(0, 101).forEach((w) => (state.progress[w.id]!.dueDate = MONDAY));
-    expect(newWords(state, MONDAY)).toEqual([]);
-    old.slice(0, 40).forEach((w) => (state.progress[w.id]!.dueDate = '2027-02-01'));
-    expect(newWords(state, MONDAY)).toEqual([]);
-    old.slice(40, 42).forEach((w) => (state.progress[w.id]!.dueDate = '2027-02-01'));
-    expect(newWords(state, MONDAY).length).toBeGreaterThan(0);
+    const room = (due: number) => {
+      old.forEach((w, i) => (state.progress[w.id]!.dueDate = i < due ? MONDAY : '2027-02-01'));
+      return newWords(state, MONDAY).length;
+    };
+    expect([0, 59, 60, 90, 119, 120].map(room)).toEqual([15, 15, 10, 5, 5, 0]);
   });
   it('goes on by itself once most of the words of a week are learned, and else takes one more week', () => {
     const state = on(MONDAY);
@@ -166,12 +205,13 @@ describe('the steps of a day', () => {
     const state = emptyState();
     seedStarterWords(state, NOW);
     state.plan = newPlan(TODAY);
-    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Words you know', 'Weak words', 'Homework', 'Sentences']);
+    addUnitWords(state, at(TODAY));
+    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'New words', 'Words you know', 'Weak words', 'Homework', 'Sentences']);
     expect(next(state, '2026-12-24')).toBe('check');
     finishPart(state, 'check', '2026-12-24');
-    expect(next(state, '2026-12-24')).toBe('known');
+    expect(next(state, '2026-12-24')).toBe('session');
     expect(next(state, '2026-12-25')).toBe('check');
-    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Weak words', 'Numbers', 'Sentences']);
+    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['New words', 'Words you know', 'Weak words', 'Numbers', 'Sentences']);
   });
   it('is an hour on a normal day, half an hour or only words if the learner wants that, and only words on Sunday', () => {
     const state = recorded(on(MONDAY));
@@ -185,6 +225,18 @@ describe('the steps of a day', () => {
     expect(minutes(state, '2026-12-29')).toBe(30);
     state.plan!.minutes = 15;
     expect(minutes(state, '2026-12-29')).toBe(20);
+  });
+  it('gives the time of speaking to words until speaking begins, and listens to a dialogue once a week', () => {
+    const state = on(MONDAY);
+    expect(titles(state, MONDAY)).toEqual(['New words', 'Weak words', 'Tones and listening', 'Numbers', 'Today’s words again', 'Sentences']);
+    expect(steps(state, MONDAY)[0]).toMatchObject({ part: 'session', need: 2 });
+    for (let i = 0; i < 6; i++) {
+      expect(minutes(state, addDays(MONDAY, i))).toBe(60);
+      expect(titles(state, addDays(MONDAY, i)).includes('Dialogue')).toBe(i === 5);
+    }
+    expect(minutes(state, '2027-01-03')).toBe(20);
+    state.plan!.minutes = 30;
+    expect(minutes(state, MONDAY)).toBe(30);
   });
   it('reads characters on Friday, and talks alone on Saturday', () => {
     const state = recorded(on(MONDAY));
@@ -228,10 +280,10 @@ describe('the steps of a day', () => {
   });
   it('says how much of the word check is left', () => {
     const state = recorded(on(MONDAY));
-    for (const w of state.words.slice(0, 60)) delete state.progress[w.id];
+    for (const w of state.words.slice(0, 110)) delete state.progress[w.id];
     const check = () => steps(state, MONDAY).find((s) => s.part === 'check')!.what;
     const left = wordsToCheck(state, MONDAY).length;
-    expect(check()).toBe(`40 of ${left} words, one tap each`);
+    expect(check()).toBe(`75 of ${left} words, one tap each`);
     finishPart(state, 'check', MONDAY);
     expect(check()).toBe(`${left} words left for the next days`);
   });
@@ -249,16 +301,16 @@ describe('the steps of a day', () => {
   it('has targets for the week and the month', () => {
     const state = on(MONDAY);
     expect(weekTargets(state, MONDAY).map((t) => t.title)).toEqual(['New words', 'Lessons']);
-    expect(monthTargets(state, MONDAY).map((t) => t.need)).toEqual([24, 200, 9, 4]);
+    expect(monthTargets(state, MONDAY).map((t) => t.need)).toEqual([24, 250, 9, 4]);
     state.plan!.speaks = true;
     expect(weekTargets(state, MONDAY).map((t) => t.have)).toEqual([0, 0, 0]);
-    learn(state, MONDAY);
+    state.days[MONDAY] = { answered: 0, correct: 0, taught: 7 };
     finishPart(state, 'session', MONDAY);
     finishPart(state, 'lesson', MONDAY);
     noteTurn(state, CONVERSATIONS[1]!, 4, 2, MONDAY);
     expect(weekTargets(state, MONDAY).map((t) => t.have)).toEqual([7, 1, 1]);
     expect(weekTargets(state, MONDAY).at(-1)!.need).toBe(CONVERSATIONS[1]!.turns.length);
-    expect(monthTargets(state, MONDAY).map((t) => t.need)).toEqual([24, 4, 200, 9, 4, 1]);
+    expect(monthTargets(state, MONDAY).map((t) => t.need)).toEqual([24, 4, 250, 9, 4, 1]);
   });
 });
 

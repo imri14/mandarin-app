@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { overlaps } from '../src/lib/english';
-import { wordsToCheck } from '../src/lib/goals';
+import { wordsToCheck } from '../src/lib/plan';
 import { buildKnownSession, newWords, weakWords } from '../src/lib/scheduler';
 import { emptyState } from '../src/lib/store';
 import { checkedProgress, choicesFor, inLessonOrder, knowsWell, levelOf, wordsAt } from '../src/lib/wordCheck';
@@ -77,7 +77,7 @@ describe('what an answer does', () => {
     expect(wordsAt(state, 'study').map((w) => w.id)).toEqual(study);
     expect(weakWords(state).map(({ word }) => word.id).sort()).toEqual([...study].sort());
     expect(study).toEqual(expect.arrayContaining(newWords(state, TODAY).map((w) => w.id)));
-    expect(newWords(state, TODAY)).toHaveLength(8);
+    expect(newWords(state, TODAY)).toHaveLength(10);
     expect(buildKnownSession(state, TODAY, true, seeded()).filter((p) => study.includes(p.itemId))).toEqual([]);
   });
 });

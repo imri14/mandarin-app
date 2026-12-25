@@ -3,7 +3,7 @@ import { addDays } from '../src/lib/dates';
 import { drillProgressId, DRILLS } from '../src/lib/drills';
 import { stepsFor } from '../src/lib/goals';
 import { newPlan } from '../src/lib/plan';
-import { updateProgress } from '../src/lib/scheduler';
+import { newWords, updateProgress } from '../src/lib/scheduler';
 import { emptyState } from '../src/lib/store';
 import type { Mode, Skill, State } from '../src/lib/types';
 import { buildWeak, weakestKind, weakToday } from '../src/lib/weak';
@@ -57,17 +57,15 @@ describe('the weak words of a day', () => {
     expect(list(state, 2)).toHaveLength(2);
   });
   it('is empty when every word is known well', () => expect(list(known(5))).toEqual([]));
-  it('teaches a few words that were never right during the warm-up, and leaves them to the new words after that', () => {
+  it('leaves words that were never right to the new words', () => {
     const state = known(20);
     for (let i = 0; i < 8; i++) {
       delete state.progress[state.words[i]!.id];
       miss(state, i, 'meaning', 'meaning', '');
     }
     state.plan = newPlan(TODAY);
-    const weak = weakToday(state, TODAY);
-    expect(weak).toHaveLength(4);
-    expect(buildWeak(state, weak, true, seeded()).map((p) => p.mode)).toEqual(['new', 'new', 'new', 'new']);
-    expect(weakToday(state, '2026-12-28')).toHaveLength(0);
+    expect(weakToday(state, TODAY)).toEqual([]);
+    expect(newWords(state, TODAY)).toHaveLength(8);
   });
 });
 
@@ -77,7 +75,7 @@ it('asks each weak word twice: in the way it went wrong, and later from English'
   miss(state, 1, 'meaning', 'meaning');
   miss(state, 2, 'listening', 'listening');
   const modes = (canListen: boolean) => {
-    const picks = buildWeak(state, weakToday(state, TODAY), canListen, seeded());
+    const picks = buildWeak(weakToday(state, TODAY), canListen, seeded());
     expect(picks.slice(3).map((p) => p.mode)).toEqual(['fromEnglish', 'fromEnglish', 'fromEnglish']);
     expect(picks.slice(3).map((p) => p.itemId)).toEqual(picks.slice(0, 3).map((p) => p.itemId));
     return picks.slice(0, 3).map((p) => p.mode).sort();

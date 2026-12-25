@@ -5,6 +5,7 @@ import patterns from '../src/data/patterns.json';
 import { reader } from '../src/lib/conversations';
 import { addDays } from '../src/lib/dates';
 import { exampleOf, gapOf } from '../src/lib/examples';
+import { starterLessons } from '../src/lib/content';
 import { NAMES } from '../src/lib/glossary';
 import { DIALOGUES } from '../src/lib/goals';
 import { hanOnly } from '../src/lib/pinyin';
@@ -22,6 +23,10 @@ const phones = [0, ...UNITS.map((_, i) => i + 1)].map((week) => {
   state.plan = newPlan(TODAY);
   const day = addDays(MONDAY, 7 * (week - 1));
   if (week) moveOn(state, week - 1, day, new Date(`${day}T09:00:00`));
+  // Words of later weeks can come early, but nothing may count on that.
+  const early = new Set(UNITS.slice(week).flatMap((u) => [u.small, u.words, u.phrases, u.more].flatMap((lines = []) => lines.map((l) => l.split(' ')[0]!))));
+  const starter = new Set(starterLessons.flatMap((l) => l.words).map((w) => w.hanzi));
+  state.words = state.words.filter((w) => starter.has(w.hanzi) || !early.has(w.hanzi));
   return state;
 });
 /** Places, and a word that a conversation explains. */
@@ -55,7 +60,7 @@ describe('the example sentences', () => {
   it('has one for each word to learn, with words that were taught by then', () => {
     const used = new Set<string>();
     phones.forEach((state, week) => {
-      const words = week ? unitWords(state, UNITS[week - 1]!) : activeWords(state);
+      const words = week ? [...unitWords(state, UNITS[week - 1]!), ...state.words.filter((w) => UNITS[week - 1]!.more?.some((l) => l.startsWith(`${w.hanzi} `)))] : activeWords(state);
       for (const word of words) {
         const line = exampleOf(word)!;
         expect({ word: word.hanzi, line }).toMatchObject({ word: word.hanzi, line: { english: expect.any(String) } });

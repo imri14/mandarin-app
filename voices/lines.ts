@@ -67,7 +67,7 @@ export function lines(): Line[] {
 
   const words = [
     ...starterLessons.flatMap((l) => l.words),
-    ...UNITS.flatMap((u) => [...(u.words ?? []), ...(u.small ?? []), ...(u.also ?? [])]).map((l) => parseLine(l) as unknown as Text),
+    ...UNITS.flatMap((u) => [...(u.words ?? []), ...(u.small ?? []), ...(u.more ?? []), ...(u.also ?? [])]).map((l) => parseLine(l) as unknown as Text),
     ...EXTRA.map((x) => x.split('/')).map(([hanzi, pinyin]) => ({ hanzi: hanzi!, pinyin: pinyin! })),
   ];
   for (const w of words) {
