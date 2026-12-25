@@ -1,6 +1,7 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import examples from '../src/data/examples.json';
 import said from '../src/data/said.json';
+import clearer from '../src/data/voices.json';
 import { grammar, sandhi, starterLessons, translations } from '../src/lib/content';
 import { CONVERSATIONS } from '../src/lib/conversations';
 import { DRILLS, readDrill } from '../src/lib/drills';
@@ -42,6 +43,11 @@ const saidAfter = (mode: Pick['mode'], itemId: string, answers: string[]): strin
 it('has a file for every name in the list, and no other files', () => {
   const files = Object.keys(import.meta.glob('../public/audio/said/*'));
   expect(files.sort()).toEqual(said.map((name) => `../public/audio/said/${name}.mp3`).sort());
+});
+
+it('gives another voice only to texts that the app says', () => {
+  const texts = lines().map((l) => `${l.voice} ${l.hanzi.replace(/[。？！]$/, '')}`);
+  expect(Object.entries(clearer).map(([text, voice]) => `${voice} ${text}`).filter((x) => !texts.includes(x))).toEqual([]);
 });
 
 it('writes pinyin and stops for the voice', () => {

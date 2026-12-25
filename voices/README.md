@@ -14,6 +14,8 @@ Add it to `lines()` in `lines.ts`. Nothing else is needed, because `speak()` fin
 
 Numbers, times and dates come from a fixed set for each kind (`size` in `src/lib/drills.ts`, `VERSIONS` in `src/lib/sentences.ts`), so that each of them can have a file.
 
+The four voices take turns. If one of them does not say a text clearly, give that text another voice in `src/data/voices.json`: 0 and 2 are women, 1 and 3 are men. The voice is part of the file's name, so the action makes the new file and deletes the old one.
+
 ## On a computer
 
 Needs Node.js 22 and Python 3.13 or newer.

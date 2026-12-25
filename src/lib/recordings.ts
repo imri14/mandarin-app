@@ -1,5 +1,6 @@
 import files from '../data/recordings.json';
 import said from '../data/said.json';
+import clearer from '../data/voices.json';
 import { pinyinKey } from './pinyin';
 import { hash } from './random';
 import { state } from './store';
@@ -12,9 +13,11 @@ const SAID = new Set<string>(said);
 
 /** The computer has four voices: a woman, a man, another woman and another man. A text always has the same one. */
 export const VOICES = 4;
+/** Texts that are not clear in their usual voice, and the voice that says them well. */
+const CLEARER: Record<string, number | undefined> = clearer;
 /** 我是学生。 and 我是学生 sound the same. */
 const bare = (text: string): string => text.replace(/[。？！]$/, '');
-export const voiceOf = (text: string): number => hash(bare(text)) % VOICES;
+export const voiceOf = (text: string): number => CLEARER[bare(text)] ?? hash(bare(text)) % VOICES;
 /** The two people in a dialogue. */
 export const SPEAKERS: Record<string, number> = { A: 0, B: 1 };
 

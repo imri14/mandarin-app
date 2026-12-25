@@ -232,11 +232,19 @@ def level(text, lengths, pitch, loudness):
             steps = np.arange(start, ends[i])
             start = ends[i]
             sound = steps[pitch[steps] > 40]
+            so_far = pitch[begin:ends[i]]
+            so_far = so_far[so_far > 40]
+            last = text[i:i + 1] in ('', *',.?!')
+            if c == '2' and last and len(so_far):
+                # The last 文 of 中文 can fall as 问 does.
+                sound = np.arange(ends[i - 2], min(ends[i - 1] + 6, ends[i]))
+                third = max(len(sound) // 3, 1)
+                if np.median(pitch[sound[-third:]]) < np.median(pitch[sound[:third]]):
+                    goal[sound] = np.percentile(so_far, 95) * np.linspace(0.7, 0.95, len(sound))
+                    loud[sound] = np.maximum(loud[sound], np.median(loudness[pitch > 40]) * LOUD)
             if c != '1':
                 before = None
                 continue
-            so_far = pitch[begin:ends[i]]
-            so_far = so_far[so_far > 40]
             line, n = pitch[sound], len(sound)
             if n < 4 or not len(so_far):
                 high = end = 0
@@ -248,7 +256,7 @@ def level(text, lengths, pitch, loudness):
             # The last sound of 三十一 falls so low that it is heard as 三十亿.
             want = max(want, np.percentile(so_far, 95) * semitones(-LOWER)) if len(so_far) else want
             if want and (end < want * semitones(-2) or high < want * semitones(-1)):
-                if text[i:i + 1] in ('', *',.?!'):
+                if last:
                     # There the voice can stop before the sound is over.
                     sound = steps[(pitch[steps] > 40) | ((steps >= ends[i - 2]) & (steps < ends[i - 1]))]
                     loud[sound] = np.maximum(loud[sound], np.median(loudness[pitch > 40]) * LOUD)
