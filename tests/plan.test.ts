@@ -156,7 +156,9 @@ describe('the steps of a day', () => {
   const titles = (state: State, day: string) => steps(state, day).map((s) => s.title);
   const minutes = (state: State, day: string) => steps(state, day).reduce((n, s) => n + stepMinutes(s), 0);
   const next = (state: State, day: string) => nextStep(steps(state, day))?.part;
+  /** Knows enough words to speak, and has made the first recording. */
   const recorded = (state: State) => {
+    state.plan!.speaks = true;
     finishPart(state, 'record', '2026-12-24');
     return state;
   };
@@ -164,12 +166,12 @@ describe('the steps of a day', () => {
     const state = emptyState();
     seedStarterWords(state, NOW);
     state.plan = newPlan(TODAY);
-    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Words you know', 'Weak words', 'Homework', 'Sentences', 'Conversation', 'Record yourself']);
+    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Words you know', 'Weak words', 'Homework', 'Sentences']);
     expect(next(state, '2026-12-24')).toBe('check');
     finishPart(state, 'check', '2026-12-24');
     expect(next(state, '2026-12-24')).toBe('known');
     expect(next(state, '2026-12-25')).toBe('check');
-    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Weak words', 'Numbers', 'Sentences', 'Conversation', 'Record yourself']);
+    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Weak words', 'Numbers', 'Sentences']);
   });
   it('is an hour on a normal day, half an hour or only words if the learner wants that, and only words on Sunday', () => {
     const state = recorded(on(MONDAY));
@@ -246,6 +248,9 @@ describe('the steps of a day', () => {
   });
   it('has targets for the week and the month', () => {
     const state = on(MONDAY);
+    expect(weekTargets(state, MONDAY).map((t) => t.title)).toEqual(['New words', 'Lessons']);
+    expect(monthTargets(state, MONDAY).map((t) => t.need)).toEqual([24, 200, 9, 4]);
+    state.plan!.speaks = true;
     expect(weekTargets(state, MONDAY).map((t) => t.have)).toEqual([0, 0, 0]);
     learn(state, MONDAY);
     finishPart(state, 'session', MONDAY);

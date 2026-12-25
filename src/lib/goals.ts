@@ -5,8 +5,9 @@ import { homeworkToday, partsToday } from './homework';
 import { lessonToday } from './lessons';
 import { sureWords } from './meter';
 import { canTakePhoto, fromMemory, LEAST, paperTakes, wordsToWrite } from './paper';
-import { dayRecord, daysDone, daysToStart, drillsToday, MONTH_DAYS, MONTH_GOAL, moveOn, PART_MINUTES, phase, strongKinds, UNITS, unitOf, unitWords, weekday, weekIsOver, type Unit } from './plan';
+import { dayRecord, daysDone, daysToStart, drillsToday, MONTH_DAYS, MONTH_GOAL, moveOn, PART_MINUTES, phase, speaks, strongKinds, UNITS, unitOf, unitWords, weekday, weekIsOver, type Unit } from './plan';
 import { daysToSave, dueCount, isFresh, newWords, streak } from './scheduler';
+import { openSpeaking, speakFrom } from './speaking';
 import { TONES_PROGRESS } from './tones';
 import type { Mode, Part, PlanRecord, Round, State, Word } from './types';
 import { weakestKind, weakToday } from './weak';
@@ -122,6 +123,7 @@ const LEARNED = 0.8;
  */
 export function beginDay(state: State, today: string, now: Date): void {
   const plan = state.plan!;
+  openSpeaking(state);
   if (weekIsOver(plan, today) && phase(plan, today) === 'month') {
     const words = unitWords(state, unitOf(plan));
     const learned = words.filter((w) => !isFresh(state.progress[w.id])).length;
@@ -207,9 +209,11 @@ export function stepsFor(state: State, today: string, canListen: boolean, canPho
   const unchecked = uncheckedCount(state, today);
   const checks = done.check ? `${count(unchecked, 'word')} left for the next days` : `${unchecked > CHECK_ROUND ? `${CHECK_ROUND} of ${unchecked} words` : count(unchecked, 'word')}, one tap each`;
   const check = step('check', 'Word check', unchecked ? checks : `All ${count(activeWords(state).length, 'word')} checked`, checkMinutes(Math.min(unchecked, CHECK_ROUND)));
-  const record = done.record || !ever(state, 'record') ? [step('record', 'Record yourself', 'Two minutes about you, to compare later', 5)] : [];
+  // What was done today stays, also when speaking waits from now on.
+  const speaking = speaks(state);
+  const record = done.record || (speaking && !ever(state, 'record')) ? [step('record', 'Record yourself', 'Two minutes about you, to compare later', 5)] : [];
   // It happens outside the app, so it is ticked by hand.
-  const lesson = plan.lessonDays.includes(weekday(today)) ? [step('lesson', 'Lesson with your tutor', 'Begin with the talk you practised.', 50)] : [];
+  const lesson = plan.lessonDays.includes(weekday(today)) ? [step('lesson', 'Lesson with your tutor', speaking ? 'Begin with the talk you practised.' : 'Read the book lesson before it.', 50)] : [];
   const given = homeworkToday(state, today);
   const homework = given ? [step('homework', 'Homework', given.title, PART_MINUTES.homework, partsToday(state, given, today))] : [];
   /** Homework takes the place of steps like it, so that the day does not get longer. One that is done already stays. */
@@ -226,7 +230,7 @@ export function stepsFor(state: State, today: string, canListen: boolean, canPho
   /** On some days the page takes the place of a short step. One that is done already stays. Homework may have taken it before. */
   const orPaper = (s: Step): Step[] => (paper && paperTakes(today) === s.part ? [...(s.have ? [s] : []), paper] : unlessHomework(s));
   /** What all the words are for. */
-  const talk = (rounds: number) => step('talk', 'Conversation', conversationText(state, today, rounds), 5, rounds);
+  const talk = (rounds: number): Step[] => (speaking || done.talk ? [step('talk', 'Conversation', conversationText(state, today, rounds), 5, rounds)] : []);
 
   // Words come first every day, because everything after them needs them.
   if (phase(plan, today) === 'warmup') {
@@ -237,7 +241,7 @@ export function stepsFor(state: State, today: string, canListen: boolean, canPho
       ...homework,
       ...orPaper(numbers),
       ...(paper && paperTakes(today) === 'write' ? orPaper(sentences) : [sentences]),
-      talk(1),
+      ...talk(1),
       ...record,
       ...lesson,
     ];
@@ -247,7 +251,7 @@ export function stepsFor(state: State, today: string, canListen: boolean, canPho
   const main = [...(unchecked >= 20 || done.check ? [check] : []), step('session', ...wordsToday(state, today), 10), ...(weekly ? [weekly.step] : []), ...(!weekly || weekly.small || done.weak ? [weak] : [])];
   if (isShortDay(state, today)) return [...main, ...record, ...lesson];
   const listening = canListen ? step('listening', 'Tones and listening', tonesText(state), 5) : step('listening', 'Meanings', 'What does each word mean?', 5);
-  if (plan.minutes === 30) return [...main, ...unlessHomework(listening), ...homework, ...unlessHomework(talk(1)), ...record, ...lesson];
+  if (plan.minutes === 30) return [...main, ...unlessHomework(listening), ...homework, ...talk(1).flatMap(unlessHomework), ...record, ...lesson];
   return [
     ...main,
     listening,
@@ -256,7 +260,7 @@ export function stepsFor(state: State, today: string, canListen: boolean, canPho
     ...unlessHomework(recall),
     ...orPaper(sentences),
     // Speaking stays short while the words grow. Once a week it is longer: with help, by ear, and a minute alone.
-    ...(weekday(today) === LONG_TALK ? [talk(3)] : [step('dialogue', 'Dialogue', dialogueToday(state, today).title, 10), talk(1)]),
+    ...(speaking && weekday(today) === LONG_TALK ? talk(3) : [step('dialogue', 'Dialogue', dialogueToday(state, today).title, 10), ...talk(1)]),
     ...record,
     ...lesson,
   ];
@@ -276,7 +280,7 @@ export function weekTargets(state: State, today: string): Target[] {
   const days = Array.from({ length: 7 }, (_, i) => state.days[addDays(monday, i)]);
   const sum = (value: (d: NonNullable<(typeof days)[number]>) => number) => days.reduce((n, d) => n + (d ? value(d) : 0), 0);
   const words = unitWords(state, unitOf(plan));
-  const conversation = conversationOf(unitOf(plan));
+  const conversation = speaks(state) ? conversationOf(unitOf(plan)) : undefined;
   const levels = conversation && levelsOf(state, conversation);
   return [
     { title: 'New words', have: words.filter((w) => !isFresh(state.progress[w.id])).length, need: words.length },
@@ -292,11 +296,11 @@ export function monthTargets(state: State, today: string): Target[] {
   const smooth = [0, 2].some((u) => plan.talks[u] === 3);
   return [
     { title: 'Days with a flower', have: daysDone(state, today), need: MONTH_GOAL, note: `${MONTH_GOAL} of the ${MONTH_DAYS} days make a good month.` },
-    { title: 'Conversations you can hold', have: CONVERSATIONS.filter((c) => isHeld(state, c)).length, need: 4, note: 'You understand every question by ear, and you answer it.' },
+    ...(speaks(state) ? [{ title: 'Conversations you can hold', have: CONVERSATIONS.filter((c) => isHeld(state, c)).length, need: 4, note: 'You understand every question by ear, and you answer it.' }] : []),
     { title: 'Words you know', have: sureWords(state).length, need: 200, note: 'You wrote each one from memory.' },
     { title: 'Numbers you know well', have: strong, need: kinds, note: 'Dates, times, phone numbers and more, with nine of ten right.' },
     { title: 'Book lessons finished', have: Math.min(4, plan.unit), need: 4 },
-    { title: 'A talk about your day without stopping', have: smooth ? 1 : 0, need: 1 },
+    ...(speaks(state) ? [{ title: 'A talk about your day without stopping', have: smooth ? 1 : 0, need: 1 }] : []),
   ];
 }
 
@@ -307,6 +311,7 @@ export const MILESTONES: { id: string; title: string; reached: (state: State, to
   { id: 'full', title: 'Your first full day', reached: (s) => Object.values(s.days).some((d) => (d.minutes ?? 0) >= 60) },
   { id: 'streak3', title: 'Three days in a row', reached: (s, t) => streak(s, t) >= 3 },
   { id: 'streak7', title: 'A whole week without a gap', reached: (s, t) => streak(s, t) >= 7 },
+  { id: 'speaks', title: 'You know enough words to start speaking', reached: (s) => speaks(s) && speakFrom(s) > 0 },
   { id: 'conversation', title: 'Your first whole conversation', reached: (s) => CONVERSATIONS.some((c) => isHeld(s, c)) },
   { id: 'words100', title: 'You know 100 words', reached: (s) => sureWords(s).length >= 100 },
   { id: 'streak14', title: 'Two weeks without a gap', reached: (s, t) => streak(s, t) >= 14 },

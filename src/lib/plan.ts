@@ -146,6 +146,9 @@ export const PART_MINUTES: Record<Part, number> = {
   check: 0, weekly: 0, known: 10, session: 10, weak: 10, homework: 4, listening: 5, recall: 10, dialogue: 10, numbers: 5, talk: 5, write: 5, paper: 5, record: 5, lesson: 50, review: 15, extra: 5,
 };
 
+/** Conversations and recordings of yourself wait until there are enough words. lib/speaking.ts decides when. */
+export const speaks = (state: State): boolean => !!state.plan?.speaks;
+
 export const dayRecord = (state: State, day: string): Day => (state.days[day] ??= { answered: 0, correct: 0, minutes: 0 });
 
 export function finishPart(state: State, part: Part, today: string, times = 1): void {

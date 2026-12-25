@@ -24,6 +24,7 @@ function on(day: string): State {
   state.plan = newPlan(TODAY);
   addUnitWords(state, day, at(day));
   for (const w of state.words) state.progress[w.id] = { box: 5, dueDate: '2027-02-01', lastSeen: TODAY, checked: '2027-12-31', skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
+  state.plan.speaks = true;
   finishPart(state, 'record', TODAY);
   return state;
 }

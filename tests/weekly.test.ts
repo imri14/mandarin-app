@@ -54,7 +54,7 @@ describe('the weekly check', () => {
   it('is split over days when it is long, and comes once a week', () => {
     const state = known(100);
     expect(answerAll(state, SUNDAY)).toBe(60);
-    expect(parts(state, SUNDAY)).toEqual(['session', 'weekly', 'record']);
+    expect(parts(state, SUNDAY)).toEqual(['session', 'weekly']);
     expect(parts(state, '2027-01-04')).toContain('weekly');
     expect(answerAll(state, '2027-01-04')).toBe(40);
     // A word that becomes known during the week waits for the next Sunday.
@@ -66,11 +66,11 @@ describe('the weekly check', () => {
   });
   it('asks a few more in one go instead of leaving a tiny round', () => expect(buildWeekly(known(70), SUNDAY)).toHaveLength(70));
   it('takes the place of the weak words, unless it is short', () => {
-    expect(parts(known(40), SUNDAY)).toEqual(['session', 'weekly', 'record']);
+    expect(parts(known(40), SUNDAY)).toEqual(['session', 'weekly']);
     const few = known(8);
-    expect(parts(few, SUNDAY)).toEqual(['session', 'weekly', 'weak', 'record']);
+    expect(parts(few, SUNDAY)).toEqual(['session', 'weekly', 'weak']);
     answerAll(few, SUNDAY);
-    expect(parts(few, SUNDAY)).toEqual(['session', 'weekly', 'weak', 'record']);
+    expect(parts(few, SUNDAY)).toEqual(['session', 'weekly', 'weak']);
     expect(parts(known(40), '2026-12-26')).toEqual(expect.arrayContaining(['weekly', 'weak']));
     expect(parts(known(40), '2026-12-26')).not.toContain('known');
   });

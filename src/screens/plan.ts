@@ -4,7 +4,7 @@ import { conversationOf } from '../lib/conversations';
 import { addDays, shortDate } from '../lib/dates';
 import { monthTargets, weekTargets } from '../lib/goals';
 import { homeworkOfWeek, nextPart } from '../lib/homework';
-import { courseLink, dayNumber, flowersSoFar, MONTH_DAYS, moveOn, phase, UNITS, unitName, unitOf, unitWords } from '../lib/plan';
+import { courseLink, dayNumber, flowersSoFar, MONTH_DAYS, moveOn, phase, speaks, UNITS, unitName, unitOf, unitWords } from '../lib/plan';
 import { streak } from '../lib/scheduler';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
@@ -86,7 +86,7 @@ export function planScreen(): HTMLElement {
         h('section', {},
           foldOut([now === 'warmup' ? 'First week' : 'This week', unit.lesson ? `Lesson ${unit.lesson}` : unit.title],
             h('h2', {}, unit.title),
-            h('p', {}, h('span', { class: 'muted' }, 'Conversation: '), conversationOf(unit)?.title ?? 'the ones you know'),
+            speaks(state) && h('p', {}, h('span', { class: 'muted' }, 'Conversation: '), conversationOf(unit)?.title ?? 'the ones you know'),
             h('p', {}, h('span', { class: 'muted' }, 'Numbers: '), unit.numbers.focus),
             homework.length > 0 && h('ul', { class: 'list' }, ...homework.map((x) => linkRow('Homework', () => {
               app.homework = x.id;

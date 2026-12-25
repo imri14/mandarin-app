@@ -11,7 +11,7 @@ const MONDAY = '2026-12-28';
 /** Every word is known well, except the last `fresh` ones. */
 function known(fresh = 0): State {
   const state = stateWith(Array.from({ length: 20 }, (_, i) => `${String.fromCodePoint(0x4e00 + i)} ma1,word ${i}`).join('\n'));
-  state.plan = newPlan(TODAY);
+  state.plan = { ...newPlan(TODAY), speaks: true };
   state.plan.homework = Object.fromEntries(HOMEWORK.map((x) => [x.id, partsOf(x).map(() => TODAY)]));
   finishPart(state, 'record', '2026-12-24');
   for (const w of state.words.slice(0, 20 - fresh)) {

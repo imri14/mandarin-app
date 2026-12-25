@@ -188,6 +188,10 @@ export interface PlanRecord {
   lessonDays: number[];
   /** Too many words are waiting, so no new ones for now. */
   paused?: boolean;
+  /** There are enough words for conversations and for recordings of yourself. */
+  speaks?: boolean;
+  /** How many words that takes, if it was changed in Settings. */
+  speakFrom?: number;
   /** How the last talk of a unit went: 1 for many stops, 2 for a few, 3 for none. */
   talks: Record<string, number>;
   /** Key words for a talk, by unit. */

@@ -1,4 +1,7 @@
 import { dayOf, toDate } from '../lib/dates';
+import { sureWords } from '../lib/meter';
+import { speaks } from '../lib/plan';
+import { chooseSpeakFrom, SPEAK_CHOICES, speakFrom } from '../lib/speaking';
 import { canSpeak } from '../lib/speech';
 import { parseState, replaceState, save, state } from '../lib/store';
 import { button, foldOut, h, pageHead, plural } from '../ui';
@@ -16,8 +19,24 @@ function planSection(): HTMLElement {
     draw();
   }, 'small', { 'aria-pressed': String(plan.minutes === minutes) })));
   draw();
+  const speaking = h('section', {});
+  const drawSpeaking = () => {
+    const from = speakFrom(state);
+    speaking.replaceChildren(
+      h('h2', {}, 'When to start speaking'),
+      h('p', { class: 'muted' }, speaks(state)
+        ? 'Conversations and recordings of yourself are part of your days.'
+        : `Conversations and recordings of yourself come by themselves once you know ${from} words. You know ${sureWords(state).length} now.`),
+      h('div', { class: 'filters', role: 'group', 'aria-label': 'When to start speaking' }, ...SPEAK_CHOICES.map((words) => button(words ? String(words) : 'Now', () => {
+        chooseSpeakFrom(state, words);
+        save();
+        drawSpeaking();
+      }, 'small', { 'aria-pressed': String(from === words) }))));
+  };
+  drawSpeaking();
   return h('div', {},
     h('section', {}, h('h2', {}, 'A normal day'), lengths),
+    speaking,
     h('section', {}, h('h2', {}, 'Lesson days'), lessonDayPicker(save)));
 }
 

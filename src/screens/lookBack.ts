@@ -2,7 +2,7 @@ import { go } from '../app';
 import { todayText } from '../flow';
 import { weekStart } from '../lib/dates';
 import { monthTargets } from '../lib/goals';
-import { daysDone, MONTH_DAYS, MONTH_GOAL, phase } from '../lib/plan';
+import { daysDone, MONTH_DAYS, MONTH_GOAL, phase, speaks } from '../lib/plan';
 import { loadRecording } from '../lib/recorder';
 import { save, state } from '../lib/store';
 import { flower, paint } from '../look';
@@ -14,7 +14,7 @@ import { meId } from './talk';
 /** How the next month goes on, by the number of days done. The length of a day can be changed in Settings. */
 const NEXT = [
   { from: 24, minutes: 60, title: 'Keep the hour', why: 'It works. Add listening while you walk or drive.' },
-  { from: 14, minutes: 30, title: 'Half an hour a day', why: 'Twenty minutes of words, then a conversation.' },
+  { from: 14, minutes: 30, title: 'Half an hour a day', why: 'Twenty minutes of words, then a little listening.' },
   { from: 0, minutes: 15, title: '20 minutes a day', why: 'Only words. Small enough for every day.' },
 ];
 
@@ -44,7 +44,7 @@ export function lookBackScreen(): HTMLElement {
       h('p', {}, `${MONTH_GOAL} make a good month.`)),
     h('div', { class: 'sheet' },
       monthGrid(today),
-      h('section', {}, h('h2', {}, 'Hear the difference'),
+      speaks(state) && h('section', {}, h('h2', {}, 'Hear the difference'),
         h('p', { class: 'muted' }, 'Record two minutes about yourself again, then play both.'),
         recordings,
         button('Record two minutes', () => go('record'), 'wide')),
