@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { CONVERSATIONS, noteTurn } from '../src/lib/conversations';
 import { addDays } from '../src/lib/dates';
 import { DIALOGUES, dialogueToday, dialoguesOf, monthTargets, newMilestones, nextStep, stepDone, stepMinutes, stepsFor, weekTargets, wordsToCheck } from '../src/lib/goals';
 import {
-  addOldMinutes, addUnitWords, dayCounts, dayNumber, daysDone, drillKinds, drillsToday, finishPart, monthDays, moveOn, newPlan, phase, UNITS, unitOf, unitWords, weekIsOver,
+  addOldMinutes, addUnitWords, dayCounts, dayNumber, daysDone, drillKinds, drillsToday, finishPart, monthDays, moveOn, newPlan, phase, UNITS, unitOf, unitWords, waitingWords, weekIsOver,
 } from '../src/lib/plan';
 import { daysToSave, newWords, updateProgress } from '../src/lib/scheduler';
 import { HOMEWORK, partsOf } from '../src/lib/homework';
@@ -80,7 +81,7 @@ describe('the words of the weeks', () => {
     expect(added).toBeGreaterThan(before);
     addUnitWords(state, MONDAY, at(MONDAY));
     expect(state.words).toHaveLength(added);
-    expect(unitWords(state, UNITS[0]!)).toHaveLength(26);
+    expect(unitWords(state, UNITS[0]!)).toHaveLength(32);
   });
   it('does not bring back a deleted word', () => {
     const state = on(MONDAY);
@@ -123,7 +124,10 @@ describe('the words of the weeks', () => {
     const state = on(MONDAY);
     UNITS.forEach((unit, i) => {
       moveOn(state, i, addDays(MONDAY, 7 * i), at(addDays(MONDAY, 7 * i)));
-      expect(unitWords(state, unit).length).toBe((unit.words?.length ?? (unit.lesson ? 18 : 0)) + (unit.small?.length ?? 0));
+      // Lesson 5 is a starter lesson, and four of its words wait.
+      const own = unit.lesson === 5 ? 14 : (unit.words?.length ?? 0);
+      expect(unitWords(state, unit).length).toBe(own + (unit.small?.length ?? 0) + (unit.phrases?.length ?? 0));
+      expect(waitingWords(state, unit).length).toBe(unit.lesson === 5 ? 4 : (unit.later?.length ?? 0));
     });
     expect(parseState(JSON.stringify(state))).toEqual(state);
   });
@@ -142,16 +146,16 @@ describe('the steps of a day', () => {
     const state = emptyState();
     seedStarterWords(state, NOW);
     state.plan = newPlan(TODAY);
-    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Homework', 'Words you know', 'Record yourself']);
+    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Homework', 'Words you know', 'Conversation', 'Record yourself']);
     expect(next(state, '2026-12-24')).toBe('check');
     finishPart(state, 'check', '2026-12-24');
     expect(next(state, '2026-12-24')).toBe('homework');
     expect(next(state, '2026-12-25')).toBe('check');
-    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Numbers', 'Record yourself']);
+    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Conversation', 'Numbers', 'Record yourself']);
   });
   it('is an hour on a normal day, 30 or 15 minutes if the learner wants that, and 15 on Sunday', () => {
     const state = recorded(on(MONDAY));
-    expect(titles(state, MONDAY)).toEqual(['New words', 'Tones and listening', 'English to Chinese', 'Dialogue', 'Numbers', 'Talk', 'Write']);
+    expect(titles(state, MONDAY)).toEqual(['New words', 'Tones and listening', 'English to Chinese', 'Dialogue', 'Numbers', 'Conversation', 'Write']);
     expect(minutes(state, MONDAY)).toBe(60);
     expect(minutes(state, '2027-01-03')).toBe(15);
     state.days[MONDAY] = { answered: 0, correct: 0, short: true };
@@ -227,9 +231,10 @@ describe('the steps of a day', () => {
     learn(state, MONDAY);
     finishPart(state, 'session', MONDAY);
     finishPart(state, 'lesson', MONDAY);
-    state.plan!.talks[0] = 3;
-    expect(weekTargets(state, MONDAY).map((t) => t.have)).toEqual([6, 1, 1]);
-    expect(monthTargets(state, MONDAY).map((t) => t.need)).toEqual([24, 220, 9, 4, 1]);
+    noteTurn(state, CONVERSATIONS[1]!, 4, 2, MONDAY);
+    expect(weekTargets(state, MONDAY).map((t) => t.have)).toEqual([7, 1, 1]);
+    expect(weekTargets(state, MONDAY).at(-1)!.need).toBe(CONVERSATIONS[1]!.turns.length);
+    expect(monthTargets(state, MONDAY).map((t) => t.need)).toEqual([24, 4, 200, 9, 4, 1]);
   });
 });
 

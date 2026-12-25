@@ -17,7 +17,7 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 | 中 English to Chinese | 5 | Ten words from memory. On Friday the characters are read instead |
 | 听 Dialogue | 15 | Listen, read along, say each line. A video on Tuesday and Saturday |
 | 数 Numbers | 5 | The kind of the week, by ear and in writing, then in sentences |
-| 说 Talk | 15 | The same talk three times: 60, 45 and 30 seconds, recorded |
+| 说 Conversation | 15 | Someone asks and you answer out loud: with help, then only by ear, then a minute on your own |
 | 写 Write | 5 | Three sentences with the words of the week |
 
 - Homework from the tutor is a step of its own (作) in the week of its lesson, until it is done. It takes the place of steps like it, so the day does not get longer. You can do it in parts, also on different days.
@@ -32,7 +32,13 @@ The flower at the top right opens the month: its calendar, the lesson of the wee
 
 ## Words
 
-The words of lessons 5 to 15 come by themselves, week by week. For your own, open **Words > Add**. There are three fields for one word, and below them **Paste a whole list** takes many, one per line: `字 pinyin,English`
+The words come by themselves, week by week: those that people say most in everyday conversation, and those of lessons 5 to 15. How often a word is said was counted in three open collections of recorded or written-down speech: [MagicData-RAMC](https://openslr.org/123) (phone calls), AliMeeting (meetings) and [SUBTLEX-CH](https://pmc.ncbi.nlm.nih.gov/articles/PMC2880003) (films). None of their sentences are in this app.
+
+Words of the book that people rarely say are **kept for later**: nothing asks for them, and their progress stays. **Words > Kept for later** lists them. A word that you paste in yourself, or tap **Learn it now** for, is asked like any other.
+
+A new word is met several times: its card with a sentence from daily life, its sound with four meanings, the same sentence with a gap, and then you say it. A word is **known well** when it came back right after a few days and you wrote it from English without help. The conversations only ask questions whose words you know, and those you need to say have to be written from English first. The words that open the next question are asked first, and a question that you answered once stays open.
+
+For your own, open **Words > Add**. There are three fields for one word, and below them **Paste a whole list** takes many, one per line: `字 pinyin,English`
 
 ```
 孩子 háizi,child
@@ -93,7 +99,8 @@ npm run build
 - **I can't listen now** changes the rest of a round to writing, for words and numbers, without the voice, and nothing counts as wrong.
 - Numbers by ear are right or wrong. Commas and spaces do not matter, and 8:05, 805 and 20:05 are the same time. An answer that is not finished, such as a date without the day, gets a hint and is not judged yet.
 - Words come back after 0, 1, 3, 7, 14, 30, 60, 120 or 240 days. A wrong answer moves a word back two steps.
-- A new word is never asked before it was taught: first its card, then you say it twice, then it joins the rounds.
+- A new word is never asked before it was taught: first its card, then you hear it, find it in a sentence and say it, then it joins the rounds.
+- The first **I don't know** shows how the word begins. An answer with that help counts, but not as known well.
 - At most eight new words a day, those of the week first. None while more than 100 words are waiting for review, until fewer than 60 are left.
 - A word leaves **Weak words** after four right answers in a row.
 
@@ -101,7 +108,9 @@ npm run build
 
 The files are in `src/data`. Run `npm test` after an edit: it checks that the pinyin fits the characters.
 
-- `units.json`: the weeks of the plan, with their words, talk and numbers.
+- `units.json`: the weeks of the plan, with their words, talk and numbers. `phrases` are taught whole, and `later` has the words that wait.
+- `examples.json`: a sentence for each word, as characters, pinyin and English. It may only use words that were taught by then, which the tests check.
+- `conversations.json`: for each turn what the other person `says`, what `you` should say, good `answers`, and what the other person says `then`. `who` is the voice.
 - `dialogues.json`: each line is speaker, characters, pinyin and English, separated by `|`. The first answer to a question is the right one.
 - `patterns.json`: sentences with gaps such as `{weekday}` for random numbers, times and dates. `or` lists other right orders.
 - `pictures.json`: the emoji on the card of a word.

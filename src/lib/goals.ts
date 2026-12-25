@@ -1,9 +1,11 @@
 import dialoguesJson from '../data/dialogues.json';
+import { CONVERSATIONS, conversationOf, conversationToday, isHeld, levelsOf, lookAt, roundNow } from './conversations';
 import { addDays, weekStart } from './dates';
 import { homeworkToday, partsToday } from './homework';
 import { daysDone, daysToStart, MONTH_DAYS, MONTH_GOAL, PART_MINUTES, phase, strongKinds, UNITS, unitOf, unitWords, weekday, type Unit } from './plan';
 import { dueCount, isFresh, learnedCount, newWords, streak } from './scheduler';
-import type { Mode, Part, State, Word } from './types';
+import type { Mode, Part, Round, State, Word } from './types';
+import { activeWords } from './words';
 
 export interface Dialogue {
   /** The week of the plan it belongs to. 0 is the warm-up. */
@@ -60,7 +62,7 @@ export function nextStep(steps: Step[], after?: Part): Step | null {
 export function wordsToCheck(state: State, today: string): Word[] {
   const { plan } = state;
   const week = plan && phase(plan, today) !== 'warmup' ? new Set(unitWords(state, unitOf(plan)).map((w) => w.id)) : new Set<string>();
-  return state.words.filter((w) => !state.progress[w.id] && !week.has(w.id));
+  return activeWords(state).filter((w) => !state.progress[w.id] && !week.has(w.id));
 }
 export const uncheckedCount = (state: State, today: string): number => wordsToCheck(state, today).length;
 
@@ -87,6 +89,19 @@ function wordsToday(state: State, today: string): [title: string, what: string] 
   return [fresh ? 'New words' : 'Review words', what || 'A mix of all your words'];
 }
 
+/** What a round after the first one is about. */
+const ROUND_TEXT: Partial<Record<Round, string>> = { ear: 'Now only by ear', alone: 'Now a minute on your own' };
+
+/** The title of the conversation, and how much of it the words are enough for. */
+function conversationText(state: State, today: string, rounds: number): string {
+  const conversation = conversationToday(state, today);
+  const done = state.days[today]?.conversation?.done.length ?? 0;
+  const next = done > 0 && done < rounds && ROUND_TEXT[roundNow(state, today, rounds)];
+  if (next) return next;
+  const { open, all } = lookAt(state, conversation);
+  return open.length < all.length ? `${conversation.title}: ${open.length} of ${all.length} questions are open` : conversation.title;
+}
+
 /** The word check comes in rounds of this many words, so that it never feels endless. */
 export const CHECK_ROUND = 40;
 /** One tap per word takes about four seconds. */
@@ -99,7 +114,7 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
   const step = (part: Part, title: string, what: string, minutes: number, need = 1): Step => ({ part, title, what, minutes, need, have: Math.min(need, done[part] ?? 0) });
   const unchecked = uncheckedCount(state, today);
   const checks = done.check ? `${count(unchecked, 'word')} left for the next days` : `${unchecked > CHECK_ROUND ? `${CHECK_ROUND} of ${unchecked} words` : count(unchecked, 'word')}, one tap each`;
-  const check = step('check', 'Word check', unchecked ? checks : `All ${count(state.words.length, 'word')} checked`, checkMinutes(Math.min(unchecked, CHECK_ROUND)));
+  const check = step('check', 'Word check', unchecked ? checks : `All ${count(activeWords(state).length, 'word')} checked`, checkMinutes(Math.min(unchecked, CHECK_ROUND)));
   const record = done.record || !ever(state, 'record') ? [step('record', 'Record yourself', 'Two minutes about you, to compare later', 5)] : [];
   // It happens outside the app, so it is ticked by hand.
   const lesson = plan.lessonDays.includes(weekday(today)) ? [step('lesson', 'Lesson with your tutor', 'Begin with the talk you practised.', 50)] : [];
@@ -108,11 +123,15 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
   /** Homework takes the place of steps like it, so that the day does not get longer. One that is done already stays. */
   const unlessHomework = (s: Step): Step[] => (given && !s.have ? [] : [s]);
 
+  /** What all the words are for. */
+  const talk = (rounds: number) => step('talk', 'Conversation', conversationText(state, today, rounds), 5, rounds);
+
   if (phase(plan, today) === 'warmup') {
     return [
       ...(unchecked || done.check ? [check] : []),
       ...homework,
       step('known', 'Words you know', 'Type them, to see which ones stick', 10),
+      talk(1),
       ...unlessHomework(step('numbers', 'Numbers', 'Numbers, times and dates, mixed', 5)),
       ...record,
       ...lesson,
@@ -123,11 +142,10 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
   const short = isShortDay(state, today);
   const half = plan.minutes === 30 && !short;
   const main = [...(unchecked >= 20 || done.check ? [check] : []), step('session', ...wordsToday(state, today), 10)];
-  const talk = step('talk', 'Talk', unit.kind === 'review' ? 'One of your two weakest talks' : unit.talk.topic, 5, short || (half && given) ? 1 : half ? 2 : 3);
-  if (short) return [...main, talk, ...record, ...lesson];
+  if (short) return [...main, talk(1), ...record, ...lesson];
   const video = isVideoDay(state, today);
   const dialogue = step('dialogue', video ? 'Watch a video' : 'Dialogue', video ? VIDEO_DAYS[weekday(today)]! : dialogueToday(state, today).title, half ? 10 : 15);
-  if (half) return [...main, ...homework, ...unlessHomework(dialogue), talk, ...record, ...lesson];
+  if (half) return [...main, ...homework, ...unlessHomework(dialogue), talk(given ? 1 : 2), ...record, ...lesson];
   return [
     ...main,
     ...homework,
@@ -135,7 +153,7 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
     ...unlessHomework(recallMode(today) === 'toPinyin' ? step('recall', 'Read the characters', 'Ten words without pinyin', 5) : step('recall', 'English to Chinese', 'Ten words from memory', 5)),
     dialogue,
     ...unlessHomework(step('numbers', 'Numbers', unit.numbers.focus, 5)),
-    talk,
+    talk(3),
     ...unlessHomework(step('write', 'Write', 'Three sentences of your own', 5)),
     ...record,
     ...lesson,
@@ -156,10 +174,12 @@ export function weekTargets(state: State, today: string): Target[] {
   const days = Array.from({ length: 7 }, (_, i) => state.days[addDays(monday, i)]);
   const sum = (value: (d: NonNullable<(typeof days)[number]>) => number) => days.reduce((n, d) => n + (d ? value(d) : 0), 0);
   const words = unitWords(state, unitOf(plan));
+  const conversation = conversationOf(unitOf(plan));
+  const levels = conversation && levelsOf(state, conversation);
   return [
     { title: 'New words', have: words.filter((w) => !isFresh(state.progress[w.id])).length, need: words.length },
     { title: 'Lessons', have: sum((d) => d.done?.lesson ?? 0), need: Math.max(1, plan.lessonDays.length) },
-    { title: 'The talk, three times in a row', have: plan.talks[plan.unit] ? 1 : 0, need: 1 },
+    ...(conversation ? [{ title: `“${conversation.title}”`, have: levels!.filter((level) => level === 2).length, need: lookAt(state, conversation).all.length, note: 'Questions of this week’s conversation that you answered by ear.' }] : []),
   ];
 }
 
@@ -170,7 +190,8 @@ export function monthTargets(state: State, today: string): Target[] {
   const smooth = [0, 2].some((u) => plan.talks[u] === 3);
   return [
     { title: 'Days with a flower', have: daysDone(state, today), need: MONTH_GOAL, note: `${MONTH_GOAL} of the ${MONTH_DAYS} days make a good month.` },
-    { title: 'Words learned', have: learnedCount(state), need: 220 },
+    { title: 'Conversations you can hold', have: CONVERSATIONS.filter((c) => isHeld(state, c)).length, need: 4, note: 'You understand every question by ear, and you answer it.' },
+    { title: 'Words learned', have: learnedCount(state), need: 200 },
     { title: 'Numbers you know well', have: strong, need: kinds, note: 'Dates, times, phone numbers and more, with nine of ten right.' },
     { title: 'Book lessons finished', have: Math.min(4, plan.unit), need: 4 },
     { title: 'A talk about your day without stopping', have: smooth ? 1 : 0, need: 1 },
@@ -184,6 +205,7 @@ export const MILESTONES: { id: string; title: string; reached: (state: State, to
   { id: 'full', title: 'Your first full day', reached: (s) => Object.values(s.days).some((d) => (d.minutes ?? 0) >= 60) },
   { id: 'streak3', title: 'Three days in a row', reached: (s, t) => streak(s, t) >= 3 },
   { id: 'streak7', title: 'A whole week without a gap', reached: (s, t) => streak(s, t) >= 7 },
+  { id: 'conversation', title: 'Your first whole conversation', reached: (s) => CONVERSATIONS.some((c) => isHeld(s, c)) },
   { id: 'words100', title: '100 words learned', reached: (s) => learnedCount(s) >= 100 },
   { id: 'streak14', title: 'Two weeks without a gap', reached: (s, t) => streak(s, t) >= 14 },
   { id: 'words150', title: '150 words learned', reached: (s) => learnedCount(s) >= 150 },
@@ -204,7 +226,7 @@ export function newMilestones(state: State, today: string): string[] {
 export function wordsToUse(state: State, today: string): Word[] {
   const plan = state.plan!;
   const mine = phase(plan, today) === 'warmup' ? [] : unitWords(state, unitOf(plan)).filter((w) => !isFresh(state.progress[w.id]));
-  const rest = state.words.filter((w) => !isFresh(state.progress[w.id]) && !mine.includes(w));
+  const rest = activeWords(state).filter((w) => !isFresh(state.progress[w.id]) && !mine.includes(w));
   return [...mine, ...rest];
 }
 

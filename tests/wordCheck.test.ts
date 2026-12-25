@@ -3,7 +3,7 @@ import { overlaps } from '../src/lib/english';
 import { wordsToCheck } from '../src/lib/goals';
 import { buildKnownSession, newWords, weakWords } from '../src/lib/scheduler';
 import { emptyState } from '../src/lib/store';
-import { checkedProgress, choicesFor, inLessonOrder, levelOf, wordsAt } from '../src/lib/wordCheck';
+import { checkedProgress, choicesFor, inLessonOrder, knowsWell, levelOf, wordsAt } from '../src/lib/wordCheck';
 import { seedStarterWords } from '../src/lib/words';
 import { NOW, seeded, stateWith, TODAY } from './helpers';
 
@@ -58,6 +58,13 @@ describe('what an answer does', () => {
     expect([...days].sort().at(-1)).toBe('2027-01-12');
     expect(levelOf(checkedProgress('known', TODAY))).toBe('known');
   });
+  it('calls a word known well only once it was also typed from English', () => {
+    const known = checkedProgress('known', TODAY);
+    expect(knowsWell(undefined)).toBe(false);
+    expect(knowsWell(known)).toBe(false);
+    expect(knowsWell({ ...known, recalled: true })).toBe(true);
+    expect(knowsWell({ ...known, recalled: true, box: 2 })).toBe(false);
+  });
   it('brings a word known by its pinyin back tomorrow, and an unknown one at once', () => {
     expect(checkedProgress('reading', TODAY)).toMatchObject({ box: 2, dueDate: '2026-12-24' });
     expect(checkedProgress('study', TODAY)).toMatchObject({ box: 1, dueDate: TODAY });
@@ -69,7 +76,8 @@ describe('what an answer does', () => {
     for (const w of state.words) state.progress[w.id] = checkedProgress(study.includes(w.id) ? 'study' : 'known', TODAY, seeded());
     expect(wordsAt(state, 'study').map((w) => w.id)).toEqual(study);
     expect(weakWords(state).map(({ word }) => word.id).sort()).toEqual([...study].sort());
-    expect(newWords(state, TODAY).map((w) => w.id)).toEqual(study.slice(0, 8));
+    expect(study).toEqual(expect.arrayContaining(newWords(state, TODAY).map((w) => w.id)));
+    expect(newWords(state, TODAY)).toHaveLength(8);
     expect(buildKnownSession(state, TODAY, true, seeded()).filter((p) => study.includes(p.itemId))).toEqual([]);
   });
 });

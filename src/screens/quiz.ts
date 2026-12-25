@@ -4,29 +4,32 @@ import { credit, todayText } from '../flow';
 import { characterKeys, isDigits } from '../keys';
 import { sandhi } from '../lib/content';
 import type { KeySet } from '../lib/drills';
+import { exampleOf } from '../lib/examples';
 import { phrases } from '../lib/phrases';
 import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
 import { grade, makeQuestion, unfinished, type Feedback, type Question } from '../lib/questions';
 import { loadRecordings } from '../lib/recordings';
 import { isFresh, updateProgress, type Pick } from '../lib/scheduler';
-import { canSpeak, hush, speak } from '../lib/speech';
+import { canSay, canSpeak, hush, speak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Mode, Progress, Word } from '../lib/types';
 import { checkedProgress } from '../lib/wordCheck';
-import { showMeanings } from '../lib/words';
+import { activeWords, showMeanings } from '../lib/words';
 import { paint } from '../look';
 import { dropRest, keepRest, type Rest } from '../rounds';
 import { linger, stage, wait } from '../stage';
 import { askToStop, button, fitted, h, icon, ICONS, only, pinyinField, py, rightLine, speakerButton, zh, type Child } from '../ui';
-import { newWord, sayIt, tileBoard, toneButtons } from './answers';
+import { exampleRow, newWord, sayIt, tileBoard, toneButtons } from './answers';
 import { ANSWERED, summaryView, type Result } from './summary';
 
 /** A missed question comes back this many questions later. */
 const RETRY_AFTER = 4;
 const MAX_RETRIES = 2;
-/** After its card, a new word is said twice, this many questions later. */
-const SAY_AFTER = [2, 7];
+/** What is asked about a new word after its card, and this many questions later. */
+const AFTER_CARD: [Mode, number][] = [['hear', 2], ['gap', 5], ['say', 9]];
+/** Four choices, so soon after the card, do not show that a word is known. */
+const EASY: Mode[] = ['hear', 'gap'];
 /** This much of a round has to be done for the step of the day. */
 const ENOUGH = 0.7;
 /** How long a right tone stays on the screen. */
@@ -37,7 +40,7 @@ const AHEAD = 6;
 const PATIENCE = 400;
 const NUMBERS = [...'零一二两三四五六七八九十百千万点半分刻年月号星期天'];
 /** What to ask instead of a question by ear, for a learner who cannot listen right now. */
-const IN_WRITING: Partial<Record<Mode, Mode>> = { numberEar: 'drill', listening: 'fromEnglish' };
+const IN_WRITING: Partial<Record<Mode, Mode>> = { numberEar: 'drill', listening: 'fromEnglish', hear: 'meaning' };
 const charactersOf = ({ mode, itemId }: Pick): string | string[] =>
   [...state.words, ...sandhi].find((w) => w.id === itemId)?.hanzi ?? (mode === 'drill' || mode === 'numberEar' ? NUMBERS : []);
 const inWriting = ({ mode, itemId }: Pick): Pick => ({ mode: IN_WRITING[mode] ?? mode, itemId });
@@ -64,8 +67,8 @@ export function quizScreen(): HTMLElement {
   };
   // The other items are sentences and numbers, which have no recording.
   loadRecordings(queue.map(({ pick: { itemId } }) => state.words.find((w) => w.id === itemId)?.hanzi ?? itemId.split('/')[0]!));
-  /** Questions to come. A new word is said twice after its card. */
-  const left = () => queue.reduce((n, { pick }) => n + (pick.mode === 'new' ? 1 + SAY_AFTER.length : 1), 0);
+  /** Questions to come, with those after the card of a new word. */
+  const left = () => queue.reduce((n, { pick }) => n + (pick.mode === 'new' ? 1 + AFTER_CARD.length : 1), 0);
   const total = rest?.total ?? left();
   const results: Result[] = rest?.results ?? [];
   const taught: Word[] = state.words.filter((w) => rest?.taught.includes(w.id));
@@ -115,15 +118,18 @@ export function quizScreen(): HTMLElement {
   /** Its card, or a quick check for a learner who knows it. */
   function meet(word: Word, failed: boolean): HTMLElement {
     const today = todayText();
+    const skip = () => {
+      finished += 1 + AFTER_CARD.length;
+      next();
+    };
     return newWord(
       word,
-      state.words,
+      activeWords(state),
       failed,
       (result) => {
         state.progress[word.id] = checkedProgress(result, today);
         count(true);
-        finished += 1 + SAY_AFTER.length;
-        next();
+        skip();
       },
       () => {
         const day = dayRecord(state, today);
@@ -131,7 +137,11 @@ export function quizScreen(): HTMLElement {
         save();
         taught.push(word);
         finished++;
-        for (const after of SAY_AFTER) later({ mode: 'say', itemId: word.id }, after);
+        for (const [mode, after] of AFTER_CARD) {
+          // A word that the learner added has no sentence, so it is said twice.
+          const pick: Pick = { mode: mode === 'gap' && !exampleOf(word) ? 'say' : mode, itemId: word.id };
+          later(silent || !canSay(word.hanzi) ? inWriting(pick) : pick, after);
+        }
         next();
       },
     );
@@ -166,6 +176,8 @@ export function quizScreen(): HTMLElement {
     let hurry: (() => void) | null = null;
 
     const hint = h('p', { class: 'muted center', role: 'status' });
+    /** Set once they have seen how the answer begins. */
+    let helped = false;
     const submit = (typed: string) => {
       if (hurry) return hurry();
       if (!typed.trim()) return;
@@ -174,7 +186,7 @@ export function quizScreen(): HTMLElement {
       if (more) return;
       const feedback = grade(state, q, typed);
       const today = todayText();
-      record(q, feedback, typed, before, today, retry === 0);
+      record(q, feedback, typed, before, today, retry === 0, helped);
       const result: Result = { mode: q.mode, itemId: q.itemId, input: q.input, text: q.text, typed, outcome: feedback.outcome, answer: feedback.answer, say: feedback.say };
       if (retry === 0) {
         results.push(result);
@@ -258,7 +270,13 @@ export function quizScreen(): HTMLElement {
       ask(makeQuestion(state, inWriting(q))!, retry);
     };
     const byEar = q.mode in IN_WRITING;
-    const dontKnow = button('I don’t know', () => submit('?'), 'quiet');
+    // First a little help, because a word that is found in the end is remembered better than one that is only read.
+    const dontKnow = button('I don’t know', () => {
+      if (!q.clue || helped) return submit('?');
+      helped = true;
+      hint.textContent = `It begins like this: ${q.clue}`;
+      dontKnow.textContent = 'Show it to me';
+    }, 'quiet');
     const cantListen = byEar && button('I can’t listen now', quiet, 'quiet');
     if (byEar) void speak(q.sayFirst!, { rate: rateOf(q) });
     if (q.input === 'options') return answerWith(h('div', { class: `options ${byEar ? 'pairs' : ''}` }, ...q.options!.map((o) => choice(o, o))), h('div', { class: 'row halves' }, dontKnow, cantListen));
@@ -285,6 +303,8 @@ export function quizScreen(): HTMLElement {
       h('div', { class: 'row halves send' }, dontKnow, h('button', { type: 'submit', class: 'primary' }, 'Check')),
       h('div', { class: 'row halves' }, cantListen, keys && !digits && keys.change),
     );
+    // How it begins has its place under the question, so that nothing moves while the phone's keyboard is open.
+    if (q.clue) top.append(hint);
     answerWith(form);
   }
 
@@ -322,7 +342,7 @@ function addKeys(set: KeySet, body: HTMLElement, input: HTMLInputElement, tones:
 const digitField = (label: string, example = label) =>
   h('input', { type: 'text', class: 'field digits', 'aria-label': label, placeholder: example, autocomplete: 'off', enterkeyhint: 'go' });
 
-function record(q: Question, f: Feedback, typed: string, before: Progress | undefined, today: string, first: boolean): void {
+function record(q: Question, f: Feedback, typed: string, before: Progress | undefined, today: string, first: boolean, helped = false): void {
   const skipped = typed === '?';
   const mistake = f.mistake && {
     skill: f.mistake.skill,
@@ -332,9 +352,11 @@ function record(q: Question, f: Feedback, typed: string, before: Progress | unde
     // Nothing was typed, so there is no slip to remember.
     ...(f.mistake.detail && !skipped ? { detail: f.mistake.detail } : {}),
   };
-  const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today);
+  const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today, helped || EASY.includes(q.mode));
   // The second try comes right after the answer, so it says nothing about other numbers of that kind.
   if (q.progressId && first) progress.recent = [...(before?.recent ?? []), f.outcome !== 'wrong'].slice(-10);
+  // Another word with the same meaning is right too, but it does not show that this one is known.
+  if (q.mode === 'fromEnglish' && f.outcome === 'correct' && f.skills.spelling && !helped) progress.recalled = true;
   state.progress[q.progressId ?? q.itemId] = progress;
   count(f.outcome !== 'wrong');
 }
@@ -371,11 +393,11 @@ function prompt(q: Question): HTMLElement {
 }
 
 /** Where the English or the number is what was asked for, and not a help. */
-const ASKS_ENGLISH: Mode[] = ['meaning', 'numberEar'];
+const ASKS_ENGLISH: Mode[] = ['meaning', 'hear', 'numberEar'];
 
 /** The whole answer, in the place of the question. */
 function solution(q: Question, { answer: { hanzi = '', pinyin = '', english = q.text }, toneless, why }: Feedback): Child[] {
-  const [before = '', after] = q.mode === 'blank' ? q.hanzi!.split('＿') : [];
+  const [before = '', after] = q.hanzi?.includes('＿') ? q.hanzi.split('＿') : [];
   const word = after !== undefined && hanzi.slice(before.length, hanzi.length - after.length);
   const asked = ASKS_ENGLISH.includes(q.mode);
   return [
@@ -426,6 +448,7 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
       ),
       wrote && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, ...theirs(typed, q, f)), f.yours?.say && speakerButton(f.yours.say)),
       f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, line))),
+      q.word && q.input !== 'choice' && exampleRow(q.word),
     ),
     button('Next', next, 'primary next'),
     f.canOverrule && outcome === 'wrong' && button('Count mine as right', overrule, 'quiet'),

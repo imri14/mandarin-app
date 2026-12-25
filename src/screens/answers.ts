@@ -1,5 +1,6 @@
 import { big } from '../characters';
 import picturesJson from '../data/pictures.json';
+import { exampleOf } from '../lib/examples';
 import type { Question } from '../lib/questions';
 import { speak } from '../lib/speech';
 import type { Answer, Word } from '../lib/types';
@@ -26,6 +27,16 @@ export function card(word: Word, ask: string, twin?: Word): HTMLElement {
     h('p', { class: 'text' }, showMeanings(word)),
     twin && h('p', { class: 'muted' }, zh(twin.hanzi), ' ', py(twin.pinyin), ' is right too.'),
   );
+}
+
+/** A sentence that people really say with the word, which is marked in it. */
+export function exampleRow(word: Word): HTMLElement | null {
+  const line = exampleOf(word);
+  if (!line) return null;
+  const [before = '', after = ''] = line.hanzi.split(word.hanzi);
+  return h('div', { class: 'example' },
+    h('div', {}, h('span', { lang: 'zh-CN', class: 'zh' }, before, h('mark', {}, word.hanzi), after), py(line.pinyin), h('span', { class: 'muted' }, line.english)),
+    speakerButton(line.hanzi));
 }
 
 /** A word in characters only, with four meanings to tap. */
@@ -61,8 +72,8 @@ export function meaningChoices(word: Word, words: Word[], answered: (choice: Wor
  */
 export function newWord(word: Word, words: Word[], failed: boolean, known: (result: CheckResult) => void, taught: () => void): HTMLElement {
   const view = h('div', { class: 'tap' });
-  const teach = (title = 'New word') => {
-    view.replaceChildren(card(word, title), h('p', { class: 'muted center' }, 'Say it out loud three times.'), button('Next', taught, 'primary next'));
+  const teach = (title = 'New word. Say it three times') => {
+    view.replaceChildren(...only([card(word, title), exampleRow(word), button('Next', taught, 'primary next')]));
     view.querySelector<HTMLElement>('.next')!.focus({ preventScroll: true });
   };
   const check = () => {

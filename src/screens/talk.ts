@@ -1,7 +1,7 @@
 import { leave } from '../app';
 import { closing, credit, finish, todayText } from '../flow';
-import { isShortDay, wordsToUse } from '../lib/goals';
-import { phase, readLine, UNITS, unitOf, weekday, type Line, type Unit } from '../lib/plan';
+import { wordsToUse } from '../lib/goals';
+import { dayRecord, phase, readLine, UNITS, unitOf, weekday, type Line, type Unit } from '../lib/plan';
 import { loadRecording, saveRecording } from '../lib/recorder';
 import { save, state } from '../lib/store';
 import { showMeanings } from '../lib/words';
@@ -52,7 +52,10 @@ export function talkScreen(): HTMLElement {
   const unit = talkUnit(today);
   const { topic, cover, lines } = unit.talk;
   const at = UNITS.indexOf(unit);
-  const takes = isShortDay(state, today) ? TAKES.slice(0, 1) : TAKES;
+  /** After the conversation of the day it is one minute. Extra practice is all three. */
+  const alone = dayRecord(state, today).conversation?.now === 'alone';
+  const takes = alone ? TAKES.slice(0, 1) : TAKES;
+  const part = alone ? 'talk' : 'extra';
   const view = h('div', { class: 'work' });
   const show = (title: string, note: string, close: () => void, ...content: Child[]) => {
     view.replaceChildren(topBar(title, note, close), h('div', { class: 'tap' }, ...content));
@@ -71,7 +74,7 @@ export function talkScreen(): HTMLElement {
     });
     const old = h('div');
     void loadRecording(talkId(unit)).then((sound) => sound && old.replaceChildren(h('h2', {}, 'Your last recording'), player(sound, 'Your last recording')));
-    show('Talk', '', leave,
+    show('On your own', '', leave,
       h('h1', {}, topic),
       h('p', { class: 'muted' }, `${takes.length > 1 ? 'You say it three times: in 60, 45 and 30 seconds.' : 'You talk for one minute.'} Only you hear the recording.`),
       questions(cover),
@@ -94,7 +97,7 @@ export function talkScreen(): HTMLElement {
       plan.notes[at] ? h('p', { class: 'notes' }, plan.notes[at]!) : questions(cover),
       lines.length > 0 && foldOut('Show the sentences', models(lines)),
       take(takes[i]!, 'Start talking', (sound) => {
-        credit('talk');
+        credit(part);
         if (i === 0 && takes.length > 1 && lines.length) mend(sound);
         else if (i + 1 < takes.length) speak(i + 1);
         else void rate(sound);
@@ -115,7 +118,7 @@ export function talkScreen(): HTMLElement {
     const kept = sound ? await saveRecording(talkId(unit), sound) : false;
     const answer = (n: number) => () => {
       plan.talks[at] = n;
-      finish('talk', n === 3 ? 'No stops. That is what fluent feels like.' : 'Each round makes the next one easier.', 0);
+      finish(part, n === 3 ? 'No stops. That is what fluent feels like.' : 'Each round makes the next one easier.', 0);
     };
     show(topic, '', stop,
       h('section', { class: 'prompt' },

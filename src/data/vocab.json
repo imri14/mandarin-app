@@ -27,8 +27,8 @@
   {
     "lesson": "Extra words",
     "words": [
-      {"hanzi": "酸奶", "pinyin": "suānnǎi", "english": "yogurt"},
-      {"hanzi": "披萨", "pinyin": "pīsà", "english": "pizza"}
+      {"hanzi": "酸奶", "pinyin": "suānnǎi", "english": "yogurt", "later": true},
+      {"hanzi": "披萨", "pinyin": "pīsà", "english": "pizza", "later": true}
     ]
   },
   {
@@ -46,7 +46,7 @@
       {"hanzi": "看电影", "pinyin": "kàn diànyǐng", "english": "to watch movies"},
       {"hanzi": "看书", "pinyin": "kàn shū", "english": "to read books"},
       {"hanzi": "听音乐", "pinyin": "tīng yīnyuè", "english": "to listen to music"},
-      {"hanzi": "来自", "pinyin": "láizì", "english": "to come from"},
+      {"hanzi": "来自", "pinyin": "láizì", "english": "to come from", "later": true},
       {"hanzi": "哪里", "pinyin": "nǎlǐ", "english": "where"},
       {"hanzi": "哪儿", "pinyin": "nǎr", "english": "where (form ending in -r)"},
       {"hanzi": "中国", "pinyin": "Zhōngguó", "english": "China"},
@@ -81,7 +81,7 @@
       {"hanzi": "这", "pinyin": "zhè", "english": "this"},
       {"hanzi": "那", "pinyin": "nà", "english": "that"},
       {"hanzi": "要", "pinyin": "yào", "english": "to want / to need"},
-      {"hanzi": "只", "pinyin": "zhī", "english": "measure word for cats and some animals"},
+      {"hanzi": "只", "pinyin": "zhī", "english": "measure word for cats and some animals", "later": true},
       {"hanzi": "好的", "pinyin": "hǎo de", "english": "okay"},
       {"hanzi": "谢谢", "pinyin": "xièxie", "english": "thank you"},
       {"hanzi": "不客气", "pinyin": "bú kèqi", "english": "you're welcome"},
@@ -101,8 +101,8 @@
       {"hanzi": "咖啡", "pinyin": "kāfēi", "english": "coffee"},
       {"hanzi": "吗", "pinyin": "ma", "english": "question particle (for yes-no questions)"},
       {"hanzi": "也", "pinyin": "yě", "english": "also / too"},
-      {"hanzi": "白", "pinyin": "bái", "english": "white"},
-      {"hanzi": "黑", "pinyin": "hēi", "english": "black"},
+      {"hanzi": "白", "pinyin": "bái", "english": "white", "later": true},
+      {"hanzi": "黑", "pinyin": "hēi", "english": "black", "later": true},
       {"hanzi": "对", "pinyin": "duì", "english": "correct"}
     ]
   },
@@ -137,8 +137,8 @@
       {"hanzi": "下午", "pinyin": "xiàwǔ", "english": "afternoon / p.m."},
       {"hanzi": "晚上", "pinyin": "wǎnshang", "english": "evening / night"},
       {"hanzi": "写", "pinyin": "xiě", "english": "to write"},
-      {"hanzi": "借", "pinyin": "jiè", "english": "to borrow"},
-      {"hanzi": "雪", "pinyin": "xuě", "english": "snow"},
+      {"hanzi": "借", "pinyin": "jiè", "english": "to borrow", "later": true},
+      {"hanzi": "雪", "pinyin": "xuě", "english": "snow", "later": true},
       {"hanzi": "月", "pinyin": "yuè", "english": "month / moon"}
     ]
   },
@@ -174,15 +174,15 @@
     "lesson": "Lesson 5: I'm off today",
     "words": [
       {"hanzi": "号", "pinyin": "hào", "english": "date / day of the month"},
-      {"hanzi": "日", "pinyin": "rì", "english": "day"},
+      {"hanzi": "日", "pinyin": "rì", "english": "day", "later": true},
       {"hanzi": "星期", "pinyin": "xīngqī", "english": "week"},
-      {"hanzi": "星期日", "pinyin": "xīngqīrì", "english": "Sunday"},
+      {"hanzi": "星期日", "pinyin": "xīngqīrì", "english": "Sunday", "later": true},
       {"hanzi": "星期天", "pinyin": "xīngqītiān", "english": "Sunday"},
       {"hanzi": "昨天", "pinyin": "zuótiān", "english": "yesterday"},
       {"hanzi": "会", "pinyin": "huì", "english": "can / to be able to / to know how to"},
       {"hanzi": "做饭", "pinyin": "zuòfàn", "english": "to cook"},
-      {"hanzi": "面条儿", "pinyin": "miàntiáor", "english": "noodles"},
-      {"hanzi": "饺子", "pinyin": "jiǎozi", "english": "dumplings"},
+      {"hanzi": "面条儿", "pinyin": "miàntiáor", "english": "noodles", "later": true},
+      {"hanzi": "饺子", "pinyin": "jiǎozi", "english": "dumplings", "later": true},
       {"hanzi": "一些", "pinyin": "yìxiē", "english": "some"},
       {"hanzi": "菜", "pinyin": "cài", "english": "dish / course"},
       {"hanzi": "下班", "pinyin": "xiàbān", "english": "to get off work"},

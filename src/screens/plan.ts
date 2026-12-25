@@ -1,11 +1,13 @@
 import { go } from '../app';
 import { todayText } from '../flow';
+import { conversationOf } from '../lib/conversations';
 import { addDays, shortDate } from '../lib/dates';
 import { dialoguesOf, monthTargets, weekTargets } from '../lib/goals';
-import { courseLink, dayNumber, flowersSoFar, hoursSoFar, MONTH_DAYS, moveOn, phase, UNITS, unitName, unitOf, unitWords } from '../lib/plan';
+import { courseLink, dayNumber, flowersSoFar, hoursSoFar, MONTH_DAYS, moveOn, phase, UNITS, unitName, unitOf, unitWords, waitingWords } from '../lib/plan';
 import { streak } from '../lib/scheduler';
 import { save, state } from '../lib/store';
-import { showMeanings } from '../lib/words';
+import type { Word } from '../lib/types';
+import { setLater, showMeanings } from '../lib/words';
 import { flower, paint } from '../look';
 import { button, foldOut, h, icon, ICONS, pageHead, plural, wordRow } from '../ui';
 import { dialogueList } from './dialogues';
@@ -46,6 +48,8 @@ function tutorSection(): HTMLElement {
     status);
 }
 
+const wordList = (words: Word[]): HTMLElement => h('ul', { class: 'words' }, ...words.map((w) => wordRow(w.hanzi, w.pinyin, showMeanings(w))));
+
 export function planScreen(): HTMLElement {
   const view = h('div', {});
   const draw = () => {
@@ -55,6 +59,12 @@ export function planScreen(): HTMLElement {
     const unit = unitOf(plan);
     const next = UNITS[plan.unit + 1];
     const words = unitWords(state, unit);
+    const waiting = waitingWords(state, unit);
+    const learnToo = () => {
+      for (const w of waiting) setLater(state, w, false);
+      save();
+      draw();
+    };
     const dialogues = dialoguesOf(unit);
     const hours = Math.round(hoursSoFar(state));
     const run = streak(state, today);
@@ -79,9 +89,13 @@ export function planScreen(): HTMLElement {
         h('section', { class: 'box' },
           h('p', { class: 'muted' }, now === 'warmup' ? 'First week' : 'This week'),
           h('h2', {}, unitName(unit)),
-          h('p', {}, h('span', { class: 'muted' }, 'Talk: '), unit.talk.topic),
+          h('p', {}, h('span', { class: 'muted' }, 'Conversation: '), conversationOf(unit)?.title ?? 'the ones you know'),
           h('p', {}, h('span', { class: 'muted' }, 'Numbers: '), unit.numbers.focus),
-          words.length > 0 && foldOut(['Words', String(words.length)], h('ul', { class: 'words' }, ...words.map((w) => wordRow(w.hanzi, w.pinyin, showMeanings(w))))),
+          words.length > 0 && foldOut(['Words', String(words.length)], wordList(words)),
+          waiting.length > 0 && foldOut(['Words that can wait', String(waiting.length)],
+            h('p', { class: 'muted' }, 'They are in the book, but people rarely say them.'),
+            wordList(waiting),
+            button('Learn them now too', learnToo, 'small')),
           dialogues.length > 0 && foldOut(['Dialogues', String(dialogues.length)], dialogueList(dialogues)),
           h('a', { class: 'button', href: courseLink(unit), target: '_blank', rel: 'noopener' }, 'Free course with real speakers')),
         h('section', {},

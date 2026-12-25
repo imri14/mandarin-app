@@ -1,10 +1,12 @@
 import { app, go, leave, startSession } from './app';
 import { buildNumbers } from './lib/byEar';
+import { conversationToday, conversationWords, lookAt, roundNow } from './lib/conversations';
 import { dayOf } from './lib/dates';
 import { isShortDay, newMilestones, nextStep, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
 import { finishHomeworkPart, homeworkPicks, homeworkToday, nextPart } from './lib/homework';
 import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
-import { buildKnownSession, buildListening, buildModeSession, buildSession, streak, type Pick } from './lib/scheduler';
+import { shuffle } from './lib/random';
+import { buildKnownSession, buildListening, buildModeSession, buildSession, isFresh, streak, type Pick } from './lib/scheduler';
 import { canSpeak } from './lib/speech';
 import { save, state } from './lib/store';
 import type { Part } from './lib/types';
@@ -17,23 +19,41 @@ export const todayText = (): string => dayOf(new Date());
 /** The questions of each step that is a round of them. */
 const ROUNDS: Partial<Record<Part, (today: string, listen: boolean) => Pick[]>> = {
   known: (today, listen) => {
-    const known = buildKnownSession(state, today, listen);
+    const known = buildKnownSession(state, today, listen, Math.random, conversationWords(state, today));
     return known.length ? known : buildSession(state, today, listen);
   },
   session: (today, listen) => buildSession(state, today, listen),
   listening: (today, listen) => (listen ? buildListening(state, today) : buildModeSession(state, 'meaning', today)),
-  recall: (today) => buildModeSession(state, recallMode(today), today),
+  recall: (today) => buildModeSession(state, recallMode(today), today, Math.random, 10, recallMode(today) === 'fromEnglish' ? conversationWords(state, today) : []),
   // Eight of this week's numbers, half of them by ear, then three sentences that use them.
   numbers: (today, listen) => [...buildNumbers(state, drillsToday(state.plan, today), listen, 8), ...buildModeSession(state, 'build', today, Math.random, 3)],
 };
 
+/** This many words are asked before a conversation that needs them. */
+const WORDS_FIRST = 10;
+
+/** The step with the conversation has several rounds, and each has its own screen. */
+function startTalk(today: string): void {
+  const conversation = conversationToday(state, today);
+  const rest = restOf('talk', today);
+  const need = stepsFor(state, today, canSpeak()).find((s) => s.part === 'talk')?.need ?? 1;
+  const now = rest ? 'words' : roundNow(state, today, need);
+  const day = dayRecord(state, today);
+  day.conversation = { id: conversation.id, done: day.conversation?.done ?? [], now };
+  save();
+  if (now !== 'words') return go(now === 'alone' ? 'talk' : 'conversation');
+  const words = lookAt(state, conversation).words.filter((w) => !isFresh(state.progress[w.id])).slice(0, WORDS_FIRST);
+  startSession(shuffle(words.map((w) => ({ mode: 'fromEnglish', itemId: w.id }))), 'talk', lookOf('talk', today).colour, rest);
+}
+
 /** Opens whatever finishes a step of the day. A round that was stopped goes on where it was. */
 export function startPart(part: Part): void {
   const today = todayText();
+  if (part === 'talk') return startTalk(today);
   const homework = part === 'homework' && homeworkToday(state, today);
   // The questions of the homework are a round like any other. The rest of it has a screen of its own.
   const round = homework && nextPart(state, homework) === 'questions' ? () => homeworkPicks(homework) : ROUNDS[part];
-  if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'talk', 'record', 'write'].includes(part) ? part : 'today');
+  if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'record', 'write'].includes(part) ? part : 'today');
   const rest = restOf(part, today);
   startSession(rest ? [] : round(today, canSpeak()), part, lookOf(part, today).colour, rest);
 }
@@ -43,6 +63,11 @@ export function credit(part: Part, times = 1): void {
   const today = todayText();
   const homework = part === 'homework' && times > 0 && homeworkToday(state, today);
   if (homework) finishHomeworkPart(state, homework, today);
+  const { conversation } = dayRecord(state, today);
+  if (part === 'talk' && times > 0 && conversation?.now) {
+    conversation.done.push(conversation.now);
+    delete conversation.now;
+  }
   finishPart(state, part, today, times);
   save();
 }
@@ -130,7 +155,7 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
     !complete && h('p', { class: 'result' }, result));
 
   const step = next && part !== 'extra' && h('section', { class: `upnext hue ${lookOf(next.part, today).colour}` },
-    h('div', { class: 'step' }, tile(lookOf(next.part, today)), h('h2', {}, h('span', { class: 'muted' }, 'Next'), next.title), h('span', { class: 'end' }, `${minutesLeft(next)} min`)),
+    h('div', { class: 'step' }, tile(lookOf(next.part, today)), h('h2', {}, h('span', { class: 'muted' }, next.part === 'talk' && part === 'talk' ? next.what : 'Next'), next.title), h('span', { class: 'end' }, `${minutesLeft(next)} min`)),
     button('Continue', () => startPart(next.part), 'primary next'));
   const run = streak(state, today);
   const stars = complete && run > 1 && !cheers.length ? [`${run} days in a row`] : cheers;

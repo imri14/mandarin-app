@@ -138,7 +138,7 @@ describe('the homework for lesson 5', () => {
 
 describe('the homework as a step of the day', () => {
   it('comes after the words, and takes the place of steps like it', () => {
-    expect(parts(on(TODAY), TODAY)).toEqual(['homework', 'known', 'record']);
+    expect(parts(on(TODAY), TODAY)).toEqual(['homework', 'known', 'talk', 'record']);
     expect(parts(on(MONDAY), MONDAY)).toEqual(['session', 'homework', 'listening', 'dialogue', 'talk']);
   });
   it('leaves the day about as long as it was', () => {
@@ -156,7 +156,7 @@ describe('the homework as a step of the day', () => {
   it('goes on with the next part, also on another day, and keeps a step that was done before', () => {
     const state = on(TODAY);
     finishPart(state, 'numbers', TODAY);
-    expect(parts(state, TODAY)).toEqual(['homework', 'known', 'numbers', 'record']);
+    expect(parts(state, TODAY)).toEqual(['homework', 'known', 'talk', 'numbers', 'record']);
     expect(nextPart(state, homework)).toBe('copy');
     finish(state, TODAY);
     finish(state, TODAY);
@@ -188,7 +188,7 @@ describe('the homework as a step of the day', () => {
     expect(parts(state, TODAY)).toEqual(before);
     expect(nextStep(steps(state, TODAY))?.part).toBe('known');
     expect(state.days[TODAY]!.minutes).toBe(5 + 16);
-    expect(parts(state, '2026-12-24')).toEqual<Part[]>(['known', 'numbers']);
+    expect(parts(state, '2026-12-24')).toEqual<Part[]>(['known', 'talk', 'numbers']);
     expect(parts(state, MONDAY)).toEqual(['session', 'listening', 'recall', 'dialogue', 'numbers', 'talk', 'write']);
   });
   it('is one at a time', () => {

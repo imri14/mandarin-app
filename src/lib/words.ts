@@ -18,11 +18,14 @@ export function newId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** The words to learn now. The others wait. */
+export const activeWords = (state: State): Word[] => state.words.filter((w) => !w.later);
+
 /** Adds words to a lesson. A word that is already there keeps its progress and gains the lesson. */
 export function addWords(
   state: State,
   lessonId: string,
-  parsed: Pick<ParsedWord, 'hanzi' | 'pinyin' | 'english'>[],
+  parsed: (Pick<ParsedWord, 'hanzi' | 'pinyin' | 'english'> & Pick<Word, 'later'>)[],
   now: Date,
 ): { added: number; merged: number } {
   const byKey = new Map(state.words.map((w) => [wordKey(w), w]));
@@ -35,6 +38,7 @@ export function addWords(
       if (!known.lessonIds.includes(lessonId)) known.lessonIds.push(lessonId);
       const have = new Set(known.meanings.map((m) => m.toLowerCase()));
       known.meanings.push(...toMeanings(p.english).filter((m) => !have.has(m.toLowerCase())));
+      if (!p.later) delete known.later;
       merged++;
       continue;
     }
@@ -46,6 +50,7 @@ export function addWords(
       meanings: toMeanings(p.english),
       lessonIds: [lessonId],
       createdAt: now.toISOString(),
+      ...(p.later ? { later: true } : {}),
     };
     state.words.push(word);
     byKey.set(key, word);
@@ -73,6 +78,35 @@ export function lessonNamed(state: State, name: string, now: Date): Lesson {
   return lesson;
 }
 
+const LATER = 'later ';
+const NOW = 'now ';
+/** Remembers something that is done once on every phone. False if it was done before. */
+function first(state: State, mark: string): boolean {
+  if (state.seeded.includes(mark)) return false;
+  state.seeded.push(mark);
+  return true;
+}
+
+/** A word that is rare in everyday talk is put off once, and comes back once when its week begins. */
+export function putOff(state: State, keys: string[]): void {
+  const words = new Map(state.words.map((w) => [wordKey(w), w]));
+  for (const key of keys) {
+    const word = words.get(key);
+    if (first(state, LATER + key) && word) word.later = true;
+  }
+}
+export function bringBack(state: State, keys: string[]): void {
+  for (const word of state.words) {
+    if (word.later && keys.includes(wordKey(word)) && first(state, NOW + wordKey(word))) delete word.later;
+  }
+}
+/** The learner's own choice. The plan does not change it again. */
+export function setLater(state: State, word: Word, later: boolean): void {
+  for (const mark of [LATER, NOW]) first(state, mark + wordKey(word));
+  if (later) word.later = true;
+  else delete word.later;
+}
+
 /** Starter words whose English was put right later: the characters, the old text and the new one. */
 const CORRECTED = [
   ['吗', 'yes / no question particle', 'question particle (for yes-no questions)'],
@@ -96,6 +130,7 @@ export function seedStarterWords(state: State, now: Date): void {
     const at = new Date(now.getTime() + i);
     addWords(state, lessonNamed(state, lesson, at).id, missing, at);
   });
+  putOff(state, starterLessons.flatMap((l) => l.words).filter((w) => w.later).map(wordKey));
 }
 
 export function deleteWord(state: State, id: string): void {

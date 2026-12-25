@@ -9,6 +9,7 @@ import { buildModeSession, buildWordSession, isFresh, weakWords, type Pick } fro
 import { canSpeak } from '../lib/speech';
 import { state } from '../lib/store';
 import type { Mode } from '../lib/types';
+import { activeWords } from '../lib/words';
 import { tile, type Colour, type Look } from '../look';
 import { foldOut, h, linkRow } from '../ui';
 
@@ -19,7 +20,7 @@ const BY_EAR: Mode[] = ['listening', 'numberEar'];
 export function practiseScreen(): HTMLElement {
   const today = todayText();
   const listen = canSpeak();
-  const met = state.words.filter((w) => !isFresh(state.progress[w.id]));
+  const met = activeWords(state).filter((w) => !isFresh(state.progress[w.id]));
   const weak = weakWords(state).slice(0, 10).map((w) => w.word);
   const round = (mode: Mode, count = 10): Pick[] => (mode === 'numberEar' ? buildByEar(state, DRILLS) : buildModeSession(state, mode, today, Math.random, count));
   const extra = (picks: Pick[], colour: Colour) => startSession(picks, 'extra', colour);
@@ -46,7 +47,7 @@ export function practiseScreen(): HTMLElement {
       listen && card('音', 'violet', 'Tones', 'By ear', () => extra(round('tones', 30), 'violet')),
       card('句', 'teal', 'Sentences', 'Build and fill in', sentences),
       card('听', 'coral', 'Dialogues', listen ? 'Listen and repeat' : 'Read out loud', () => go('dialogues')),
-      card('说', 'green', 'Talk', 'On your own', () => startPart('talk'))),
+      card('说', 'green', 'Conversations', 'Listen and answer', () => go('conversations'))),
     foldOut('Choose one exercise', h('ul', { class: 'list' },
       ...homework.map((x) => linkRow('Homework', () => openHomework(x), x.title)),
       ...MODES.filter((m) => listen || !BY_EAR.includes(m)).map((mode) =>

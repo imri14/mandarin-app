@@ -7,6 +7,8 @@ export interface Word {
   meanings: string[];
   lessonIds: string[];
   createdAt: string;
+  /** It can wait, so nothing asks for it. Its progress stays. */
+  later?: boolean;
 }
 
 export interface Lesson {
@@ -29,6 +31,10 @@ export type Mode =
   | 'listening'
   /** A new word: a quick check, then a card that teaches it. */
   | 'new'
+  /** Hear a new word and tap what it means. */
+  | 'hear'
+  /** Tap the new word that is missing in its example sentence. */
+  | 'gap'
   /** Say a new word from its English, then see and hear it. */
   | 'say'
   /** Hear one syllable and tap its tone. */
@@ -53,6 +59,8 @@ export interface Progress {
   run?: number;
   /** The last ten answers, right or not. Only for the random numbers, times and dates, which share one record per kind. */
   recent?: boolean[];
+  /** Typed right from English at least once. */
+  recalled?: boolean;
   skills: Partial<Record<Skill, { right: number; wrong: number }>>;
   recentMistakes: Mistake[];
 }
@@ -109,6 +117,9 @@ export type Part =
   | 'review'
   | 'extra';
 
+/** The rounds of the conversation step. */
+export type Round = 'words' | 'help' | 'ear' | 'alone';
+
 export interface Day {
   answered: number;
   correct: number;
@@ -122,6 +133,8 @@ export interface Day {
   short?: boolean;
   /** A missed day that an emergency day covers, so that the streak goes on. */
   saved?: boolean;
+  /** The conversation of the day, the rounds of it that are done, and the one that was begun. */
+  conversation?: { id: string; done: Round[]; now?: Round };
 }
 
 /** Where the learner is in the plan. Missing until the app with the plan is opened for the first time. */
@@ -150,6 +163,8 @@ export interface PlanRecord {
   reached: string[];
   /** By homework, the day on which each of its parts was finished. */
   homework?: Record<string, string[]>;
+  /** By conversation, its last day, and for each question 1 once it was answered with help and 2 once by ear. */
+  conversations?: Record<string, { day: string; turns: number[] }>;
 }
 
 export interface State {

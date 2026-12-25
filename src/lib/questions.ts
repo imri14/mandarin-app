@@ -2,6 +2,7 @@ import { grammar, sandhi, translations } from './content';
 import { earKind, isFast, judgeByEar } from './byEar';
 import { earProgressId, progressIdOf, readDrill, spoken, type Drill, type KeySet } from './drills';
 import { matchEnglish } from './english';
+import { exampleOf, gapOf } from './examples';
 import { readNumber } from './numerals';
 import {
   checkAnyPinyin, checkPinyin, editDistance, hanOnly, hasHan, pinyinKey, readPinyin, splitPinyin,
@@ -13,7 +14,7 @@ import { readSentence, SENTENCE_PROGRESS, type Sentence } from './sentences';
 import { readTones, TONES_PROGRESS, type Tones } from './tones';
 import type { Answer, Mode, Mistake, Skill, State, Word } from './types';
 import { choicesFor } from './wordCheck';
-import { shareMeaning, showMeanings } from './words';
+import { activeWords, shareMeaning, showMeanings } from './words';
 
 export const MODE_NAMES: Record<Mode, string> = {
   meaning: 'Meaning',
@@ -26,6 +27,8 @@ export const MODE_NAMES: Record<Mode, string> = {
   sandhi: 'Tone changes',
   listening: 'Listening',
   new: 'New word',
+  hear: 'Meaning by ear',
+  gap: 'Word in a sentence',
   say: 'Say it',
   tones: 'Tones by ear',
   build: 'Build sentences',
@@ -61,6 +64,8 @@ export interface Question extends Pick {
   word?: Word;
   /** The word check has already shown that the learner does not know it. */
   failed?: boolean;
+  /** How the answer begins, for someone who does not know it at once. */
+  clue?: string;
 }
 
 export interface Feedback {
@@ -90,6 +95,10 @@ export interface Feedback {
 type Pick_<T, K extends keyof T> = { [P in K]: T[P] };
 
 const find = <T extends { id: string }>(items: T[], id: string): T | undefined => items.find((x) => x.id === id);
+
+/** The first sound of each syllable: zh… d… for zhīdào. */
+const firstSounds = ({ hanzi, pinyin }: Word): string =>
+  splitPinyin(pinyin, hanzi).syllables.map(({ letters }) => `${/^[zcs]h|^./u.exec(letters)?.[0]}…`).join(' ');
 
 /** Null if the word was deleted in the meantime. */
 export function makeQuestion(state: State, pick: Pick): Question | null {
@@ -142,20 +151,28 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
   }
   const w = find(state.words, pick.itemId);
   if (!w) return null;
+  const typed = { ...base, word: w, clue: firstSounds(w) };
   switch (pick.mode) {
     case 'new':
       return { ...pick, input: 'new', ask: 'New word', hanzi: w.hanzi, word: w, failed: !!state.progress[w.id] };
     case 'say':
       return { ...pick, input: 'say', ask: 'Say it out loud in Chinese', text: showMeanings(w), word: w };
-    case 'meaning':
+    case 'gap': {
+      const line = gapOf(w);
+      return line && { ...pick, input: 'choice', ask: 'Which word is missing?', ...line, choices: choicesFor(w, activeWords(state)), word: w };
+    }
+    case 'hear':
+    case 'meaning': {
       // Tapped, not typed, because this asks for the Chinese and not for the English spelling.
-      return { ...pick, input: 'options', ask: 'What does it mean?', hanzi: w.hanzi, pinyin: w.pinyin, sayFirst: w.hanzi, options: choicesFor(w, state.words).map(showMeanings) };
+      const tapped = { ...pick, input: 'options' as const, sayFirst: w.hanzi, options: choicesFor(w, activeWords(state)).map(showMeanings), word: w };
+      return pick.mode === 'hear' ? { ...tapped, ask: 'What do you hear?' } : { ...tapped, ask: 'What does it mean?', hanzi: w.hanzi, pinyin: w.pinyin };
+    }
     case 'toPinyin':
-      return { ...base, ask: 'Type the pinyin', hanzi: w.hanzi };
+      return { ...typed, ask: 'Type the pinyin', hanzi: w.hanzi };
     case 'fromEnglish':
-      return { ...base, ask: 'Type it in pinyin or characters', text: showMeanings(w) };
+      return { ...typed, ask: 'Type it in pinyin or characters', text: showMeanings(w) };
     case 'listening':
-      return { ...base, ask: 'Type what you hear', sayFirst: w.hanzi };
+      return { ...typed, ask: 'Type what you hear', sayFirst: w.hanzi };
   }
 }
 
@@ -319,7 +336,7 @@ const withoutEr = ({ hanzi, pinyin }: Word): Answer[] =>
 
 function gradeWord(state: State, q: Question, w: Word, input: string): Feedback {
   const answer = { hanzi: w.hanzi, pinyin: w.pinyin, english: showMeanings(w) };
-  if (q.mode === 'meaning') {
+  if (q.mode === 'meaning' || q.mode === 'hear') {
     if (input === showMeanings(w)) return { outcome: 'correct', answer, say: w.hanzi, skills: { meaning: true } };
     const other = state.words.find((o) => showMeanings(o) === input);
     return wrong('meaning', answer, w.hanzi, other && `“${input}” is ${other.hanzi} ${other.pinyin}.`);
@@ -418,6 +435,14 @@ export function grade(state: State, q: Question, input: string): Feedback {
         ? { outcome: 'correct', answer, say: answer.hanzi, skills: { grammar: true } }
         : { ...wrong('grammar', answer, answer.hanzi), yours: { hanzi: whole(input) }, ...differences(whole(input), answer.hanzi) };
       return { ...graded, why: g.why };
+    }
+    case 'gap': {
+      const w = q.word!;
+      const line = exampleOf(w)!;
+      const theirs = q.hanzi!.replace('＿', input);
+      return input === w.hanzi
+        ? { outcome: 'correct', answer: line, say: line.hanzi, skills: { meaning: true } }
+        : { ...wrong('meaning', line, line.hanzi), yours: { hanzi: theirs }, ...differences(theirs, line.hanzi) };
     }
     case 'drill': {
       const drill = readDrill(q.itemId)!;

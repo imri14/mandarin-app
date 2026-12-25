@@ -5,14 +5,15 @@ import { buildWordSession, isFresh, weakWords } from '../lib/scheduler';
 import { canSpeak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
-import { levelOf, wordsAt, type Level } from '../lib/wordCheck';
-import { deleteWord, showMeanings, toMeanings, wordKey } from '../lib/words';
-import { button, confirmButton, foldOut, h, icon, ICONS, linkRow, pinyinField, py, speakerButton, zh } from '../ui';
+import { shelfOf, wordsAt, type Shelf } from '../lib/wordCheck';
+import { deleteWord, setLater, showMeanings, toMeanings, wordKey } from '../lib/words';
+import { button, confirmButton, foldOut, h, icon, ICONS, linkRow, only, pinyinField, py, speakerButton, zh } from '../ui';
 
 let search = '';
 
-type Filter = Level | 'all';
+type Filter = Shelf | 'all';
 const FILTERS: [Filter, string][] = [['all', 'All'], ['known', 'Known'], ['study', 'Learning'], ['new', 'New']];
+const SHELVES: Shelf[] = ['known', 'study', 'new', 'later'];
 let filter: Filter = 'all';
 
 function matches(w: Word, query: string): boolean {
@@ -28,6 +29,7 @@ function matches(w: Word, query: string): boolean {
 
 function reviewNote(w: Word): string {
   const p = state.progress[w.id];
+  if (w.later) return 'Kept for later';
   if (!p) return 'New';
   if (isFresh(p)) return 'Comes up as a new word';
   if (p.dueDate <= dayOf(new Date())) return 'Comes up today';
@@ -76,6 +78,11 @@ function editForm(w: Word, done: () => void): HTMLElement {
     alt.input,
     error,
     h('div', { class: 'row' }, h('button', { type: 'submit', class: 'primary' }, 'Save'), button('Cancel', done)),
+    button(w.later ? 'Learn it now' : 'Keep it for later', () => {
+      setLater(state, w, !w.later);
+      save();
+      done();
+    }, 'quiet'),
     confirmButton('Delete word', 'Tap again to delete', () => {
       deleteWord(state, w.id);
       save();
@@ -84,16 +91,16 @@ function editForm(w: Word, done: () => void): HTMLElement {
   );
 }
 
-/** How many of these words are known, being learned and new, as one line in three colours. */
+/** How many of these words are known, being learned, new and kept for later, as one line in four colours. */
 function levelBar(words: Word[]): HTMLElement {
-  const count = (level: Filter) => words.filter((w) => levelOf(state.progress[w.id]) === level).length;
-  return h('span', { class: 'levels', 'aria-hidden': 'true' }, ...FILTERS.filter(([level]) => count(level)).map(([level]) => h('i', { class: level, style: `flex:${count(level)}` })));
+  const count = (shelf: Shelf) => words.filter((w) => shelfOf(state, w) === shelf).length;
+  return h('span', { class: 'levels', 'aria-hidden': 'true' }, ...SHELVES.filter(count).map((shelf) => h('i', { class: shelf, style: `flex:${count(shelf)}` })));
 }
 
 export function libraryScreen(): HTMLElement {
   const list = h('div');
-  const weak = weakWords(state).length;
-  const weakRow = h('ul', { class: 'list' }, linkRow('Weak words', () => go('weak'), String(weak)));
+  const more = h('ul', { class: 'list' });
+  const about = h('p', { class: 'muted' }, 'These words can wait. People don’t say them often.');
   const levels = h('div', {});
   const filters = h('div', { class: 'filters counted', role: 'group', 'aria-label': 'Show' });
   const box = h('input', {
@@ -132,9 +139,16 @@ export function libraryScreen(): HTMLElement {
       if (fold.open) open.add(id);
       else open.delete(id);
       if (fold.open && !inside.childElementCount) {
+        const now = words.filter((w) => !w.later);
         inside.append(
-          button('Practise these', () => startSession(buildWordSession(state, words, dayOf(new Date()), canSpeak())), 'small'),
-          h('ul', { class: 'words' }, ...words.map(row)));
+          now.length
+            ? button('Practise these', () => startSession(buildWordSession(state, now, dayOf(new Date()), canSpeak())), 'small')
+            : button('Learn these now', () => {
+                for (const w of words) setLater(state, w, false);
+                save();
+                draw();
+              }, 'small'),
+          h('ul', { class: 'words' }, ...now.map(row), ...words.filter((w) => w.later).map(row)));
       }
     });
     fold.open = open.has(id) || !!search.trim() || filter !== 'all';
@@ -143,6 +157,8 @@ export function libraryScreen(): HTMLElement {
 
   function draw(): void {
     const count = (level: Filter) => (level === 'all' ? state.words : wordsAt(state, level)).length;
+    // Nothing waits any more.
+    if (filter === 'later' && !count('later')) filter = 'all';
     levels.replaceChildren(levelBar(state.words));
     filters.replaceChildren(
       ...FILTERS.filter(([level]) => level === filter || count(level)).map(([level, label]) =>
@@ -152,8 +168,17 @@ export function libraryScreen(): HTMLElement {
         } }, h('strong', {}, String(count(level))), label),
       ),
     );
-    weakRow.hidden = !weak || !!search.trim() || filter !== 'all';
-    const found = state.words.filter((w) => matches(w, search) && (filter === 'all' || levelOf(state.progress[w.id]) === filter));
+    const weak = weakWords(state).length;
+    about.hidden = filter !== 'later';
+    more.hidden = !!search.trim() || filter !== 'all';
+    more.replaceChildren(...only([
+      weak > 0 && linkRow('Weak words', () => go('weak'), String(weak)),
+      count('later') > 0 && linkRow('Kept for later', () => {
+        filter = 'later';
+        draw();
+      }, String(count('later'))),
+    ]));
+    const found = state.words.filter((w) => matches(w, search) && (filter === 'all' || shelfOf(state, w) === filter));
     const lessons = [...state.lessons].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const rows = lessons.flatMap((lesson) => {
       const words = found.filter((w) => w.lessonIds.includes(lesson.id));
@@ -167,6 +192,7 @@ export function libraryScreen(): HTMLElement {
   return h('div', { class: 'page' },
     h('header', { class: 'head' }, h('h1', {}, 'Words'), h('button', { type: 'button', class: 'small with-icon', onclick: () => go('add') }, icon(ICONS.plus), 'Add')),
     levels, filters, box,
-    weakRow,
+    more,
+    about,
     list);
 }

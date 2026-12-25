@@ -1,0 +1,555 @@
+[
+ {
+  "id": "c0",
+  "unit": 0,
+  "title": "Nice to meet you",
+  "scene": "You meet Xiaomei for the first time.",
+  "who": 0,
+  "turns": [
+   {
+    "says": "你好！我叫小美。你叫什么名字？|Nǐ hǎo! Wǒ jiào Xiǎoměi. Nǐ jiào shénme míngzi?|Hello! I’m Xiaomei. What’s your name?",
+    "you": "Say hello and your name.",
+    "answers": [
+     "你好！我叫大卫。|Nǐ hǎo! Wǒ jiào Dàwèi.|Hello! I’m David.",
+     "你好，小美！我叫安娜。|Nǐ hǎo, Xiǎoměi! Wǒ jiào Ānnà.|Hello, Xiaomei! I’m Anna."
+    ]
+   },
+   {
+    "says": "你是学生吗？|Nǐ shì xuésheng ma?|Are you a student?",
+    "you": "Say yes or no.",
+    "answers": [
+     "对，我是学生。|Duì, wǒ shì xuésheng.|Yes, I’m a student.",
+     "不是，我不是学生。|Bú shì, wǒ bú shì xuésheng.|No, I’m not a student."
+    ]
+   },
+   {
+    "says": "你今年多大？|Nǐ jīnnián duō dà?|How old are you this year?",
+    "you": "Say how old you are.",
+    "answers": [
+     "我今年二十五岁。|Wǒ jīnnián èrshíwǔ suì.|I’m twenty-five this year.",
+     "我三十岁。你呢？|Wǒ sānshí suì. Nǐ ne?|I’m thirty. And you?"
+    ]
+   },
+   {
+    "says": "你家有几口人？|Nǐ jiā yǒu jǐ kǒu rén?|How many people are there in your family?",
+    "you": "Say how many, and who they are.",
+    "answers": [
+     "我家有四口人。|Wǒ jiā yǒu sì kǒu rén.|There are four people in my family.",
+     "五口人：爸爸、妈妈、两个妹妹和我。|Wǔ kǒu rén: bàba, māma, liǎng ge mèimei hé wǒ.|Five: my father, my mother, two younger sisters and me."
+    ]
+   },
+   {
+    "you": "Ask if she has brothers or sisters.",
+    "answers": [
+     "你有兄弟姐妹吗？|Nǐ yǒu xiōngdì jiěmèi ma?|Do you have any brothers or sisters?",
+     "你有哥哥姐姐吗？|Nǐ yǒu gēge jiějie ma?|Do you have an older brother or sister?"
+    ],
+    "then": "有，我有一个弟弟。他今年十二岁。|Yǒu, wǒ yǒu yí ge dìdi. Tā jīnnián shí’èr suì.|Yes, I have a younger brother. He’s twelve this year."
+   },
+   {
+    "says": "你喜欢做什么？|Nǐ xǐhuān zuò shénme?|What do you like doing?",
+    "you": "Say two things that you like doing.",
+    "answers": [
+     "我喜欢看电影，也喜欢听音乐。|Wǒ xǐhuān kàn diànyǐng, yě xǐhuān tīng yīnyuè.|I like watching movies, and I like listening to music too.",
+     "我喜欢旅游，也喜欢看书。|Wǒ xǐhuān lǚyóu, yě xǐhuān kàn shū.|I like travelling, and I like reading too."
+    ]
+   },
+   {
+    "you": "Ask her the same question.",
+    "answers": [
+     "你呢？你喜欢做什么？|Nǐ ne? Nǐ xǐhuān zuò shénme?|And you? What do you like doing?"
+    ],
+    "then": "我也喜欢看电影！我每天晚上看。|Wǒ yě xǐhuān kàn diànyǐng! Wǒ měitiān wǎnshang kàn.|I like watching movies too! I watch one every evening."
+   },
+   {
+    "says": "你每天几点起床？|Nǐ měitiān jǐ diǎn qǐchuáng?|What time do you get up every day?",
+    "you": "Say the time.",
+    "answers": [
+     "我每天七点起床。|Wǒ měitiān qī diǎn qǐchuáng.|I get up at seven every day.",
+     "七点半。你呢？|Qī diǎn bàn. Nǐ ne?|Half past seven. And you?"
+    ]
+   },
+   {
+    "says": "你为什么学习中文？|Nǐ wèishénme xuéxí Zhōngwén?|Why are you studying Chinese?",
+    "you": "Give one reason.",
+    "answers": [
+     "因为我喜欢中国电影。|Yīnwèi wǒ xǐhuān Zhōngguó diànyǐng.|Because I like Chinese movies.",
+     "因为我喜欢中国。|Yīnwèi wǒ xǐhuān Zhōngguó.|Because I like China."
+    ]
+   },
+   {
+    "says": "你的中文很好！|Nǐ de Zhōngwén hěn hǎo!|Your Chinese is very good!",
+    "you": "Say thank you, and goodbye.",
+    "answers": [
+     "谢谢你！再见！|Xièxie nǐ! Zàijiàn!|Thank you! Goodbye!",
+     "谢谢！我现在回家，再见！|Xièxie! Wǒ xiànzài huí jiā, zàijiàn!|Thank you! I’m going home now, goodbye!"
+    ],
+    "then": "再见！|Zàijiàn!|Goodbye!"
+   }
+  ]
+ },
+ {
+  "id": "c1",
+  "unit": 1,
+  "title": "What are you doing at the weekend?",
+  "scene": "Your friend Xiaomei calls you.",
+  "who": 0,
+  "turns": [
+   {
+    "says": "你好！你今天忙吗？|Nǐ hǎo! Nǐ jīntiān máng ma?|Hello! Are you busy today?",
+    "you": "Say if you are busy, or where you are.",
+    "answers": [
+     "今天很忙。|Jīntiān hěn máng.|I’m very busy today.",
+     "不忙，我在家。|Bù máng, wǒ zài jiā.|No, I’m at home."
+    ]
+   },
+   {
+    "says": "你星期几休息？|Nǐ xīngqī jǐ xiūxi?|Which day are you off?",
+    "you": "Say which days you have off.",
+    "answers": [
+     "我星期六休息。|Wǒ xīngqīliù xiūxi.|I’m off on Saturday.",
+     "我周末都休息。|Wǒ zhōumò dōu xiūxi.|I’m off the whole weekend."
+    ]
+   },
+   {
+    "says": "你周末想做什么？|Nǐ zhōumò xiǎng zuò shénme?|What do you want to do at the weekend?",
+    "you": "Say what you want to do.",
+    "answers": [
+     "我想在家休息。|Wǒ xiǎng zài jiā xiūxi.|I want to rest at home.",
+     "我想去看电影。|Wǒ xiǎng qù kàn diànyǐng.|I want to go and watch a movie."
+    ]
+   },
+   {
+    "says": "星期天来我家吃饭吧！|Xīngqītiān lái wǒ jiā chīfàn ba!|Come and eat at my place on Sunday!",
+    "you": "Say yes, you want to go.",
+    "answers": [
+     "好，我想去！|Hǎo, wǒ xiǎng qù!|Yes, I’d like to go!",
+     "好的，谢谢你！|Hǎo de, xièxie nǐ!|OK, thank you!"
+    ]
+   },
+   {
+    "you": "Ask if she can cook.",
+    "answers": [
+     "你会做饭吗？|Nǐ huì zuòfàn ma?|Can you cook?",
+     "你会做什么菜？|Nǐ huì zuò shénme cài?|What dishes can you make?"
+    ],
+    "then": "我会做很多中国菜！|Wǒ huì zuò hěn duō Zhōngguó cài!|I can make a lot of Chinese dishes!"
+   },
+   {
+    "says": "你想吃什么？|Nǐ xiǎng chī shénme?|What do you want to eat?",
+    "you": "Say that you like everything, or let her choose.",
+    "answers": [
+     "我都喜欢！|Wǒ dōu xǐhuān!|I like everything!",
+     "我不知道，你说吧。|Wǒ bù zhīdào, nǐ shuō ba.|I don’t know, you say."
+    ]
+   },
+   {
+    "you": "Ask what time you can come.",
+    "answers": [
+     "我几点可以来？|Wǒ jǐ diǎn kěyǐ lái?|What time can I come?",
+     "几点吃饭？|Jǐ diǎn chīfàn?|What time do we eat?"
+    ],
+    "then": "下午五点，可以吗？|Xiàwǔ wǔ diǎn, kěyǐ ma?|At five in the afternoon, is that OK?"
+   },
+   {
+    "you": "You can’t at five. Say sorry, and ask for six.",
+    "answers": [
+     "对不起，五点我不能去。六点可以吗？|Duìbuqǐ, wǔ diǎn wǒ bù néng qù. Liù diǎn kěyǐ ma?|Sorry, I can’t come at five. Is six OK?"
+    ],
+    "then": "没关系，六点可以！|Méi guānxi, liù diǎn kěyǐ!|No problem, six is fine!"
+   },
+   {
+    "you": "Ask if a friend can come too.",
+    "answers": [
+     "我朋友也可以来吗？|Wǒ péngyou yě kěyǐ lái ma?|Can my friend come too?",
+     "我和朋友去，可以吗？|Wǒ hé péngyou qù, kěyǐ ma?|I’m coming with a friend, is that OK?"
+    ],
+    "then": "可以，都来吧！|Kěyǐ, dōu lái ba!|Sure, all of you come!"
+   },
+   {
+    "says": "我的生日是一月十号。你的生日是几月几号？|Wǒ de shēngrì shì yī yuè shí hào. Nǐ de shēngrì shì jǐ yuè jǐ hào?|My birthday is the tenth of January. When is yours?",
+    "you": "Say the date of your birthday.",
+    "answers": [
+     "我的生日是五月二十号。|Wǒ de shēngrì shì wǔ yuè èrshí hào.|My birthday is the twentieth of May.",
+     "九月八号。|Jiǔ yuè bā hào.|The eighth of September."
+    ]
+   },
+   {
+    "says": "好，我们星期天下午六点在我家吃饭。|Hǎo, wǒmen xīngqītiān xiàwǔ liù diǎn zài wǒ jiā chīfàn.|Good, we’re eating at my place on Sunday at six in the afternoon.",
+    "you": "That was fast. Ask her to say it again.",
+    "answers": [
+     "对不起，请再说一遍。|Duìbuqǐ, qǐng zài shuō yí biàn.|Sorry, please say it again."
+    ],
+    "then": "星期天，下午六点，在我家。再见！|Xīngqītiān, xiàwǔ liù diǎn, zài wǒ jiā. Zàijiàn!|Sunday, six in the afternoon, at my place. Goodbye!"
+   }
+  ]
+ },
+ {
+  "id": "c2",
+  "unit": 2,
+  "title": "Let’s go together",
+  "scene": "You call your friend Xiaoming.",
+  "who": 1,
+  "turns": [
+   {
+    "says": "喂，你好！|Wèi, nǐ hǎo!|Hello!",
+    "you": "Say hello, and ask where he is.",
+    "answers": [
+     "喂，你在哪儿？|Wèi, nǐ zài nǎr?|Hello, where are you?",
+     "你好！你在家吗？|Nǐ hǎo! Nǐ zài jiā ma?|Hello! Are you at home?"
+    ],
+    "then": "我还在家。你呢？|Wǒ hái zài jiā. Nǐ ne?|I’m still at home. And you?"
+   },
+   {
+    "you": "Say where you are.",
+    "answers": [
+     "我也在家。|Wǒ yě zài jiā.|I’m at home too.",
+     "我在超市。|Wǒ zài chāoshì.|I’m at the supermarket."
+    ]
+   },
+   {
+    "you": "You want to buy some things. Ask if he wants to go with you.",
+    "answers": [
+     "我想去买东西。你想一起去吗？|Wǒ xiǎng qù mǎi dōngxi. Nǐ xiǎng yìqǐ qù ma?|I want to go and buy some things. Do you want to go together?",
+     "我们一起去买东西吧！|Wǒmen yìqǐ qù mǎi dōngxi ba!|Let’s go and buy some things together!"
+    ],
+    "then": "好！我们去哪儿？|Hǎo! Wǒmen qù nǎr?|Good! Where are we going?"
+   },
+   {
+    "you": "Say where.",
+    "answers": [
+     "我们去超市吧。|Wǒmen qù chāoshì ba.|Let’s go to the supermarket.",
+     "我觉得超市就可以。|Wǒ juéde chāoshì jiù kěyǐ.|I think the supermarket is fine."
+    ]
+   },
+   {
+    "says": "你想买什么？|Nǐ xiǎng mǎi shénme?|What do you want to buy?",
+    "you": "Say one or two things.",
+    "answers": [
+     "我想买一些水和咖啡。|Wǒ xiǎng mǎi yìxiē shuǐ hé kāfēi.|I want to buy some water and coffee.",
+     "我想买一个新手机。|Wǒ xiǎng mǎi yí ge xīn shǒujī.|I want to buy a new phone."
+    ]
+   },
+   {
+    "you": "Ask what time he can come.",
+    "answers": [
+     "你几点能来？|Nǐ jǐ diǎn néng lái?|What time can you come?",
+     "你几点能到？|Nǐ jǐ diǎn néng dào?|What time can you be there?"
+    ],
+    "then": "我还没吃饭，可能两点半到。|Wǒ hái méi chīfàn, kěnéng liǎng diǎn bàn dào.|I haven’t eaten yet. Maybe I’ll be there at half past two."
+   },
+   {
+    "says": "你吃饭了吗？|Nǐ chīfàn le ma?|Have you eaten?",
+    "you": "Say yes, or not yet.",
+    "answers": [
+     "吃了。|Chī le.|Yes, I have.",
+     "还没吃。|Hái méi chī.|Not yet."
+    ]
+   },
+   {
+    "says": "你有几个小时？|Nǐ yǒu jǐ ge xiǎoshí?|How many hours do you have?",
+    "you": "Say how much time you have.",
+    "answers": [
+     "我有两个小时。|Wǒ yǒu liǎng ge xiǎoshí.|I have two hours.",
+     "就一个小时。|Jiù yí ge xiǎoshí.|Just one hour."
+    ]
+   },
+   {
+    "says": "我没有你的电话。你的电话是多少？|Wǒ méiyǒu nǐ de diànhuà. Nǐ de diànhuà shì duōshao?|I don’t have your number. What is it?",
+    "you": "Say a phone number, one digit at a time.",
+    "answers": [
+     "我的电话是八二三零，五六七九。|Wǒ de diànhuà shì bā èr sān líng, wǔ liù qī jiǔ.|My number is 8230 5679."
+    ]
+   },
+   {
+    "you": "Ask for his number.",
+    "answers": [
+     "你的呢？|Nǐ de ne?|And yours?",
+     "你的电话是多少？|Nǐ de diànhuà shì duōshao?|What’s your phone number?"
+    ],
+    "then": "我的是六四零七，三九二五。|Wǒ de shì liù sì líng qī, sān jiǔ èr wǔ.|Mine is 6407 3925."
+   },
+   {
+    "you": "You didn’t catch it. Say so, and ask him to say it again.",
+    "answers": [
+     "对不起，我听不懂。请再说一遍。|Duìbuqǐ, wǒ tīng bu dǒng. Qǐng zài shuō yí biàn.|Sorry, I don’t understand. Please say it again."
+    ],
+    "then": "没问题！六四零七，三九二五。再见！|Méi wèntí! Liù sì líng qī, sān jiǔ èr wǔ. Zàijiàn!|No problem! 6407 3925. Goodbye!"
+   }
+  ]
+ },
+ {
+  "id": "c3",
+  "unit": 3,
+  "title": "When shall we meet?",
+  "scene": "A friend wants to meet you this week.",
+  "who": 0,
+  "turns": [
+   {
+    "says": "你最近忙吗？|Nǐ zuìjìn máng ma?|Have you been busy lately?",
+    "you": "Say how busy you are.",
+    "answers": [
+     "最近比较忙。|Zuìjìn bǐjiào máng.|Fairly busy lately.",
+     "不太忙。你呢？|Bú tài máng. Nǐ ne?|Not too busy. And you?"
+    ]
+   },
+   {
+    "says": "你做什么工作？|Nǐ zuò shénme gōngzuò?|What do you do for work?",
+    "you": "Say what you do.",
+    "answers": [
+     "我是老师。|Wǒ shì lǎoshī.|I’m a teacher.",
+     "我是学生，还没工作。|Wǒ shì xuésheng, hái méi gōngzuò.|I’m a student, I’m not working yet."
+    ]
+   },
+   {
+    "says": "你每天几点上班？|Nǐ měitiān jǐ diǎn shàngbān?|What time do you start work every day?",
+    "you": "Say when your day starts.",
+    "answers": [
+     "我八点半上班。|Wǒ bā diǎn bàn shàngbān.|I start work at half past eight.",
+     "有时候八点，有时候九点。|Yǒu shíhou bā diǎn, yǒu shíhou jiǔ diǎn.|Sometimes at eight, sometimes at nine."
+    ]
+   },
+   {
+    "you": "Ask what time she gets off work.",
+    "answers": [
+     "你几点下班？|Nǐ jǐ diǎn xiàbān?|What time do you get off work?"
+    ],
+    "then": "我五点半下班，但是有时候七点。|Wǒ wǔ diǎn bàn xiàbān, dànshì yǒu shíhou qī diǎn.|I get off work at half past five, but sometimes at seven."
+   },
+   {
+    "says": "晚上你做什么？|Wǎnshang nǐ zuò shénme?|What do you do in the evening?",
+    "you": "Say two things that you do.",
+    "answers": [
+     "我吃饭，然后学习中文。|Wǒ chīfàn, ránhòu xuéxí Zhōngwén.|I eat, and then I study Chinese.",
+     "我跟朋友看电影。|Wǒ gēn péngyou kàn diànyǐng.|I watch movies with a friend."
+    ]
+   },
+   {
+    "says": "你学习中文几年了？|Nǐ xuéxí Zhōngwén jǐ nián le?|How many years have you been studying Chinese?",
+    "you": "Say how long.",
+    "answers": [
+     "我学习一年了。|Wǒ xuéxí yì nián le.|I’ve been studying for a year.",
+     "还没到一年，就三个月。|Hái méi dào yì nián, jiù sān ge yuè.|Not a year yet, just three months."
+    ]
+   },
+   {
+    "says": "真的吗？太好了！你怎么学习？|Zhēn de ma? Tài hǎo le! Nǐ zěnme xuéxí?|Really? That’s great! How do you study?",
+    "you": "Say how you study.",
+    "answers": [
+     "我每天自己学习，还有一个老师。|Wǒ měitiān zìjǐ xuéxí, háiyǒu yí ge lǎoshī.|I study by myself every day, and I also have a teacher.",
+     "我每天看中国电影。|Wǒ měitiān kàn Zhōngguó diànyǐng.|I watch Chinese movies every day."
+    ]
+   },
+   {
+    "you": "Ask when she has time.",
+    "answers": [
+     "你什么时候有时间？|Nǐ shénme shíhou yǒu shíjiān?|When do you have time?"
+    ],
+    "then": "星期四晚上我没事。|Xīngqīsì wǎnshang wǒ méi shì.|I’m free on Thursday evening."
+   },
+   {
+    "says": "我们喝茶还是喝咖啡？|Wǒmen hē chá háishi hē kāfēi?|Shall we have tea or coffee?",
+    "you": "Choose one.",
+    "answers": [
+     "喝咖啡吧。|Hē kāfēi ba.|Let’s have coffee.",
+     "我觉得喝茶比较好。|Wǒ juéde hē chá bǐjiào hǎo.|I think tea is better."
+    ]
+   },
+   {
+    "says": "还有谁来？|Háiyǒu shéi lái?|And who else is coming?",
+    "you": "Say who is coming.",
+    "answers": [
+     "就我们两个人。|Jiù wǒmen liǎng ge rén.|Just the two of us.",
+     "我朋友也来。|Wǒ péngyou yě lái.|My friend is coming too."
+    ]
+   },
+   {
+    "you": "Say: see you on Thursday at seven in the evening.",
+    "answers": [
+     "星期四晚上七点见！|Xīngqīsì wǎnshang qī diǎn jiàn!|See you on Thursday at seven in the evening!"
+    ],
+    "then": "好，星期四见！|Hǎo, xīngqīsì jiàn!|Good, see you on Thursday!"
+   }
+  ]
+ },
+ {
+  "id": "c4",
+  "unit": 4,
+  "title": "Someone new",
+  "scene": "You are at a birthday. A man you don’t know talks to you.",
+  "who": 1,
+  "turns": [
+   {
+    "says": "你好！我叫小明。认识你很高兴！|Nǐ hǎo! Wǒ jiào Xiǎomíng. Rènshi nǐ hěn gāoxìng!|Hello! I’m Xiaoming. Nice to meet you!",
+    "you": "Say your name, and that you are happy to meet him too.",
+    "answers": [
+     "我叫大卫。认识你我也很高兴！|Wǒ jiào Dàwèi. Rènshi nǐ wǒ yě hěn gāoxìng!|I’m David. Nice to meet you too!",
+     "你好！我叫安娜，认识你很高兴！|Nǐ hǎo! Wǒ jiào Ānnà, rènshi nǐ hěn gāoxìng!|Hello! I’m Anna, nice to meet you!"
+    ]
+   },
+   {
+    "says": "你怎么认识小美？|Nǐ zěnme rènshi Xiǎoměi?|How do you know Xiaomei?",
+    "you": "Say how you know her.",
+    "answers": [
+     "她是我的好朋友。|Tā shì wǒ de hǎo péngyou.|She’s a good friend of mine.",
+     "我们一起工作。|Wǒmen yìqǐ gōngzuò.|We work together."
+    ]
+   },
+   {
+    "says": "你住哪儿？|Nǐ zhù nǎr?|Where do you live?",
+    "you": "Say where you live, and with whom.",
+    "answers": [
+     "我跟爸爸妈妈一起住。|Wǒ gēn bàba māma yìqǐ zhù.|I live with my parents.",
+     "我自己住，我家很小。|Wǒ zìjǐ zhù, wǒ jiā hěn xiǎo.|I live by myself. My home is very small."
+    ]
+   },
+   {
+    "you": "Ask what he does for work.",
+    "answers": [
+     "你做什么工作？|Nǐ zuò shénme gōngzuò?|What do you do for work?"
+    ],
+    "then": "我是医生，在一个小医院工作。|Wǒ shì yīshēng, zài yí ge xiǎo yīyuàn gōngzuò.|I’m a doctor. I work at a small hospital."
+   },
+   {
+    "you": "Ask if the work is tiring.",
+    "answers": [
+     "工作累吗？|Gōngzuò lèi ma?|Is the work tiring?",
+     "你每天都很累吧？|Nǐ měitiān dōu hěn lèi ba?|You must be tired every day?"
+    ],
+    "then": "有时候很累，但是我最喜欢这个工作！|Yǒu shíhou hěn lèi, dànshì wǒ zuì xǐhuān zhège gōngzuò!|Sometimes it is, but I like this work the most!"
+   },
+   {
+    "says": "你中文真好！你学习几年了？|Nǐ Zhōngwén zhēn hǎo! Nǐ xuéxí jǐ nián le?|Your Chinese is really good! How many years have you been studying?",
+    "you": "Say how long, or that you only know a little.",
+    "answers": [
+     "谢谢！我就会一点儿。|Xièxie! Wǒ jiù huì yìdiǎnr.|Thank you! I only know a little.",
+     "我已经学习一年了。|Wǒ yǐjīng xuéxí yì nián le.|I’ve already been studying for a year."
+    ]
+   },
+   {
+    "says": "如果你想说中文，我们应该一起去吃饭！|Rúguǒ nǐ xiǎng shuō Zhōngwén, wǒmen yīnggāi yìqǐ qù chīfàn!|If you want to speak Chinese, we should go and eat together!",
+    "you": "That was fast. Ask him to say it again, more slowly.",
+    "answers": [
+     "请再说一遍，慢一点儿。|Qǐng zài shuō yí biàn, màn yìdiǎnr.|Please say it again, more slowly.",
+     "对不起，说慢一点儿，可以吗？|Duìbuqǐ, shuō màn yìdiǎnr, kěyǐ ma?|Sorry, could you speak more slowly?"
+    ],
+    "then": "我们应该一起去吃饭！|Wǒmen yīnggāi yìqǐ qù chīfàn!|We should go and eat together!"
+   },
+   {
+    "you": "Say yes, and ask when.",
+    "answers": [
+     "好！什么时候？|Hǎo! Shénme shíhou?|Good! When?",
+     "太好了！我们什么时候去？|Tài hǎo le! Wǒmen shénme shíhou qù?|Great! When shall we go?"
+    ],
+    "then": "星期六中午十二点半，可以吗？|Xīngqīliù zhōngwǔ shí’èr diǎn bàn, kěyǐ ma?|On Saturday at half past twelve, is that OK?"
+   },
+   {
+    "you": "Say that it is no problem.",
+    "answers": [
+     "可以，没问题！|Kěyǐ, méi wèntí!|Yes, no problem!",
+     "可以，我星期六没事。|Kěyǐ, wǒ xīngqīliù méi shì.|Yes, I’m free on Saturday."
+    ]
+   },
+   {
+    "you": "Point at the cake. Ask how to say it in Chinese.",
+    "answers": [
+     "这个用中文怎么说？|Zhège yòng Zhōngwén zěnme shuō?|How do you say this in Chinese?"
+    ],
+    "then": "这个叫“蛋糕”。你吃一点儿吧！|Zhège jiào “dàngāo”. Nǐ chī yìdiǎnr ba!|This is called “dàngāo”. Have a little!"
+   },
+   {
+    "says": "我要走了。星期六见！|Wǒ yào zǒu le. Xīngqīliù jiàn!|I have to go. See you on Saturday!",
+    "you": "Say that you were happy to meet him, and goodbye.",
+    "answers": [
+     "认识你很高兴！星期六见！|Rènshi nǐ hěn gāoxìng! Xīngqīliù jiàn!|It was nice to meet you! See you on Saturday!"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "c5",
+  "unit": 5,
+  "title": "How are you, really?",
+  "scene": "You meet Xiaomei after a long week.",
+  "who": 0,
+  "turns": [
+   {
+    "says": "你最近怎么样？|Nǐ zuìjìn zěnmeyàng?|How have you been lately?",
+    "you": "Say how you really feel.",
+    "answers": [
+     "很好，就是有点儿累。|Hěn hǎo, jiùshì yǒudiǎnr lèi.|Fine, it’s just that I’m a bit tired.",
+     "不太好，工作太忙了。|Bú tài hǎo, gōngzuò tài máng le.|Not too good, work is too busy."
+    ]
+   },
+   {
+    "says": "为什么？|Wèishénme?|Why?",
+    "you": "Give a reason.",
+    "answers": [
+     "因为我每天六点起床。|Yīnwèi wǒ měitiān liù diǎn qǐchuáng.|Because I get up at six every day.",
+     "因为我有很多事。|Yīnwèi wǒ yǒu hěn duō shì.|Because I have a lot to do."
+    ]
+   },
+   {
+    "you": "Ask how she is.",
+    "answers": [
+     "你呢？你怎么样？|Nǐ ne? Nǐ zěnmeyàng?|And you? How are you?"
+    ],
+    "then": "我感觉特别好！我有一个新工作！|Wǒ gǎnjué tèbié hǎo! Wǒ yǒu yí ge xīn gōngzuò!|I feel especially good! I have a new job!"
+   },
+   {
+    "you": "Ask what the job is.",
+    "answers": [
+     "真的吗？什么工作？|Zhēn de ma? Shénme gōngzuò?|Really? What job?"
+    ],
+    "then": "我在一个学校工作，我是中文老师。|Wǒ zài yí ge xuéxiào gōngzuò, wǒ shì Zhōngwén lǎoshī.|I work at a school. I’m a Chinese teacher."
+   },
+   {
+    "says": "其实我还有一个问题。|Qíshí wǒ hái yǒu yí ge wèntí.|Actually, I also have a problem.",
+    "you": "Ask what the problem is.",
+    "answers": [
+     "什么问题？你说吧。|Shénme wèntí? Nǐ shuō ba.|What problem? Tell me.",
+     "怎么了？|Zěnme le?|What’s wrong?"
+    ],
+    "then": "我需要找一个新地方住。|Wǒ xūyào zhǎo yí ge xīn dìfang zhù.|I need to find a new place to live."
+   },
+   {
+    "you": "Ask if she needs a big one or a small one.",
+    "answers": [
+     "你需要大的还是小的？|Nǐ xūyào dà de háishi xiǎo de?|Do you need a big one or a small one?"
+    ],
+    "then": "小的就可以。|Xiǎo de jiù kěyǐ.|A small one is fine."
+   },
+   {
+    "says": "你住的地方怎么样？|Nǐ zhù de dìfang zěnmeyàng?|What’s the place where you live like?",
+    "you": "Describe it in a few words.",
+    "answers": [
+     "很小，但是我特别喜欢。|Hěn xiǎo, dànshì wǒ tèbié xǐhuān.|It’s very small, but I especially like it.",
+     "很大，我跟朋友一起住。|Hěn dà, wǒ gēn péngyou yìqǐ zhù.|It’s very big. I live with a friend."
+    ]
+   },
+   {
+    "says": "多少钱一个月？|Duōshao qián yí ge yuè?|How much is it a month?",
+    "you": "Say a price.",
+    "answers": [
+     "三千五百块。|Sānqiān wǔbǎi kuài.|Three thousand five hundred yuan.",
+     "对不起，我不知道。|Duìbuqǐ, wǒ bù zhīdào.|Sorry, I don’t know."
+    ]
+   },
+   {
+    "says": "星期天我们一起去看一个地方，怎么样？|Xīngqītiān wǒmen yìqǐ qù kàn yí ge dìfang, zěnmeyàng?|Let’s go and look at a place together on Sunday. How about it?",
+    "you": "Say that you will definitely go, and ask what time.",
+    "answers": [
+     "好，我一定去！几点？|Hǎo, wǒ yídìng qù! Jǐ diǎn?|Yes, I’ll definitely go! What time?"
+    ],
+    "then": "上午十点一刻，可以吗？|Shàngwǔ shí diǎn yí kè, kěyǐ ma?|At a quarter past ten in the morning, is that OK?"
+   },
+   {
+    "you": "Say that it’s no problem, and that you’ll see her on Sunday.",
+    "answers": [
+     "没问题，星期天见！|Méi wèntí, xīngqītiān jiàn!|No problem, see you on Sunday!"
+    ],
+    "then": "你真好！星期天见！|Nǐ zhēn hǎo! Xīngqītiān jiàn!|You’re so nice! See you on Sunday!"
+   }
+  ]
+ }
+]

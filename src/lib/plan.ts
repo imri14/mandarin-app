@@ -1,10 +1,11 @@
+import conversationsJson from '../data/conversations.json';
 import unitsJson from '../data/units.json';
 import { starterLessons } from './content';
 import { addDays, toDate, weekStart } from './dates';
 import { DRILLS, drillProgressId, earProgressId, type DrillKind } from './drills';
 import { parseLine, type ParsedWord } from './parseVocab';
 import type { Day, Part, PlanRecord, State, Word } from './types';
-import { addWords, lessonNamed, wordKey } from './words';
+import { activeWords, addWords, bringBack, lessonNamed, putOff, wordKey } from './words';
 
 /** A line of Chinese with its pinyin and English, kept as one text in the data files. */
 export interface Line {
@@ -25,12 +26,16 @@ export interface Unit {
   /** The lessons a review week goes back to. */
   reviews?: number[];
   link?: string;
-  /** New words, as on the Add screen. Lesson 5 is already in vocab.json. */
+  /** Words of the book lesson, as on the Add screen. Lesson 5 is already in vocab.json. */
   words?: string[];
-  /** Small words that turn up everywhere, eight a week in the first month. */
+  /** Words that people use all the time, in the order of how often. */
   small?: string[];
+  /** Things to say when a conversation gets stuck. */
+  phrases?: string[];
   /** Another meaning for a word from an earlier lesson. */
   also?: string[];
+  /** Words of the book lesson that people rarely say. They wait. */
+  later?: string[];
   talk: { topic: string; minutes: number; cover: string[]; lines: string[] };
   /** No kinds means all of them. */
   numbers: { focus: string; kinds: string[] };
@@ -62,22 +67,41 @@ export const drillsToday = (plan: PlanRecord | undefined, today: string): DrillK
 
 const parse = (lines: string[] = []): ParsedWord[] => lines.map((l) => parseLine(l) as ParsedWord);
 
-/** The words a unit brings in, by key. */
-function unitKeys(unit: Unit): string[] {
-  const own = unit.words ? parse(unit.words) : unit.lesson ? (starterLessons.find((l) => l.lesson.startsWith(`Lesson ${unit.lesson}:`))?.words ?? []) : [];
-  return [...own, ...parse(unit.small)].map(wordKey);
-}
-export function unitWords(state: State, unit: Unit): Word[] {
-  const keys = new Set(unitKeys(unit));
-  return state.words.filter((w) => keys.has(wordKey(w)));
+/** Words in the order in which the conversations of these weeks need them, and then the others. Week 0 is before the plan. */
+export function byNeed<T extends { hanzi: string }>(words: T[], weeks: number[]): T[] {
+  const said = JSON.stringify(conversationsJson.filter((c) => weeks.includes(c.unit)));
+  const place = ({ hanzi }: T) => (said.includes(hanzi) ? said.indexOf(hanzi) : Infinity);
+  return [...words].sort((a, b) => place(a) - place(b) || 0);
 }
 
+/** Lesson 5 is one of the starter lessons. */
+const starterWords = (unit: Unit) => (unit.words || !unit.lesson ? [] : (starterLessons.find((l) => l.lesson.startsWith(`Lesson ${unit.lesson}:`))?.words ?? []));
+
+/** The words a unit brings in, by key. */
+function unitKeys(unit: Unit): string[] {
+  const words = [...parse(unit.small), ...parse(unit.words), ...starterWords(unit).filter((w) => !w.later), ...parse(unit.phrases)];
+  return byNeed(words, [UNITS.indexOf(unit) + 1]).map(wordKey);
+}
+/** The words to learn in a week, those of its conversation first. */
+export function unitWords(state: State, unit: Unit): Word[] {
+  const words = new Map(activeWords(state).map((w) => [wordKey(w), w]));
+  return unitKeys(unit).flatMap((key) => words.get(key) ?? []);
+}
+/** The words of the book lesson that wait. */
+export function waitingWords(state: State, unit: Unit): Word[] {
+  const keys = [...unitKeys(unit), ...[...starterWords(unit), ...parse(unit.later)].map(wordKey)];
+  return state.words.filter((w) => w.later && keys.includes(wordKey(w)));
+}
+
+/** The list for words that belong to no lesson of the book. */
+const EVERYDAY = 'Everyday words';
 /** Adds the words of every unit that has begun. Words that were deleted stay deleted. */
 export function addUnitWords(state: State, today: string, now: Date): void {
   const { plan } = state;
   if (!plan || today < plan.start) return;
   UNITS.slice(0, plan.unit + 1).forEach((unit, i) => {
-    const add = (lesson: string, words: ParsedWord[], mark = '') => {
+    const add = (lesson: string, lines: string[] = [], mark = '', later = false) => {
+      const words = parse(lines).map((w) => ({ ...w, later }));
       const fresh = words.filter((w) => !state.seeded.includes(mark + wordKey(w)));
       if (!fresh.length) return;
       state.seeded.push(...fresh.map((w) => mark + wordKey(w)));
@@ -87,9 +111,14 @@ export function addUnitWords(state: State, today: string, now: Date): void {
       const at = new Date(now.getTime() + i);
       if (wanted.length) addWords(state, lessonNamed(state, lesson, at).id, wanted, at);
     };
-    if (unit.small) add('Small words', parse(unit.small));
-    if (unit.words) add(unit.lesson ? unitName(unit) : 'More words from lessons 1 to 3', parse(unit.words));
-    if (unit.also) add(unitName(unit), parse(unit.also), 'also ');
+    const own = unit.lesson ? unitName(unit) : EVERYDAY;
+    add(EVERYDAY, unit.small);
+    add('Useful phrases', unit.phrases);
+    add(own, unit.words);
+    add(own, unit.also, 'also ');
+    add(own, unit.later, '', true);
+    putOff(state, parse(unit.later).map(wordKey));
+    bringBack(state, unitKeys(unit));
   });
 }
 

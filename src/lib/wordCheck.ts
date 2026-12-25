@@ -54,4 +54,13 @@ export type Level = 'known' | 'study' | 'new';
 /** A word is known if the word check says so, or once it was right on two different days. */
 export const levelOf = (p: Progress | undefined): Level => (!p ? 'new' : p.box >= 3 ? 'known' : 'study');
 
-export const wordsAt = (state: State, level: Level): Word[] => state.words.filter((w) => levelOf(state.progress[w.id]) === level);
+/** Good enough to build and say sentences with. The word check alone is not enough, because it only asks for the meaning. */
+export const knowsWell = (p: Progress | undefined): boolean => levelOf(p) === 'known' && !!p!.recalled;
+
+export type Shelf = Level | 'later';
+/** Where a word is on the Words page. One that is known counts as known, also while it waits. */
+export function shelfOf(state: State, word: Word): Shelf {
+  const level = levelOf(state.progress[word.id]);
+  return word.later && level !== 'known' ? 'later' : level;
+}
+export const wordsAt = (state: State, shelf: Shelf): Word[] => state.words.filter((w) => shelfOf(state, w) === shelf);

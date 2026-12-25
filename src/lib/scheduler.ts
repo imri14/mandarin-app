@@ -2,11 +2,12 @@ import { buildNumbers } from './byEar';
 import { grammar, sandhi, translations } from './content';
 import { addDays, weekStart } from './dates';
 import { DRILLS } from './drills';
-import { dayCounts, phase, unitOf, unitWords, weekday } from './plan';
+import { byNeed, dayCounts, phase, unitOf, unitWords, weekday } from './plan';
 import { pickWeighted, shuffle, type Random } from './random';
 import { buildSentences } from './sentences';
 import { buildTones } from './tones';
 import type { Mistake, Mode, Progress, Skill, State, Word } from './types';
+import { activeWords } from './words';
 
 /** Days until a word comes back, for boxes 1 to 9. Long gaps keep the pile small when there are many words. */
 export const BOX_DAYS = [0, 1, 3, 7, 14, 30, 60, 120, 240] as const;
@@ -73,7 +74,7 @@ const LEARNED_RUN = 4;
 
 /** Words with mistakes that have not been put right yet, most mistakes first. */
 export function weakWords(state: State): { word: Word; progress: Progress }[] {
-  return state.words
+  return activeWords(state)
     .flatMap((word) => {
       const progress = state.progress[word.id];
       return progress && wrongCount(progress) > 0 && (progress.run ?? 0) < LEARNED_RUN ? [{ word, progress }] : [];
@@ -123,7 +124,8 @@ export const isFresh = (p: Progress | undefined): boolean => rights(p) === 0;
 const waiting = (state: State, w: Word, today: string): boolean => !isFresh(state.progress[w.id]) && isDue(state.progress[w.id], today);
 
 /** Words to review. New ones are not in this number. */
-export const dueCount = (state: State, today: string): number => state.words.filter((w) => waiting(state, w, today)).length;
+export const dueCount = (state: State, today: string): number => activeWords(state).filter((w) => waiting(state, w, today)).length;
+/** Every word that was ever right, also one that waits now. */
 export const learnedCount = (state: State): number => state.words.filter((w) => !isFresh(state.progress[w.id])).length;
 
 const MOST_NEW = 8;
@@ -141,13 +143,14 @@ export function newWords(state: State, today: string): Word[] {
   if (plan && due > PILE[0]) plan.paused = true;
   else if (plan && due < PILE[1]) delete plan.paused;
   if (left <= 0 || plan?.paused) return [];
-  const fresh = state.words.filter((w) => isFresh(state.progress[w.id]));
-  if (!plan || phase(plan, today) === 'warmup') return fresh.slice(0, left);
-  const week = new Set(unitWords(state, unitOf(plan)).map((w) => w.id));
-  const mine = fresh.filter((w) => week.has(w.id));
+  const fresh = (words: Word[]) => words.filter((w) => isFresh(state.progress[w.id]));
+  const now = plan && phase(plan, today) !== 'warmup' ? plan.unit + 1 : 0;
+  const week = now ? unitWords(state, unitOf(plan!)) : [];
+  const older = byNeed(fresh(activeWords(state).filter((w) => !week.includes(w))), Array.from({ length: now + 1 }, (_, i) => i));
+  if (!now) return older.slice(0, left);
+  const mine = fresh(week);
   const days = Math.max(1, 6 - weekday(today));
   const share = Math.min(left, Math.max(4, Math.ceil(mine.length / days)));
-  const older = fresh.filter((w) => !week.has(w.id));
   return [...mine.slice(0, share), ...older.slice(0, 3)].slice(0, left);
 }
 
@@ -176,15 +179,17 @@ const others = (state: State, today: string, canListen: boolean, random: Random)
   return [...one('blank'), ...one(random() < 0.6 ? 'translation' : 'sandhi'), ...buildSentences(state, 1, today, random), ...buildNumbers(state, DRILLS, canListen && random() < 0.5, 1, random)];
 };
 
+/** At least this many words to review in the main session, however many new ones there are. */
+const LEAST_REVIEWS = 10;
 /**
- * The main session of the day. A new word is checked and taught, then asked twice more a little later,
- * so it counts for three questions. The rest are reviews and four mixed exercises.
+ * The main session of the day. A new word is checked and taught, then asked three times a little later,
+ * so it counts for four questions. The rest are reviews and four mixed exercises.
  */
 export function buildSession(state: State, today: string, canListen: boolean, random: Random = Math.random): Pick[] {
   const fresh = newWords(state, today).map((w): Pick => ({ mode: 'new', itemId: w.id }));
   const extra = others(state, today, canListen, random);
-  const room = Math.max(6, SESSION_SIZE - extra.length - 2 * fresh.length);
-  const reviews = pickReviews(state, state.words, room, today, random);
+  const room = Math.max(LEAST_REVIEWS, SESSION_SIZE - extra.length - 3 * fresh.length);
+  const reviews = pickReviews(state, activeWords(state), room, today, random);
   const picks: Pick[] = reviews.map((w) => ({ itemId: w.id, mode: modeFor(state.progress[w.id], canListen, random) }));
   // With few words, ask some of them a second time in another way.
   if (!fresh.length) {
@@ -199,21 +204,23 @@ export function buildSession(state: State, today: string, canListen: boolean, ra
   return mixed;
 }
 
-/** One round of a single quiz mode. Only words that were taught before. */
-export function buildModeSession(state: State, mode: Mode, today: string, random: Random = Math.random, count = 10): Pick[] {
+/** One round of a single quiz mode. Only words that were taught before, with some of those that are wanted most. */
+export function buildModeSession(state: State, mode: Mode, today: string, random: Random = Math.random, count = 10, wanted: Word[] = []): Pick[] {
   if (mode in EXERCISES) {
     const items = pickItems<{ id: string }>(state, [...EXERCISES[mode as keyof typeof EXERCISES]], count, today, random);
     return shuffle(items, random).map((x) => ({ mode, itemId: x.id }));
   }
   if (mode === 'build') return buildSentences(state, count, today, random);
   if (mode === 'tones') return buildTones(state, count, random);
-  // Today's new words get another turn, then whatever is due.
-  const todays = state.words.filter((w) => {
+  // Today's new words get another turn, then those that are wanted, then whatever is due.
+  const words = activeWords(state);
+  const todays = words.filter((w) => {
     const p = state.progress[w.id];
     return p && !isFresh(p) && p.box <= 2 && p.lastSeen === today && !isDue(p, today);
   });
   const first = shuffle(todays, random).slice(0, Math.floor(count / 2));
-  const rest = pickReviews(state, state.words.filter((w) => !first.includes(w)), count - first.length, today, random);
+  first.push(...wanted.filter((w) => !first.includes(w)).slice(0, Math.floor(count / 3)));
+  const rest = pickReviews(state, words.filter((w) => !first.includes(w)), count - first.length, today, random);
   return shuffle([...first, ...rest], random).map((w) => ({ mode, itemId: w.id }));
 }
 
@@ -223,17 +230,24 @@ export const buildListening = (state: State, today: string, random: Random = Mat
   ...buildModeSession(state, 'listening', today, random, 7),
 ];
 
-/** Words that passed the word check, asked in writing: from English, by ear, or from the characters. */
-export function buildKnownSession(state: State, today: string, canListen: boolean, random: Random = Math.random): Pick[] {
-  const known = state.words.filter((w) => !isFresh(state.progress[w.id]) && state.progress[w.id]!.box >= 3);
+/**
+ * Words that passed the word check, asked in writing: from English, by ear, or from the characters.
+ * Half of them are those that are wanted, from English, because that is how they are needed.
+ */
+export function buildKnownSession(state: State, today: string, canListen: boolean, random: Random = Math.random, wanted: Word[] = []): Pick[] {
+  const first = wanted.filter((w) => state.progress[w.id]?.box! >= 3).slice(0, SESSION_SIZE / 2);
+  const known = activeWords(state).filter((w) => !isFresh(state.progress[w.id]) && state.progress[w.id]!.box >= 3 && !first.includes(w));
   /** Words that were never typed come first, and one that was typed today can wait. */
   const weight = (w: Word) => {
     const p = state.progress[w.id]!;
     const typed = (['spelling', 'listening'] as Skill[]).filter((s) => p.skills[s]?.right).length;
     return 6 ** (2 - typed) * (typed && p.lastSeen === today ? 0.05 : 1);
   };
-  const words = pickWeighted(known, weight, SESSION_SIZE, random);
-  return words.map((w) => ({ itemId: w.id, mode: modeFor(state.progress[w.id], canListen, random, 'meaning') }));
+  const words = pickWeighted(known, weight, SESSION_SIZE - first.length, random);
+  return shuffle([
+    ...first.map((w): Pick => ({ itemId: w.id, mode: 'fromEnglish' })),
+    ...words.map((w) => ({ itemId: w.id, mode: modeFor(state.progress[w.id], canListen, random, 'meaning') })),
+  ], random);
 }
 
 /** Practice of given words only: one lesson, or the weak words. New ones get their card first. */

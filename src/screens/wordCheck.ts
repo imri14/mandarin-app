@@ -8,7 +8,7 @@ import { canSpeak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { checkedProgress, inLessonOrder, type CheckResult } from '../lib/wordCheck';
-import { showMeanings } from '../lib/words';
+import { activeWords, showMeanings } from '../lib/words';
 import { paint } from '../look';
 import { linger, stage, wait } from '../stage';
 import { askToStop, button, foldOut, h, plural, wordRow } from '../ui';
@@ -83,7 +83,7 @@ export function wordCheckScreen(): HTMLElement {
       nextButton.focus({ preventScroll: true });
     };
 
-    const { prompt, options, reveal } = meaningChoices(word, state.words, answer);
+    const { prompt, options, reveal } = meaningChoices(word, activeWords(state), answer);
     const dontKnow = button('I don’t know', () => answer(null), 'quiet');
     const body = h('div', { class: 'tap' }, prompt, h('div', { class: 'answer options' }, ...options, dontKnow));
     show(body);

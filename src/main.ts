@@ -6,6 +6,7 @@ import { onVoiceChange } from './lib/speech';
 import { onOtherTab, prepare, save, saveProblem, state } from './lib/store';
 import { matchBar, paint } from './look';
 import { addLessonScreen } from './screens/addLesson';
+import { conversationScreen, conversationsScreen } from './screens/conversation';
 import { dialoguesScreen } from './screens/dialogues';
 import { doneScreen } from './screens/done';
 import { homeworkScreen } from './screens/homework';
@@ -29,6 +30,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   plan: planScreen,
   practise: practiseScreen,
   dialogues: dialoguesScreen,
+  conversations: conversationsScreen,
   library: libraryScreen,
   add: addLessonScreen,
   weak: weakScreen,
@@ -40,6 +42,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   quiz: quizScreen,
   homework: homeworkScreen,
   listen: listenScreen,
+  conversation: conversationScreen,
   talk: talkScreen,
   record: recordScreen,
   write: writeScreen,
@@ -47,12 +50,12 @@ const SCREENS: Record<string, () => HTMLElement> = {
   lookback: lookBackScreen,
 };
 /** Screens in the middle of something: no tabs, and no drawing again. */
-const ASKING = ['quiz', 'homework', 'check', 'listen', 'talk', 'record', 'write', 'done'];
+const ASKING = ['quiz', 'homework', 'check', 'listen', 'conversation', 'talk', 'record', 'write', 'done'];
 
 /** The last list has the screens that belong to a tab. */
 const TABS: [string, string, string, string[]][] = [
   ['today', 'Today', 'M4 11.5 12 4.5l8 7V20h-5.5v-5h-5v5H4z', ['plan', 'settings', 'backup', 'lookback']],
-  ['practise', 'Practice', 'M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10', ['numbers', 'dialogues']],
+  ['practise', 'Practice', 'M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10', ['numbers', 'dialogues', 'conversations']],
   ['library', 'Words', 'M5 4.5h4V20H5zM11 4.5h4V20h-4zM16.8 6l3-.8L22 19l-3 .8z', ['add', 'weak']],
 ];
 

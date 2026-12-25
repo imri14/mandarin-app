@@ -4,13 +4,16 @@ import { grammar, sandhi, starterLessons, translations } from '../src/lib/conten
 import { DIALOGUES } from '../src/lib/goals';
 import { hanOnly } from '../src/lib/pinyin';
 import { parseLine } from '../src/lib/parseVocab';
-import { readLine, UNITS, unitName } from '../src/lib/plan';
+import { readLine, UNITS, unitName, type Unit } from '../src/lib/plan';
 import { DRILLS } from '../src/lib/drills';
 import { wordKey } from '../src/lib/words';
 import { fits } from './helpers';
 
 const words = starterLessons.flatMap((l) => l.words);
 const lines = (list: string[] = []) => list.map((l) => parseLine(l) as { hanzi: string; pinyin: string; english: string });
+/** The words of a week to learn, and with those that wait. */
+const taught = (u: Unit) => [u.words, u.small, u.phrases].flatMap(lines);
+const everything = (u: Unit) => [...taught(u), ...lines(u.also), ...lines(u.later)];
 
 describe('starter content', () => {
   it('has pinyin that fits the characters', () => {
@@ -37,7 +40,7 @@ describe('starter content', () => {
 
 describe('the pictures', () => {
   it('are one or two emoji for a word of the app', () => {
-    const all = [...words, ...UNITS.flatMap((u) => [...lines(u.words), ...lines(u.small), ...lines(u.also)])].map((w) => w.hanzi);
+    const all = [...words, ...UNITS.flatMap(everything)].map((w) => w.hanzi);
     for (const [hanzi, picture] of Object.entries(pictures)) {
       expect(all).toContain(hanzi);
       expect(picture).toMatch(new RegExp('^\\p{RGI_Emoji}{1,2}$', 'v'));
@@ -48,18 +51,25 @@ describe('the pictures', () => {
 describe('the plan', () => {
   it('has pinyin that fits the characters', () => {
     for (const u of UNITS) {
-      [...lines(u.words), ...lines(u.small), ...lines(u.also)].forEach((w) => fits(w.hanzi, w.pinyin));
+      everything(u).forEach((w) => fits(w.hanzi, w.pinyin));
       u.talk.lines.map(readLine).forEach((l) => fits(l.hanzi, l.pinyin));
     }
   });
   it('brings each word once, and a second meaning only for a word that is there', () => {
     const seen = new Set(words.map(wordKey));
     for (const u of UNITS) {
-      for (const w of [...lines(u.words), ...lines(u.small)]) {
+      for (const w of taught(u)) {
         expect({ unit: unitName(u), word: w.hanzi, twice: seen.has(wordKey(w)) }).toMatchObject({ twice: false });
         seen.add(wordKey(w));
       }
       lines(u.also).forEach((w) => expect({ word: w.hanzi, known: seen.has(wordKey(w)) }).toMatchObject({ known: true }));
+    }
+  });
+  it('lets a word wait only before its own week', () => {
+    const seen = new Set(words.map(wordKey));
+    for (const u of UNITS) {
+      taught(u).forEach((w) => seen.add(wordKey(w)));
+      lines(u.later).forEach((w) => expect({ word: w.hanzi, known: seen.has(wordKey(w)) }).toMatchObject({ known: false }));
     }
   });
   it('asks for kinds of numbers that the app has', () => {

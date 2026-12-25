@@ -329,7 +329,7 @@ summary::-webkit-details-marker { display: none; }
 .points li { display: flex; align-items: center; gap: 0.9rem; line-height: 1.35; }
 
 /* Exercises */
-main:is(.quiz, .homework, .check, .listen, .talk, .record, .write) { display: flex; flex-direction: column; }
+main:is(.quiz, .homework, .check, .listen, .conversation, .talk, .record, .write) { display: flex; flex-direction: column; }
 .work { flex: 1; display: flex; flex-direction: column; padding: calc(0.4rem + env(safe-area-inset-top)) var(--side) 0; }
 .bar { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; }
 .close { flex: none; display: grid; place-items: center; width: 3rem; min-height: 3rem; margin-left: -0.75rem; padding: 0; background: none; color: var(--muted); }
@@ -401,6 +401,11 @@ main:is(.quiz, .homework, .check, .listen, .talk, .record, .write) { display: fl
 .card .under { font-size: 1.6rem; }
 .picture { font-size: 4rem; line-height: 1.2; }
 .spoken { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.3rem; }
+/* A sentence with the word: under its card, or in the sheet after a wrong answer. */
+.example { --sign: var(--deep); display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.card + .example { margin: 0 0 1rem; padding: 0 0.4rem; }
+.example > div > * { display: block; }
+.example .zh { font-size: 1.35rem; }
 
 /* The answer was right. It is shown in the place of the question, and the next one comes by itself. */
 .solved { cursor: pointer; }
@@ -468,6 +473,8 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--si
 
 /* Dialogues, talks and writing */
 .talked { display: grid; gap: 0.6rem; margin: 1rem 0; }
+.prompt > :is(.talked, .words) { width: 100%; margin-top: 0; text-align: left; }
+.talked > .speaker { justify-self: center; }
 .said { all: unset; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .said:focus-visible { outline: 3px solid var(--deep); border-radius: 1.1rem; }
 .bubble { display: grid; grid-template-columns: auto 1fr; column-gap: 0.7rem; width: fit-content; max-width: 88%; text-align: left; background: var(--card); border-radius: 1.3rem 1.3rem 1.3rem 0.3rem; padding: 0.65rem 1rem; }
@@ -556,6 +563,7 @@ summary:has(.levels) { position: relative; padding: 0.85rem 0 0.75rem; }
 summary > .levels { position: absolute; inset: auto 0 0; height: 0.3rem; margin: 0; }
 [open] > summary:has(.levels) { margin-bottom: 0.9rem; }
 .levels .new { background: var(--line); }
+.levels .later { background: var(--card); }
 .rule { margin-bottom: 1.25rem; }
 .rule .word { padding: 0.4rem 0; }
 
