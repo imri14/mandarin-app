@@ -6,7 +6,8 @@ const PARTS = '早上 上午 中午 下午 晚上 ⌫';
 const PAD = ['1 2 3', '4 5 6', '7 8 9'];
 
 /**
- * One string per row. The last key fills the space that is left in its row. ⌫ deletes, and an empty place is _.
+ * One string per row. If the keys of a row can share it evenly they do, and otherwise the last one fills the space that is left.
+ * ⌫ deletes, and an empty place is _.
  * The numbers, 十, 零, 两 and ⌫ have the same place everywhere, so that the fingers learn it.
  */
 export const LAYOUTS: Record<KeySet, { columns: number; rows: string[] }> = {
@@ -22,6 +23,7 @@ export const LAYOUTS: Record<KeySet, { columns: number; rows: string[] }> = {
   numberDigits: { columns: 3, rows: [...PAD, '000 0 ⌫'] },
   digits: { columns: 3, rows: [...PAD, '_ 0 ⌫'] },
   clockDigits: { columns: 3, rows: [...PAD, ': 0 ⌫'] },
+  halfDigits: { columns: 6, rows: [...PAD, ': 0 ⌫', 'a.m. p.m.'] },
   pointDigits: { columns: 3, rows: [...PAD, '. 0 ⌫'] },
 };
 /** The answer is typed in digits, not in characters. */
@@ -29,6 +31,15 @@ export const isDigits = (set: KeySet): boolean => LAYOUTS[set].rows[0] === PAD[0
 
 /** 35020 becomes 35,020. */
 export const withCommas = (digits: string): string => digits.replace(/\D/g, '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+$)/g, ',');
+
+const HALF = / ?[ap]\.m\.$/;
+/** The half of the day stays at the end, because 下午 is heard before the time: p.m. and then 2:30 is 2:30 p.m. */
+export function withHalf(text: string, key: string): string {
+  const half = HALF.exec(text)?.[0].trim() ?? '';
+  const time = text.replace(HALF, '');
+  if (key === '⌫') return half ? time : time.slice(0, -1);
+  return (/m/.test(key) ? `${time} ${key}` : `${time}${key} ${half}`).trim();
+}
 
 const DELETE = 'M9 6h11.5v12H9l-6-6zM12 9.5l5 5M17 9.5l-5 5';
 
@@ -39,12 +50,13 @@ export function characterKeys(set: KeySet, input: HTMLInputElement): HTMLElement
     input.value = set === 'numberDigits' ? withCommas(text) : text;
     input.scrollLeft = input.scrollWidth;
   };
+  const after = (label: string) => (set === 'halfDigits' ? withHalf(input.value, label) : label === '⌫' ? input.value.slice(0, -1) : input.value + label);
   const key = (label: string, at: number, row: string[]) => {
     if (label === '_') return h('span');
-    const width = at === row.length - 1 ? columns - at : 1;
+    const width = columns % row.length === 0 ? columns / row.length : at === row.length - 1 ? columns - at : 1;
     const style = width > 1 && `grid-column:span ${width}`;
-    if (label === '⌫') return h('button', { type: 'button', style, 'aria-label': 'Delete the last character', onclick: () => write(input.value.slice(0, -1)) }, icon(DELETE));
-    return h('button', { type: 'button', style, lang: !isDigits(set) && 'zh-CN', class: label.length > 1 ? 'pair' : '', onclick: () => write(input.value + label) }, label);
+    if (label === '⌫') return h('button', { type: 'button', style, 'aria-label': 'Delete the last character', onclick: () => write(after(label)) }, icon(DELETE));
+    return h('button', { type: 'button', style, lang: !isDigits(set) && 'zh-CN', class: label.length > 1 ? 'pair' : '', onclick: () => write(after(label)) }, label);
   };
   return h(
     'div',

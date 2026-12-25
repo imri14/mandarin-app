@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDigits, LAYOUTS, withCommas } from '../src/keys';
+import { isDigits, LAYOUTS, withCommas, withHalf } from '../src/keys';
 import { buildByEar, buildNumbers, canHear, earKind, judgeByEar } from '../src/lib/byEar';
 import { drillProgressId, DRILLS, earProgressId, readDrill, spoken } from '../src/lib/drills';
 import { grade, makeQuestion, unfinished } from '../src/lib/questions';
@@ -19,6 +19,9 @@ describe('typing what was heard', () => {
     ['n99999:35020', '35020'], ['n99999:35020', '35,020'], ['n99999:35020', '35 020'], ['n99999:35020', '35.020'],
     ['minute:8:05', '8:05'], ['minute:8:05', '805'], ['minute:8:05', '8.05'], ['minute:8:05', '08:05'], ['minute:8:05', '20:05'],
     ['hour:2:00', '2'], ['hour:2:00', '14:00'], ['hour:12:15', '1215'], ['hour:12:00', '0:00'],
+    ['part:14:30', '2:30 p.m.'], ['part:14:30', '14:30'], ['part:14:30', '230pm'], ['part:14:30', '2.30 PM'], ['part:14:30', '14:30 p.m.'], ['part:9:00', '9 a.m.'],
+    ['part:12:00', '12 p.m.'], ['part:12:30', '12:30 p.m.'], ['part:3:15', '3:15 a. m.'],
+    ['timetable:14:30', '14:30'], ['timetable:14:30', '1430'], ['timetable:14:30', '14.30'], ['timetable:0:10', '0:10'], ['timetable:0:10', '00:10'], ['timetable:0:10', '24:10'],
     ['monthDay:12-25', '12.25'], ['monthDay:12-25', '12/25'], ['monthDay:2-2', '2 2'], ['monthDay:2-2', '02.02'],
     ['year:1998', '1998'], ['weekday:3', 'Wednesday'],
     ['phone:1024', '1024'], ['phone:13812345678', '138 1234 5678'], ['phone:13812345678', '138-12345678'],
@@ -33,6 +36,11 @@ describe('typing what was heard', () => {
     ['n99:14', '40', '四十', '四十'],
     ['n99999:35020', '35,200', '三万五千两百', '三万五千两百'],
     ['minute:8:05', '8:50', '八点五十分', '八点五十分'],
+    ['part:14:30', '2:30 a.m.', '凌晨两点半', '凌晨两点半'],
+    ['part:20:15', '8:50 p.m.', '晚上八点五十分', '晚上八点五十分'],
+    ['part:9:00', '21:00', '晚上九点', '晚上九点'],
+    ['timetable:14:30', '4:30', '四点三十分', '四点三十分'],
+    ['timetable:22:05', '12:05', '十二点零五分', '十二点零五分'],
     ['monthDay:2-12', '10.2', '十月二号', '十月二号'],
     ['year:1998', '1989', '一九八九年', '一九八九年'],
     ['weekday:3', 'Tuesday', '星期二', '星期二'],
@@ -48,6 +56,8 @@ describe('typing what was heard', () => {
   it.each([
     ['n99:14', '0'], ['n99:14', ','],
     ['minute:8:05', '8:75'], ['minute:8:05', '25:00'], ['minute:8:05', '8:05:10'], ['minute:8:05', ':'],
+    ['part:14:30', '2:30'], ['part:14:30', '12:30'], ['part:14:30', 'p.m.'], ['part:14:30', '14:30 a.m.'], ['part:14:30', '2:75 p.m.'],
+    ['timetable:14:30', '2:30'], ['timetable:14:30', '2:30 p.m.'], ['timetable:0:10', '12:10'], ['timetable:14:30', '14:75'],
     ['monthDay:12-25', '12'], ['monthDay:12-25', '13.1'], ['monthDay:12-25', '1.32'], ['monthDay:12-25', '25.12'], ['monthDay:12-5', '5.12'],
     ['year:1998', '98'], ['year:1998', '19980'],
     ['phone:1024', 'x'], ['price:12.50', '.'], ['price:12.50', '0'], ['price:12.50', '12.505'], ['price:12.50', '1,250'],
@@ -68,7 +78,7 @@ describe('typing what was heard', () => {
 });
 
 describe('every kind that can be heard', () => {
-  it('is these', () => expect(kinds.map((k) => k.id)).toEqual(['n99', 'n999', 'n9999', 'n99999', 'millions', 'hour', 'minute', 'weekday', 'monthDay', 'year', 'phone', 'price']));
+  it('is these', () => expect(kinds.map((k) => k.id)).toEqual(['n99', 'n999', 'n9999', 'n99999', 'millions', 'hour', 'minute', 'part', 'timetable', 'weekday', 'monthDay', 'year', 'phone', 'price']));
 
   it.each(kinds)('$id: what is said can be typed with its keys, and never shows first', (kind) => {
     const random = seeded(5);
@@ -76,7 +86,7 @@ describe('every kind that can be heard', () => {
     for (const { itemId } of Array.from({ length: 60 }, () => buildByEar(emptyState(), [kind], 5, random)).flat()) {
       const { text, answers } = readDrill(itemId)!;
       const q = ask(itemId);
-      const shown = kind.id === 'monthDay' ? itemId.slice(9).replace('-', '.') : text.replace(' yuan', '').replaceAll(' ', '');
+      const shown = kind.id === 'monthDay' ? itemId.slice(9).replace('-', '.') : text.replace(' yuan', '').replace('noon', 'p.m.').replaceAll(' ', '');
       // Nothing but the voice may give it away. The example is the same for every question.
       const { itemId: _, sayFirst, progressId, options, keys, example, ...onScreen } = q;
       expect(example).toBe(sameExample);
@@ -87,7 +97,7 @@ describe('every kind that can be heard', () => {
       else {
         expect(isDigits(keys!)).toBe(true);
         const labels = LAYOUTS[keys!].rows.join(' ').split(' ');
-        for (const c of shown.replaceAll(',', '')) expect(labels).toContain(c);
+        for (const c of shown.match(/[ap]\.m\.|[^,]/g)!) expect(labels).toContain(c);
       }
     }
   });
@@ -117,7 +127,7 @@ describe('a round of numbers', () => {
     ['all kinds', DRILLS, 10, 'ear write ear write ear write ear write ear write'],
     ['the first week', ids('weekday', 'monthDay', 'fullDate'), 8, 'ear write ear write ear write ear write'],
     ['only days of the week', ids('weekday'), 10, 'ear write ear write ear write ear write ear write'],
-    ['only the 24-hour clock', ids('timetable'), 10, 'write write write write write write write write write write'],
+    ['only counting', ids('count'), 10, 'write write write write write write write write write write'],
     ['one question', DRILLS, 1, 'ear'],
   ])('%s: every second question is heard', (_, some, count, expected) => {
     const random = seeded(2);
@@ -130,7 +140,7 @@ describe('a round of numbers', () => {
   });
   it('has nothing to hear without a voice', () => {
     expect(modes(buildNumbers(emptyState(), DRILLS, false, 10, seeded()))).toBe(Array(10).fill('write').join(' '));
-    expect(buildByEar(emptyState(), ids('count', 'timetable'))).toEqual([]);
+    expect(buildByEar(emptyState(), ids('count', 'month'))).toEqual([]);
   });
   it('asks what goes wrong by ear more often by ear', () => {
     const state = emptyState();
@@ -158,4 +168,13 @@ it('counts a kind as strong when writing and hearing together are at nine of ten
 
 it('puts commas into a number while it is typed', () => {
   expect(['', '3', '350', '3500', '35000', '35,0000', '35,000,00', '0', '05', '000'].map(withCommas)).toEqual(['', '3', '350', '3,500', '35,000', '350,000', '3,500,000', '0', '5', '0']);
+});
+
+it('keeps a.m. and p.m. at the end while a time is tapped', () => {
+  const tap = (...keys: string[]) => keys.reduce(withHalf, '');
+  expect(tap('2', ':', '3', '0', 'p.m.')).toBe('2:30 p.m.');
+  expect(tap('p.m.', '2', ':', '3', '0')).toBe('2:30 p.m.');
+  expect(tap('2', 'a.m.', 'p.m.')).toBe('2 p.m.');
+  expect(tap('2', '5', 'p.m.', '⌫', '⌫')).toBe('2');
+  expect(tap('⌫', 'a.m.', '⌫')).toBe('');
 });

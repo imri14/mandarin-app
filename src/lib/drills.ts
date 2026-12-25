@@ -10,7 +10,7 @@ import type { Answer, Mode, Progress, State } from './types';
 /** Which keys fit the answer: characters to write it, or digits to type what was heard. */
 export type KeySet =
   | 'number' | 'clock' | 'time' | 'weekday' | 'date' | 'dayTime' | 'dateTime' | 'price' | 'count'
-  | 'numberDigits' | 'digits' | 'clockDigits' | 'pointDigits';
+  | 'numberDigits' | 'digits' | 'clockDigits' | 'halfDigits' | 'pointDigits';
 
 /** One random number, time or date to write in Chinese. */
 export interface Drill extends Ways {

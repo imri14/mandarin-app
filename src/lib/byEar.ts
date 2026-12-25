@@ -31,15 +31,21 @@ const number: EarKind = {
   hint: 'Type the number in digits, such as 350.',
 };
 
+/** 8:05, 805 and 8.05 are all the same time, and 8 is eight o’clock. */
+function readTime(typed: string): [hour: number, minute: number] | null {
+  const [first = '', second, more] = groups(typed);
+  const [hour, minute] = second !== undefined ? [first, second] : first.length > 2 ? [first.slice(0, -2), first.slice(-2)] : [first, '0'];
+  return !hour || more !== undefined || Number(hour) > 24 || Number(minute) > 59 ? null : [Number(hour), Number(minute)];
+}
+const timeText = (hour: number, minute: number): string => `${hour}:${String(minute).padStart(2, '0')}`;
+
 const clock: EarKind = {
   task: 'type the time',
   keys: 'clockDigits',
-  // 8:05, 805, 8.05 and 20:05 are all the same time, and 8 is eight o’clock.
+  // 20:05 is right too.
   read: (typed) => {
-    const [first = '', second, more] = groups(typed);
-    const [hour, minute] = second !== undefined ? [first, second] : first.length > 2 ? [first.slice(0, -2), first.slice(-2)] : [first, '0'];
-    if (!hour || more !== undefined || Number(hour) > 24 || Number(minute) > 59) return null;
-    return `${Number(hour) % 12 || 12}:${String(Number(minute)).padStart(2, '0')}`;
+    const time = readTime(typed);
+    return time && timeText(time[0] % 12 || 12, time[1]);
   },
   example: 'For example 8:05',
   hint: 'Hour, then minutes: 8:05',
@@ -56,6 +62,35 @@ const EAR: Record<string, EarKind> = {
   millions: number,
   hour: clock,
   minute: clock,
+  part: {
+    task: 'type the time',
+    keys: 'halfDigits',
+    // 2:30 p.m. and 14:30 are the same time. 2:30 alone could be both halves of the day.
+    read: (typed) => {
+      const time = readTime(typed);
+      if (!time) return null;
+      const [hour, minute] = time;
+      const half = /([ap])\.?\s*m/i.exec(typed)?.[1]!.toLowerCase();
+      if (hour > 12 || !hour) return half === 'a' && hour > 12 && hour < 24 ? null : timeText(hour % 24, minute);
+      return half ? timeText((hour % 12) + (half === 'p' ? 12 : 0), minute) : null;
+    },
+    example: 'For example 8:05 p.m.',
+    hint: 'The time, then a.m. or p.m. You can also type 20:05.',
+  },
+  timetable: {
+    task: 'type the time',
+    keys: 'clockDigits',
+    read: (typed, value) => {
+      const time = readTime(typed);
+      if (!time) return null;
+      const got = timeText(time[0] % 24, time[1]);
+      // 2:30 for 14:30 was heard right, only the clock is the everyday one.
+      const everyday = time[0] <= 12 && got !== value && got === clock.read(value, value);
+      return everyday ? null : got;
+    },
+    example: 'For example 20:05',
+    hint: 'Use the 24-hour clock, such as 20:05.',
+  },
   weekday: {
     task: 'tap the day',
     options: WEEKDAYS,
