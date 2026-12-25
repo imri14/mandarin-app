@@ -153,6 +153,10 @@ export interface Day {
   saved?: boolean;
   /** The conversation of the day, the rounds of it that are done, and the one that was begun. */
   conversation?: { id: string; done: Round[]; now?: Round };
+  /** Steps that were put off, in the order they come back in. */
+  later?: Part[];
+  /** How often each thing was done on top of the day. */
+  more?: Partial<Record<Part, number>>;
 }
 
 /** Where the learner is in the plan. Missing until the app with the plan is opened for the first time. */

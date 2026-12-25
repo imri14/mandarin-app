@@ -1,5 +1,5 @@
 import { app, go } from '../app';
-import { begun, credit, dayName, dayView, flowerAfter, minutesLeft, startPart, todayText } from '../flow';
+import { ANOTHER_FIRST, begun, canWait, credit, dayName, dayView, doLater, flowerAfter, minutesLeft, moreNow, startPart, todayText } from '../flow';
 import { toDate } from '../lib/dates';
 import { startsIn, stepDone, stepMinutes, type Step } from '../lib/goals';
 import { dayCounts, dayRecord, flowersSoFar, MONTH_DAYS, phase, weekday } from '../lib/plan';
@@ -7,7 +7,7 @@ import { canSpeak, speak } from '../lib/speech';
 import { state } from '../lib/store';
 import { monthDayWays, weekdayWays } from '../lib/timesAndDates';
 import { flower, glyph, lookOf, paint, tile } from '../look';
-import { button, h, icon, plural, SPEAKER } from '../ui';
+import { button, h, icon, ICONS, plural, SPEAKER } from '../ui';
 import { meterLine } from './meter';
 import { longDate } from './month';
 import { welcome } from './welcome';
@@ -31,7 +31,9 @@ interface Now {
   title: string;
   line: string;
   picture: SVGElement;
-  button?: HTMLButtonElement;
+  button: HTMLButtonElement;
+  /** For a step that cannot be done now. */
+  other?: HTMLButtonElement | false;
 }
 
 /** Shown when the last backup is old, because the progress is nowhere else. */
@@ -41,7 +43,7 @@ function backupLine(today: string): HTMLElement | null {
   return h('p', { class: 'aside' }, h('span', {}, 'No backup for two weeks.'), button('Save one', () => go('settings'), 'small'));
 }
 
-/** The day as a list to look at. The app knows what comes next, so there is one button and nothing to choose. */
+/** The day as a list. The app knows what comes next, so one button is enough. Whoever wants another step first taps it, or puts this one off. */
 export function todayScreen(): HTMLElement {
   const today = todayText();
   const plan = state.plan!;
@@ -55,11 +57,19 @@ export function todayScreen(): HTMLElement {
     const counts = dayCounts(day);
     app.counted = counts;
 
+    /** One useful thing, for when everything is done. */
+    const onTop = (): Now => {
+      const { part, title, why, minutes } = moreNow(today);
+      return { title: `${dayName(today)} done`, line: `More time? ${why}.`, picture: flower(), button: button(`${title} · ${minutes} min`, () => startPart(part, true)) };
+    };
     const now: Now = over
       ? { title: 'Your month is over', line: 'See how it went. Then the next one starts.', picture: glyph('月'), button: button('Look back', () => go('lookback')) }
       : next
-        ? { title: next.title, line: next.what, picture: glyph(lookOf(next.part, today).char), button: button(`${begun(next) ? 'Go on' : 'Start'} · ${minutesLeft(next)} min`, () => startPart(next.part)) }
-        : { title: `${dayName(today)} done`, line: 'See you tomorrow!', picture: flower(), button: button('More weak words', () => startPart('weak')) };
+        ? { title: next.title, line: next.what, picture: glyph(lookOf(next.part, today).char), button: button(`${begun(next) ? 'Go on' : 'Start'} · ${minutesLeft(next)} min`, () => startPart(next.part)), other: canWait(steps) && button(ANOTHER_FIRST, () => {
+          doLater(next);
+          draw();
+        }, 'other') }
+        : onTop();
     paint(next && !over ? lookOf(next.part, today).colour : 'red', true);
 
     const own = steps.filter((s) => s.part !== 'lesson');
@@ -72,11 +82,15 @@ export function todayScreen(): HTMLElement {
       credit('lesson', stepDone(s) ? -1 : 1);
       draw();
     }, 'small', { 'aria-label': stepDone(s) ? 'I had no lesson yet' : 'I had my lesson' });
-    const row = (s: Step): HTMLElement =>
-      h('li', { class: `step hue ${lookOf(s.part, today).colour} ${s === next && !over ? 'now' : stepDone(s) ? 'done' : 'later'}`, 'aria-current': s === next ? 'step' : undefined },
-        tile(lookOf(s.part, today), stepDone(s)), s.title,
-        stepDone(s) && h('span', { class: 'visually-hidden' }, ', done'),
-        s.part === 'lesson' ? h('span', { class: 'end' }, tick(s)) : !stepDone(s) && h('span', { class: 'end' }, `${minutesLeft(s)} min`));
+    const row = (s: Step): HTMLElement => {
+      const inside = [tile(lookOf(s.part, today), stepDone(s)), s.title];
+      return h('li', { class: `hue ${lookOf(s.part, today).colour} ${s === next && !over ? 'now' : stepDone(s) ? 'done' : 'later'}`, 'aria-current': s === next ? 'step' : undefined },
+        s.part === 'lesson'
+          ? h('div', { class: 'step' }, ...inside, h('span', { class: 'end' }, tick(s)))
+          : stepDone(s)
+            ? h('div', { class: 'step' }, ...inside, h('span', { class: 'visually-hidden' }, ', done'))
+            : h('button', { type: 'button', class: 'step', onclick: () => startPart(s.part) }, ...inside, h('span', { class: 'end' }, `${minutesLeft(s)} min`, icon(ICONS.next))));
+    };
     const line = h('li', { class: `counts ${counts ? 'yes' : ''}` }, flower(counts ? '' : 'grey'), counts ? 'You have today’s flower' : 'Here you get today’s flower');
     // What is done moves into one row, so that the list gets shorter all day. In the end it is there once more, all ticked.
     const open = left.length > 0;
@@ -100,10 +114,11 @@ export function todayScreen(): HTMLElement {
           h('a', { href: '#plan', class: 'flowers', 'aria-label': `Your month and your words. ${plural(flowersSoFar(state), 'red flower')} so far` }, flower(), String(flowersSoFar(state)))),
         h('h1', {}, now.title),
         h('p', {}, now.line),
-        now.button),
+        now.button,
+        now.other),
       h('div', { class: 'sheet' },
-        !over && open && h('h2', { class: 'length' }, `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : `, ${minutes} min`}`),
-        !over && h('ol', { class: 'path', 'aria-label': 'Today, in order' }, ...list),
+        !over && open && h('h2', { class: 'length' }, `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : ''}${left.length > 1 ? ', in any order' : ''}${lesson ? '' : `, ${minutes} min`}`),
+        !over && h('ol', { class: 'path', 'aria-label': 'Today' }, ...list),
         meterLine(),
         backupLine(today)));
   };

@@ -8,7 +8,7 @@ It is a static site with no accounts and no server. Words, progress and recordin
 
 The app takes you through one month, from Monday 28 December 2026 to 27 January 2027, with a warm-up before it and a look back after it. Whoever opens it later starts on that day.
 
-**Today** shows the steps of the day and one button. The app decides what comes next, so there is nothing to choose. Words come first, and get most of the time:
+**Today** shows the steps of the day and one button. The app decides what comes next, so nobody has to choose. For another order, tap a step in the list, or **Do another first** to put one off when it does not fit now, such as talking on a bus. It moves to the end of the list. Words come first, and get most of the time:
 
 | Step | Minutes | What |
 |---|---|---|
@@ -25,6 +25,7 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 - The **weekly word check** (会) comes on Sunday, in the place of the weak words. It asks every known word from its English, except those you wrote from memory during the week, because they have proved themselves already. A word that does not come, or only with help, is not known any more and goes back to practice. The check asks at most 70 words a day and the rest on the next day, and a missed Sunday is made up for during the week.
 - Homework from the tutor is a step of its own (作) in the week of its lesson, until it is done. It takes the place of steps like it, so the day does not get longer. You can do it in parts, also on different days.
 - Fifteen minutes give the day a red flower, like the ones children in China get for good work. The list shows after which step that is. Sunday is only words.
+- With more time after the last step, the app names one more thing to do, and why: words that are not checked or are waiting, new words if there is room for them, weak words, then the numbers or tones that go wrong. The next time it names something else (`src/lib/more.ts`).
 - A round that is stopped in the middle goes on from there, until the end of the day.
 - A missed day becomes a rest day by itself, two a week. It keeps the days in a row but is no flower.
 - The weeks follow the lessons of the HSK 1 book. After seven days the next one starts if you have learned at least 80% of the words, and else there is one more week.

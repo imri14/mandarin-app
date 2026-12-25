@@ -38,7 +38,7 @@ export function dialogueToday(state: State, today: string): Dialogue {
   return list[(weekday(today) - 1) % list.length]!;
 }
 
-/** One thing to do today. A day is a list of these, always in the same order. */
+/** One thing to do today. A day is a list of these. They come in this order, but each can be done at any time. */
 export interface Step {
   part: Part;
   title: string;
@@ -60,6 +60,18 @@ export const stepDone = (s: Step): boolean => s.have >= s.need;
 export function nextStep(steps: Step[], after?: Part): Step | null {
   const open = steps.filter((s) => s.part !== 'lesson' && !stepDone(s));
   return open.find((s) => s.part === after) ?? open[0] ?? null;
+}
+
+/** What was put off goes to the end, but not behind the lesson. Once it is done, it has its place again. */
+export function inOrder(steps: Step[], later: Part[] = []): Step[] {
+  const place = (s: Step): number => (s.part === 'lesson' ? Infinity : stepDone(s) ? 0 : later.indexOf(s.part) + 1);
+  // Not a subtraction, because the lesson has no number.
+  return [...steps].sort((a, b) => (place(a) === place(b) ? 0 : place(a) < place(b) ? -1 : 1));
+}
+/** Something else first. When everything was put off, the one that waited longest comes back. */
+export function putOff(state: State, part: Part, today: string): void {
+  const day = dayRecord(state, today);
+  day.later = [...(day.later ?? []).filter((p) => p !== part), part];
 }
 
 /** Words that were never asked. This week's are left out, because each of them gets its card. */
@@ -123,14 +135,14 @@ export function beginDay(state: State, today: string, now: Date): void {
 }
 
 /** Why these words come now. */
-function weakText(state: State, today: string): string {
+export function weakText(state: State, today: string): string {
   const weak = weakToday(state, today);
   const missed = weak.filter((w) => w.missed).length;
   const others = weak.length - missed;
   if (!weak.length) return 'The words that are hard for you';
   if (!others) return missed > 1 ? `${missed} words you got wrong lately` : 'A word you got wrong lately';
   if (!missed) return `${count(others, 'word')} you don’t know from memory yet`;
-  return `${missed} you got wrong lately, and ${others} you don’t know from memory yet`;
+  return `${count(missed, 'word')} you got wrong lately, and ${others} you don’t know from memory yet`;
 }
 
 /** Few words leave time for the step that the weekly check takes the place of. */
@@ -150,7 +162,7 @@ function weeklyStep(state: State, today: string, instead: Part): { step: Step; s
 }
 
 /** How the last tones went, once there are enough of them. */
-function tonesText(state: State): string {
+export function tonesText(state: State): string {
   const recent = state.progress[TONES_PROGRESS]?.recent ?? [];
   return recent.length < 10 ? 'Hear it, then answer' : `You got ${recent.filter(Boolean).length} of the last ${recent.length} tones right`;
 }

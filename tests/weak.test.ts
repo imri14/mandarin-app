@@ -94,7 +94,7 @@ it('says on Today why these words come', () => {
   expect(what()).toBe('A word you got wrong lately');
   delete state.progress[state.words[5]!.id]!.recalled;
   delete state.progress[state.words[6]!.id]!.recalled;
-  expect(what()).toBe('1 you got wrong lately, and 2 you don’t know from memory yet');
+  expect(what()).toBe('1 word you got wrong lately, and 2 you don’t know from memory yet');
 });
 
 it('finds the kind of numbers that goes wrong most, but only with enough answers', () => {

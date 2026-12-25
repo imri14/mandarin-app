@@ -17,13 +17,15 @@ export const app: {
   session: Session | null;
   /** The step that was just finished, for the screen that says what comes next. */
   finished: { part: Part; line?: string } | null;
+  /** What was begun on top of the day, once everything was done. */
+  more: Part | null;
   /** Homework that was opened again, by its id. */
   homework: string | null;
   /** The last screen that was not an exercise, to go back to after one. */
   last: string;
   /** Whether today already counted when that screen was open, to celebrate the moment it starts to. */
   counted: boolean;
-} = { session: null, finished: null, homework: null, last: 'today', counted: false };
+} = { session: null, finished: null, more: null, homework: null, last: 'today', counted: false };
 
 export function go(screen: string): void {
   if (location.hash === `#${screen}`) dispatchEvent(new HashChangeEvent('hashchange'));

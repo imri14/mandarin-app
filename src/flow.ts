@@ -2,9 +2,10 @@ import { app, go, leave, startSession } from './app';
 import { buildNumbers } from './lib/byEar';
 import { conversationToday, conversationWords, lookAt, roundNow } from './lib/conversations';
 import { dayOf } from './lib/dates';
-import { newMilestones, nextStep, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
+import { inOrder, newMilestones, nextStep, putOff, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
 import { finishHomeworkPart, homeworkPicks, homeworkToday, nextPart } from './lib/homework';
 import { buildLesson, lessonWords } from './lib/lessons';
+import { moreToday, noteMore, type More } from './lib/more';
 import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
 import { shuffle } from './lib/random';
 import { buildKnownSession, buildListening, buildModeSession, buildSession, isFresh, streak, type Pick } from './lib/scheduler';
@@ -55,7 +56,7 @@ function startTalk(today: string): void {
   startSession(shuffle(words.map((w) => ({ mode: 'fromEnglish', itemId: w.id }))), 'talk', lookOf('talk', today).colour, rest);
 }
 
-/** The screen that names the weak words comes before the round. Once the step is done, it is practice on top of the day. */
+/** The screen that names the weak words comes before the round. */
 function startWeak(today: string): void {
   const rest = restOf('weak', today);
   const { colour } = lookOf('weak', today);
@@ -65,14 +66,13 @@ function startWeak(today: string): void {
   else startSession(buildSession(state, today, canSpeak()), 'weak', colour);
 }
 export function startWeakRound(words: WeakWord[]): void {
-  const today = todayText();
-  const done = dayRecord(state, today).done?.weak;
-  startSession(buildWeak(state, words, canSpeak()), done ? 'extra' : 'weak', lookOf('weak', today).colour);
+  startSession(buildWeak(state, words, canSpeak()), 'weak', lookOf('weak', todayText()).colour);
 }
 
-/** Opens whatever finishes a step of the day. A round that was stopped goes on where it was. */
-export function startPart(part: Part): void {
+/** Opens whatever finishes a step of the day, or with `more` the same on top of it. A round that was stopped goes on where it was. */
+export function startPart(part: Part, more = false): void {
   const today = todayText();
+  app.more = more ? part : null;
   if (part === 'talk') return startTalk(today);
   const homework = part === 'homework' && homeworkToday(state, today);
   // The questions of the homework are a round like any other. The rest of it has a screen of its own.
@@ -95,6 +95,7 @@ export function credit(part: Part, times = 1): void {
   }
   finishPart(state, part, today, times);
   if (part === 'weekly') closeCheck(state, today);
+  if (part === app.more) noteMore(state, part, today);
   dayRecord(state, today).known = sureWords(state).length;
   save();
 }
@@ -111,9 +112,21 @@ interface DayView {
   next: Step | null;
 }
 export function dayView(today: string, after?: Part): DayView {
-  const steps = stepsFor(state, today, canSpeak());
+  const steps = inOrder(stepsFor(state, today, canSpeak()), state.days[today]?.later);
   return { steps, next: nextStep(steps, after) };
 }
+
+/** For when this step cannot be done now, such as talking on the bus. It moves to the end of the list. */
+export function doLater(step: Step): void {
+  putOff(state, step.part, todayText());
+  save();
+}
+/** Nothing else can come first when only one step is left. */
+export const canWait = (steps: Step[]): boolean => steps.filter((s) => s.part !== 'lesson' && !stepDone(s)).length > 1;
+export const ANOTHER_FIRST = 'Do another first';
+
+/** What to do with more time. */
+export const moreNow = (today: string): More => moreToday(state, today, canSpeak());
 
 /** Which of these steps makes the day count, by the minutes of each and those that are done already. */
 export function flowerAfter(minutes: number[], done = 0): number {
@@ -158,7 +171,9 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
   const plan = state.plan!;
   const { steps, next } = dayView(today, part);
   const day = dayRecord(state, today);
-  const complete = !next && part !== 'extra';
+  // On top of the day, there is nothing more to celebrate.
+  const extra = part === 'extra' || part === app.more;
+  const complete = !next && !extra;
   const counts = dayCounts(day);
   // Celebrated at the moment it happens, not after every step.
   const starts = counts && !app.counted;
@@ -181,9 +196,33 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
         : [h('h1', { lang: 'zh-CN' }, hanzi), h('p', {}, py(pinyin), ` ${english}`)]),
     !complete && h('p', { class: 'result' }, result));
 
-  const step = next && part !== 'extra' && h('section', { class: `upnext hue ${lookOf(next.part, today).colour}` },
-    h('div', { class: 'step' }, tile(lookOf(next.part, today)), h('h2', {}, h('span', { class: 'muted' }, next.part === 'talk' && part === 'talk' ? next.what : 'Next'), next.title), h('span', { class: 'end' }, `${minutesLeft(next)} min`)),
-    button('Continue', () => startPart(next.part), 'primary next'));
+  const upNext = (what: Omit<More, 'why'>, over: string, ...inside: Child[]) => h('section', { class: `upnext hue ${lookOf(what.part, today).colour}` },
+    h('div', { class: 'step' }, tile(lookOf(what.part, today)), h('h2', {}, h('span', { class: 'muted' }, over), what.title), h('span', { class: 'end' }, `${what.minutes} min`)),
+    ...inside);
+  const small = h('div');
+  const place = h('div');
+  /** What comes next. It is drawn again when that is put off. */
+  const ahead = ({ steps, next }: DayView): void => {
+    small.replaceChildren(...(next || !extra ? [strip(today, steps, next, counts)] : []));
+    if (next) {
+      const again = next.part === 'talk' && part === 'talk';
+      place.replaceChildren(
+        upNext({ ...next, minutes: minutesLeft(next) }, again ? next.what : 'Next', button('Continue', () => startPart(next.part), 'primary next')),
+        h('div', { class: 'row halves' },
+          canWait(steps) && button(ANOTHER_FIRST, () => {
+            doLater(next);
+            ahead(dayView(today));
+          }, 'quiet'),
+          button('Stop for now', () => go('today'), 'quiet')));
+      return;
+    }
+    const useful = moreNow(today);
+    place.replaceChildren(
+      upNext(useful, extra ? 'Still more time?' : 'More time?', h('p', { class: 'muted' }, `${useful.why}.`), button('Do this too', () => startPart(useful.part, true), 'wide')),
+      button('Done', leave, 'primary next'));
+  };
+  if (part === 'extra') place.append(button('Done', leave, 'primary next'));
+  else ahead({ steps, next });
   const run = streak(state, today);
   const stars = complete && run > 1 && !cheers.length ? [`${run} days in a row`] : cheers;
 
@@ -191,10 +230,9 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
     banner,
     h('div', { class: 'sheet' },
       complete && confetti(),
-      part !== 'extra' && strip(today, steps, next, counts),
+      small,
       complete && starts && h('p', { class: 'gained' }, flower(), h('span', {}, `Today’s flower! ${bloom}`)),
       ...stars.map((s) => h('p', { class: 'gained' }, icon(ICONS.star), h('strong', {}, s))),
-      step,
-      step ? button('That’s enough for now', () => go('today'), 'quiet') : button('Done', leave, 'primary next'),
+      place,
       ...more));
 }
