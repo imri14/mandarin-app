@@ -108,7 +108,7 @@ export function walkScreen(): HTMLElement {
       const { word, line } = parts[at]!;
       now.replaceChildren(
         fitted(zh(word.hanzi, 'huge')), py(word.pinyin, 'under'), h('p', { class: 'text' }, showMeanings(word)),
-        line ? h('div', { class: 'line' }, zh(line.hanzi), h('p', { class: 'muted' }, line.english)) : '');
+        line ? h('div', { class: 'sample' }, zh(line.hanzi), h('p', { class: 'muted' }, line.english)) : '');
       tellPhone(parts[at]!.word);
     };
     /** Everything before this part was played to its end. A locked phone may look only now and then, so it can be more than one. */

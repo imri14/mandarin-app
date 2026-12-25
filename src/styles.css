@@ -451,8 +451,8 @@ main:is(.quiz, .cards, .walk, .homework, .check, .listen, .conversation, .talk, 
 .walking > .now { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 19rem; }
 .walking p { margin: 0; }
 .walking .text { font-size: 1.35rem; font-weight: 650; }
-.walking .line { margin-top: 1.4rem; }
-.walking .line .zh { display: block; font-size: 1.6rem; }
+.walking .sample { margin-top: 1.4rem; }
+.walking .sample .zh { display: block; font-size: 1.6rem; }
 .walking > .speaker { align-self: center; margin: 1.2rem 0 1.4rem !important; }
 
 /* The answer was right. It is shown in the place of the question, and the next one comes by itself. */
