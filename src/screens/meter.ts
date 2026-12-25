@@ -2,6 +2,7 @@ import { go } from '../app';
 import { todayText } from '../flow';
 import { fluency, gainThisWeek, nextMark, STAGES, sureWords, unprovenWords } from '../lib/meter';
 import { state } from '../lib/store';
+import { sayTime, secondsOf } from '../lib/time';
 import { foldOut, h, plural, type Child } from '../ui';
 import { targetList } from './month';
 
@@ -55,10 +56,11 @@ export function howFluency(): HTMLElement {
     h('p', { class: 'muted' }, 'It can’t hear how you talk with people. Your tutor can judge that better.'));
 }
 
-/** Both in one line, for Today. A tap shows more. */
+/** Today’s practice, and both meters in one line, for Today. A tap shows more. */
 export function meterLine(): HTMLElement {
   const { share } = fluency(state);
   const one = (title: string, value: string, line: HTMLElement) => h('span', {}, h('span', { class: 'row between' }, title, h('strong', {}, value)), line);
   return h('button', { type: 'button', class: 'progressline', onclick: () => go('plan') },
+    h('span', { class: 'row between' }, 'Practised today', h('strong', {}, sayTime(secondsOf(state.days[todayText()])))),
     one('Words', String(sureWords(state).length), wordBar()), one('Fluency', percent(share), roadBar()));
 }

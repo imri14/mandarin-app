@@ -16,6 +16,7 @@ import { canSpeak } from './lib/speech';
 import { save, state } from './lib/store';
 import type { Part, Word } from './lib/types';
 import { sureWords } from './lib/meter';
+import { sayTime, secondsOf } from './lib/time';
 import { buildWeak, weakToday, type WeakWord } from './lib/weak';
 import { buildWeekly, closeCheck } from './lib/weekly';
 import { flower, lookOf, paint, tile } from './look';
@@ -194,7 +195,7 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
   const banner = h('section', { class: 'banner' },
     h('span', { class: 'badge' }, complete || starts ? flower('opens') : icon(ICONS.check)),
     ...(complete
-      ? [h('h1', {}, `${dayName(today)} done`), h('p', {}, 'That was everything for today. See you tomorrow!')]
+      ? [h('h1', {}, `${dayName(today)} done`), h('p', {}, secondsOf(day) >= 60 ? `You practised ${sayTime(secondsOf(day))} today. See you tomorrow!` : 'That was everything for today. See you tomorrow!')]
       : starts
         ? [h('h1', {}, 'Today’s flower!'), h('p', {}, bloom)]
         : [h('h1', { lang: 'zh-CN' }, hanzi), h('p', {}, py(pinyin), ` ${english}`)]),

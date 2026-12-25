@@ -13,6 +13,7 @@ import { flower, paint } from '../look';
 import { button, foldOut, h, linkRow, pageHead, plural, wordRow } from '../ui';
 import { fluencyMeter, howFluency, wordMeter } from './meter';
 import { monthGrid, targetList } from './month';
+import { practiceTime } from './time';
 
 /** What to ask a tutor for. It names nobody, because the app is public. */
 const LESSON: [string, string][] = [
@@ -76,7 +77,7 @@ export function planScreen(): HTMLElement {
           ? `It starts on ${shortDate(plan.start)}. Every day you practise gives you a red flower.`
           : [plural(flowersSoFar(state), 'red flower'), run > 1 && `${run} days in a row`].filter(Boolean).join(', '))),
       h('div', { class: 'sheet' },
-        h('section', { class: 'meters', id: 'progress' }, wordMeter(), fluencyMeter(), howFluency()),
+        h('section', { class: 'meters', id: 'progress' }, practiceTime(), wordMeter(), fluencyMeter(), howFluency()),
         monthGrid(today),
         now === 'over' && button('Look back', () => go('lookback'), 'primary'),
         h('ul', { class: 'list places' },

@@ -139,7 +139,8 @@ describe('the words of the weeks', () => {
     }
     expect(state.words.filter((w) => !w.later && !state.progress[w.id])).toEqual([]);
     expect(state.words.filter((w) => !w.later).length).toBeGreaterThan(550);
-  });
+    // It plays 80 days, which takes GitHub longer than the usual five seconds.
+  }, 30_000);
   it('are fewer the more words wait for review', () => {
     const state = on(MONDAY);
     const old = state.words.filter((w) => state.progress[w.id]);

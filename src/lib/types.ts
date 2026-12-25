@@ -158,6 +158,12 @@ export interface Day {
   done?: Partial<Record<Part, number>>;
   /** Minutes of all finished parts. Missing only in data from before the plan. */
   minutes?: number;
+  /** Seconds of real practice in the app. Missing before the app measured them. */
+  time?: number;
+  /** Seconds of listening without the hands. */
+  heard?: number;
+  /** Some of the time is an estimate, because the day began before the app measured it. */
+  rough?: boolean;
   /** New words taught. */
   taught?: number;
   /** Words asked in the weekly check. */

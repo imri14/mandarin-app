@@ -2,7 +2,7 @@ import { CONVERSATIONS, levelsOf, lookAt } from './conversations';
 import { weekStart } from './dates';
 import type { Target } from './goals';
 import { LESSONS } from './lessons';
-import { hoursSoFar } from './plan';
+import { hoursSoFar } from './time';
 import type { State, Word } from './types';
 import { knowsWell, levelOf } from './wordCheck';
 

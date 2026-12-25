@@ -4,6 +4,7 @@ import { todayText } from './flow';
 import { dayCounts } from './lib/plan';
 import { onVoiceChange } from './lib/speech';
 import { onOtherTab, prepare, save, saveProblem, state } from './lib/store';
+import { addPractice, LONG_PAUSE, PAUSE, watch } from './lib/time';
 import { matchBar, paint } from './look';
 import { closeMeaning, watchWords } from './meaning';
 import { addLessonScreen } from './screens/addLesson';
@@ -49,6 +50,10 @@ const SCREENS: Record<string, () => HTMLElement> = {
 };
 /** Screens in the middle of something, so they are not drawn again. */
 const ASKING = ['quiz', 'cards', 'weak', 'homework', 'paper', 'check', 'listen', 'conversation', 'talk', 'record', 'done'];
+/** Only time on these screens is practice. The one after a step is not, and the listening mode counts its own. */
+const PRACTICE = ASKING.filter((name) => name !== 'done');
+/** Here the learner talks or writes on paper for a while. */
+const SLOW = ['homework', 'paper', 'talk', 'record'];
 
 const root = document.querySelector<HTMLElement>('#app')!;
 const current = (): string => {
@@ -70,7 +75,25 @@ function render(arrives = false): void {
   scrollTo(0, 0);
 }
 
-addEventListener('hashchange', () => render(true));
+const practice = watch((seconds) => addPractice(state, seconds, todayText()));
+/** Goes on or stops with the screen, and when the phone is put away. */
+function clock(): void {
+  const name = current();
+  if (!document.hidden && PRACTICE.includes(name)) return practice.start(SLOW.includes(name) ? LONG_PAUSE : PAUSE);
+  practice.stop();
+  save();
+}
+const sign = (): void => {
+  // The result of a round is on the same screen as the round, but the practice is over.
+  if (!root.querySelector('.closing')) practice.sign();
+};
+for (const event of ['pointerdown', 'keydown', 'input']) addEventListener(event, sign, true);
+document.addEventListener('visibilitychange', clock);
+
+addEventListener('hashchange', () => {
+  clock();
+  render(true);
+});
 /** Draws the screen again, but never in the middle of a question or some typing. */
 const refresh = (): void => {
   if (!ASKING.includes(current()) && current() !== 'add') render();
@@ -110,4 +133,5 @@ document.addEventListener('visibilitychange', () => {
   refresh();
 });
 if (current() === 'quiz') go('today');
+clock();
 render(true);

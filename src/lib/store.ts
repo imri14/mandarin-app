@@ -75,7 +75,7 @@ export function parseState(json: string): State {
   const daysFine =
     isObject(data.days) &&
     Object.values(data.days).every(
-      (d) => isObject(d) && isNumber(d.answered) && isNumber(d.correct) && (d.minutes === undefined || isNumber(d.minutes)) && (d.done === undefined || isObject(d.done)),
+      (d) => isObject(d) && isNumber(d.answered) && isNumber(d.correct) && [d.minutes, d.time, d.heard].every((n) => n === undefined || isNumber(n)) && (d.done === undefined || isObject(d.done)),
     );
   if (!wordsFine || !lessonsFine || !progressFine || !daysFine) throw new Error('This backup is damaged.');
   const { plan, ...rest } = data as unknown as State;

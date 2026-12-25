@@ -199,15 +199,13 @@ export function finishPart(state: State, part: Part, today: string, times = 1): 
   day.minutes = Math.max(0, (day.minutes ?? 0) + times * partMinutes(state, part));
 }
 
-export const dayCounts = (day: Day | undefined): boolean => (day?.minutes ?? 0) >= DAY_MINUTES;
+/** By finished steps, or by real time, which also has rounds that were stopped. */
+export const dayCounts = (day: Day | undefined): boolean => Math.max(day?.minutes ?? 0, (day?.time ?? 0) / 60) >= DAY_MINUTES;
 
 /** Days from before the plan have no minutes. Ten answers made a day then, and they still count. */
 export function addOldMinutes(state: State): void {
   for (const day of Object.values(state.days)) day.minutes ??= day.answered >= 10 ? DAY_MINUTES : 0;
 }
-
-/** The minutes this phone knows about, on top of what was learned before the app. */
-export const hoursSoFar = (state: State): number => 30 + Object.values(state.days).reduce((n, d) => n + (d.minutes ?? 0), 0) / 60;
 
 export interface MonthDay {
   day: string;

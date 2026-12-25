@@ -215,8 +215,21 @@ button.step { width: 100%; margin: 0; padding: 0; border-radius: 0.8rem; backgro
 .meters details { margin-top: 1rem; }
 .stops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; margin-top: 0.4rem; font-size: 0.82rem; line-height: 1.25; color: var(--muted); }
 .stops .now { color: var(--deep); font-weight: 700; }
-.progressline { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; width: 100%; margin-top: 1rem; padding: 0.7rem 1rem 0.85rem; text-align: left; font-weight: 500; font-size: 0.94rem; }
+.progressline { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1.1rem; width: 100%; margin-top: 1rem; padding: 0.7rem 1rem 0.85rem; text-align: left; font-weight: 500; font-size: 0.94rem; }
 .progressline .row { margin-bottom: 0.35rem; }
+.progressline > .row { grid-column: 1 / -1; margin: 0; }
+/* How long each day was, as columns on one line */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0; padding: 0; list-style: none; text-align: center; font-size: 0.82rem; color: var(--muted); }
+.week i { display: block; width: 100%; max-width: 1.4rem; margin: 0 auto; border-radius: 4px 4px 0 0; }
+.week .sure { background: var(--field); }
+.week .unproven { background: color-mix(in oklab, var(--field) 35%, transparent); }
+.week .column { display: flex; flex-direction: column; justify-content: flex-end; height: 5.5rem; padding-top: 1.4rem; margin-bottom: 0.3rem; border-bottom: 1px solid var(--line); }
+.week b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.week .column i { flex: none; }
+.week .now { color: var(--text); font-weight: 700; }
+.times ul { margin: 0; padding: 0; list-style: none; }
+.times li { padding: 0.3rem 0; font-variant-numeric: tabular-nums; }
+.times + .times { margin-top: 1.2rem; }
 
 /* The weak words, before their round */
 main.weak { display: flex; }
