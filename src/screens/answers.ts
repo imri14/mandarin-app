@@ -1,8 +1,9 @@
 import { big } from '../characters';
 import picturesJson from '../data/pictures.json';
-import { exampleOf } from '../lib/examples';
+import { exampleFor } from '../lib/examples';
 import type { Question } from '../lib/questions';
 import { speak } from '../lib/speech';
+import { state } from '../lib/store';
 import type { Answer, Word } from '../lib/types';
 import { choicesFor, type CheckResult } from '../lib/wordCheck';
 import { showMeanings } from '../lib/words';
@@ -30,13 +31,14 @@ export function card(word: Word, ask: string, twin?: Word): HTMLElement {
   );
 }
 
-/** A sentence that people really say with the word, which is marked in it. */
+/** A sentence that people really say with the word, which is marked in it. None if it has other words that are not known. */
 export function exampleRow(word: Word): HTMLElement | null {
-  const line = exampleOf(word);
+  const line = exampleFor(state, word);
   if (!line) return null;
-  const [before = '', after = ''] = line.hanzi.split(word.hanzi);
+  const from = line.hanzi.indexOf(word.hanzi);
+  const marked = (at: number) => at >= from && at < from + word.hanzi.length;
   return h('div', { class: 'example' },
-    h('div', {}, h('span', { lang: 'zh-CN', class: 'zh' }, before, h('mark', {}, word.hanzi), after), py(line.pinyin), h('span', { class: 'muted' }, line.english)),
+    h('div', {}, zh(line.hanzi, '', { marked }), py(line.pinyin), h('span', { class: 'muted' }, line.english)),
     speakerButton(line.hanzi));
 }
 

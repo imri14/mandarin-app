@@ -3,10 +3,11 @@ import {
   buildKnownSession, buildModeSession, buildSession, daysToSave, emergencyLeft, newWords, streak, updateProgress, week, weakWords,
   type Pick,
 } from '../src/lib/scheduler';
+import { lookedUp } from '../src/lib/glossary';
 import { emptyState, parseState } from '../src/lib/store';
 import type { Progress } from '../src/lib/types';
 import { addWords, deleteWord, seedStarterWords } from '../src/lib/words';
-import { NOW, seeded, stateWith, TODAY } from './helpers';
+import { expert, NOW, seeded, stateWith, TODAY } from './helpers';
 
 const miss = (detail: string) => ({ date: TODAY, mode: 'toPinyin' as const, skill: 'spelling' as const, typed: 'x', detail });
 const right = (p: Progress | undefined, day = TODAY) => updateProgress(p, 'correct', { spelling: true }, null, day);
@@ -44,7 +45,9 @@ const modes = (picks: Pick[]) => picks.reduce<Record<string, number>>((n, p) => 
 
 describe('the session of the day', () => {
   it('is 16 reviews and 4 exercises when nothing is new', () => {
-    const picks = buildSession(reviewed(40), TODAY, true, seeded());
+    const state = expert();
+    for (const w of state.words) state.progress[w.id]!.dueDate = TODAY;
+    const picks = buildSession(state, TODAY, true, seeded());
     expect(picks).toHaveLength(20);
     expect(modes(picks)).toMatchObject({ blank: 1, build: 1 });
     expect(picks.filter((p) => p.mode === 'drill' || p.mode === 'numberEar')).toHaveLength(1);
@@ -85,7 +88,25 @@ describe('the session of the day', () => {
     expect(words).toHaveLength(4);
     expect(new Set(words.map((p) => p.itemId + p.mode)).size).toBe(4);
   });
-  it('works with no words at all', () => expect(buildSession(emptyState(), TODAY, true, seeded())).toHaveLength(4));
+  it('fills up with reviews when no word of the exercises is known', () => {
+    const picks = buildSession(reviewed(40), TODAY, true, seeded());
+    expect(picks).toHaveLength(20);
+    expect(modes(picks).build).toBeUndefined();
+  });
+  it('works with no words at all', () => expect(buildSession(emptyState(), TODAY, true, seeded()).length).toBeGreaterThan(0));
+  it('teaches a word first that was looked up in a sentence', () => {
+    const state = reviewed(5);
+    stateWith(list(100, 20), 'Lesson 2', state);
+    const last = state.words.at(-1)!;
+    expect(newWords(state, TODAY)).not.toContain(last);
+    lookedUp(state, last.hanzi, TODAY);
+    expect(newWords(state, TODAY)[0]).toBe(last);
+    // One that was taught before is asked again soon.
+    const met = state.words[0]!;
+    state.progress[met.id]!.dueDate = '2027-01-20';
+    lookedUp(state, met.hanzi, TODAY);
+    expect(state.progress[met.id]).toMatchObject({ box: 3, dueDate: TODAY });
+  });
   it('asks known words in writing, those that were never written first', () => {
     const state = reviewed(40);
     const written = state.words.slice(0, 10).map((w) => w.id);

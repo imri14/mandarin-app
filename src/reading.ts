@@ -1,9 +1,10 @@
 import { reader } from './lib/conversations';
+import { cut } from './lib/glossary';
 import { hanOnly, splitPinyin } from './lib/pinyin';
 import { state } from './lib/store';
 import type { Answer } from './lib/types';
 import { levelOf } from './lib/wordCheck';
-import { button, h, py, zh } from './ui';
+import { button, h, inWords, py, zh } from './ui';
 
 /** Which characters of a text belong to words that are known. */
 function knownIn(text: string): boolean[] {
@@ -65,11 +66,16 @@ export function lineToRead(line: Answer): { view: HTMLElement; whole: () => void
   const parts = partsOf(line);
   const all = () => [zh(line.hanzi), py(line.pinyin)];
   if (!parts || parts.every((p) => p.pinyin || !p.hanzi)) return { view: h('span', { class: 'to-read' }, ...all()), whole: () => {} };
-  const text = h('span', { lang: 'zh-CN', class: 'zh' }, ...parts.flatMap(({ hanzi, after, pinyin }) => [
-    h('wbr'),
-    pinyin ? h('ruby', {}, hanzi, h('rt', { lang: 'zh-Latn-pinyin' }, pinyin)) : hanzi,
-    after,
-  ]));
+  let end = 0;
+  const words = cut(state, line.hanzi).map(({ text, isWord }) => ({ text, isWord, from: end, to: (end += text.length) }));
+  let at = 0;
+  const text = h('span', { lang: 'zh-CN', class: 'zh' }, ...parts.flatMap(({ hanzi, after, pinyin }) => {
+    // 回 and 家 have their own pinyin, but they are one word.
+    const word = words.find((w) => w.isWord && w.from <= at && at + hanzi.length <= w.to);
+    at += hanzi.length + after.length;
+    const said = word && hanzi ? [h('span', { 'data-word': word.text }, hanzi)] : inWords(hanzi, { alone: true });
+    return [h('wbr'), ...(pinyin ? [h('ruby', {}, ...said, h('rt', { lang: 'zh-Latn-pinyin' }, pinyin))] : said), after];
+  }));
   const view = h('span', { class: 'to-read' }, text);
   return { view, whole: () => view.replaceChildren(...all()) };
 }

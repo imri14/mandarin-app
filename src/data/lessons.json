@@ -216,7 +216,7 @@
   "title": "Say “me too” and “all of us”",
   "can": "say “me too” and “all of us”",
   "rule": "也 and 都 go right before the verb.",
-  "teaches": ["也", "都", "不", "很"],
+  "teaches": ["也", "都"],
   "stray": ["和/hé", "是/shì", "的/de"],
   "cards": [
    {"en": "I drink tea too.", "zh": "我/wǒ/who/I 也/yě/small/too 喝/hē/does/drink 茶/chá/what/tea", "from": [0, 3, 1, 2], "text": "“Too” comes last in English. 也 comes right before the verb."},
@@ -308,7 +308,7 @@
   "title": "Say whose it is",
   "can": "say whose something is",
   "rule": "The owner, then 的, then the thing.",
-  "teaches": ["的", "是", "不"],
+  "teaches": ["的", "是"],
   "stray": ["个/ge", "很/hěn", "有/yǒu"],
   "cards": [
    {"en": "This is my book.", "zh": "这/zhè/what/this 是/shì/does/is 我的/wǒ|de/who/my 书/shū/what/book", "text": "的 works like ’s. 我的 is “my”, 你的 is “your”, 老师的 is “the teacher’s”."},
@@ -338,7 +338,6 @@
   "title": "Say what you like, want and can do",
   "can": "say what you like, want and can do",
   "rule": "First like, want or can, then the verb, with nothing between them.",
-  "teaches": ["不"],
   "stray": ["的/de", "是/shì"],
   "cards": [
    {"en": "I want to drink water.", "zh": "我/wǒ/who/I 想/xiǎng/does/want|to 喝/hē/does/drink 水/shuǐ/what/water", "text": "The two verbs stand side by side. There is no “to” between them."},
@@ -369,7 +368,7 @@
   "title": "Say where you do it",
   "can": "say where you are and where you do things",
   "rule": "在 and the place come before the verb.",
-  "teaches": ["在", "不"],
+  "teaches": ["在"],
   "stray": ["的/de", "是/shì"],
   "cards": [
    {"en": "I eat at home.", "zh": "我/wǒ/who/I 在家/zài|jiā/where/at|home 吃饭/chīfàn/does/eat", "from": [0, 2, 1], "text": "First where, then what you do. It is the same rule as for the time."},
@@ -400,7 +399,6 @@
   "title": "Say where you are going",
   "can": "say where you are going and what for",
   "rule": "去 comes first, then the place, then what you do there.",
-  "teaches": ["不"],
   "stray": ["在/zài", "的/de"],
   "cards": [
    {"en": "I’m going to buy water.", "zh": "我/wǒ/who/I 去/qù/does/go 买/mǎi/does/(to)|buy 水/shuǐ/what/water", "text": "First 去, then what you go for. The steps are in the order they happen."},
@@ -461,7 +459,6 @@
   "title": "Put it all in one sentence",
   "can": "say who, when, where and what in one sentence",
   "rule": "Who, when, where, the verb, the thing.",
-  "teaches": ["不"],
   "stray": ["是/shì", "的/de"],
   "cards": [
    {"en": "I’m watching a movie at home tonight.", "zh": "我/wǒ/who/I 今天晚上/jīntiān|wǎnshang/when/tonight 在家/zài|jiā/where/at|home 看/kàn/does/watch 电影/diànyǐng/what/a|movie", "from": [0, 4, 3, 1, 2], "text": "Five places, always in this order. Leave out what you don’t need, and the rest stays where it is."},
@@ -491,7 +488,6 @@
   "title": "Say why, and what comes next",
   "can": "say why, and what you do next",
   "rule": "因为 and 然后 stand in front of a normal sentence.",
-  "teaches": ["不"],
   "stray": ["和/hé", "的/de"],
   "cards": [
    {"en": "Why do you study Chinese?", "zh": "你/nǐ/who/you 为什么/wèishénme/small/why 学习/xuéxí/does/study 中文/Zhōngwén/what/Chinese", "from": [1, 0, 2, 3], "text": "为什么 comes after the person, and the rest does not move."},
@@ -581,7 +577,7 @@
   "title": "Say what you think",
   "can": "say what you think",
   "rule": "After 觉得 comes a normal sentence.",
-  "teaches": ["太", "了", "不"],
+  "teaches": ["太", "了"],
   "stray": ["是/shì", "的/de"],
   "cards": [
    {"en": "I think this movie is good.", "zh": "我/wǒ/who/I 觉得/juéde/does/think 这个电影/zhège|diànyǐng/what/this|movie 很好/hěn|hǎo/how/is|good", "text": "After 觉得 comes a normal sentence. There is no word for “that”."},

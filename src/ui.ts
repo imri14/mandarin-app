@@ -1,6 +1,8 @@
+import { cut } from './lib/glossary';
 import { phrases } from './lib/phrases';
-import { numbersToMarks, toneBefore, type Tone } from './lib/pinyin';
+import { hasHan, numbersToMarks, toneBefore, type Tone } from './lib/pinyin';
 import { canSay, speak } from './lib/speech';
+import { state } from './lib/store';
 
 export type Child = Node | string | false | null | undefined;
 type Props = Record<string, unknown>;
@@ -22,8 +24,39 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   return el;
 }
 
-export const zh = (text: string, cls = ''): HTMLElement =>
-  h('span', { lang: 'zh-CN', class: `zh ${cls}`.trim() }, ...phrases(text).flatMap((part, i) => (i ? [h('wbr'), part] : [part])));
+interface Drawn {
+  /** Which characters are underlined, by their place in the text. */
+  marked?: (at: number) => boolean;
+  /** A single word can be tapped too. In a list it stands next to its meaning, so there it cannot. */
+  alone?: boolean;
+}
+/** A Chinese text in words. A tap on one says what it means, see meaning.ts. */
+export function inWords(text: string, { marked = () => false, alone = false }: Drawn = {}): Child[] {
+  const pieces = cut(state, text);
+  const tappable = alone || pieces.filter((p) => p.isWord).length > 1;
+  const breaks = new Set<number>();
+  phrases(text).reduce((at, part) => (breaks.add(at), at + part.length), 0);
+  let at = 0;
+  return pieces.flatMap((piece) => {
+    const start = at;
+    const inside: Child[] = [];
+    // Between words there can be marks and other text, with more places to break the line.
+    for (const c of piece.text) {
+      if (at && breaks.has(at) && (at === start || !piece.isWord)) inside.push(h('wbr'));
+      const last = inside.at(-1);
+      if (marked(at)) inside.push(h('mark', {}, c));
+      else if (typeof last === 'string') inside[inside.length - 1] = last + c;
+      else inside.push(c);
+      at += c.length;
+    }
+    if (!piece.isWord || !tappable) return inside;
+    const first = inside[0] instanceof HTMLElement && inside[0].tagName === 'WBR' ? [inside.shift()] : [];
+    return [...first, h('span', { 'data-word': piece.text }, ...inside)];
+  });
+}
+export const zh = (text: string, cls = '', drawn: Drawn = {}): HTMLElement => h('span', { lang: 'zh-CN', class: `zh ${cls}`.trim() }, ...inWords(text, drawn));
+/** English with Chinese words in it. */
+export const mixed = (text: string): Child[] => text.split(/(\p{Script=Han}+)/u).filter(Boolean).map((part) => (hasHan(part) ? zh(part, '', { alone: true }) : part));
 /** Tells the styles how long a Chinese line is, so that it gets smaller before it breaks. */
 export function fitted(line: HTMLElement): HTMLElement {
   line.style.setProperty('--count', String([...line.textContent!].length));

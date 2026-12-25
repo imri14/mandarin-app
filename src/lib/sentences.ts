@@ -1,5 +1,6 @@
 import patternsJson from '../data/patterns.json';
 import { amountWays, DRILLS, drillProgressId, priceWays } from './drills';
+import { canRead } from './glossary';
 import type { Ways } from './numerals';
 import { markSyllable, splitPinyin } from './pinyin';
 import { phase } from './plan';
@@ -175,18 +176,20 @@ export function readSentence(itemId: string, random: Random = Math.random): Sent
 
 export const SENTENCE_PROGRESS = drillProgressId({ id: 'build' });
 
-/** Random sentences with the words the learner has met, most of them from this week. */
+/** Random sentences with words that the learner knows, most of them from this week. None if there are no such sentences yet. */
 export function buildSentences(state: State, count: number, today: string, random: Random): Pick[] {
   const { plan } = state;
   const now = plan && phase(plan, today) !== 'warmup' ? plan.unit + 1 : 0;
-  const open = PATTERNS.filter((p) => p.unit <= now);
+  let open = PATTERNS.filter((p) => p.unit <= now);
   const picks: Pick[] = [];
   let left: Pattern[] = [];
-  while (picks.length < count) {
+  while (open.length && picks.length < count) {
     if (!left.length) left = open;
     const [pattern] = pickWeighted(left, (p) => (p.unit === now ? 4 : p.unit === now - 1 ? 2 : 1), 1, random);
     left = left.filter((p) => p !== pattern);
-    picks.push({ mode: 'build', itemId: oneOf(versions(pattern!), random) });
+    const itemId = shuffle(versions(pattern!), random).find((id) => canRead(state, readSentence(id)!.orders[0]!.hanzi));
+    if (itemId) picks.push({ mode: 'build', itemId });
+    else open = open.filter((p) => p !== pattern);
   }
   return picks;
 }

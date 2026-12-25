@@ -2,7 +2,7 @@ import { grammar, sandhi, translations } from './content';
 import { earKind, isFast, judgeByEar } from './byEar';
 import { earProgressId, progressIdOf, readDrill, spoken, type Drill, type KeySet } from './drills';
 import { matchEnglish } from './english';
-import { exampleOf, gapOf } from './examples';
+import { exampleFor, gapOf } from './examples';
 import { chatOf, lessonOf, lessonSentence, saidIn as saidInLesson, waitCard, type Card, type Chat, type LessonSentence, type SentenceLesson } from './lessons';
 import { CATCH_PROGRESS, catchIsFast, readCatch, type Catch } from './listening';
 import { difference, markName, mixupProgressId } from './mixups';
@@ -202,7 +202,7 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     case 'say':
       return { ...pick, input: 'say', ask: 'Say it out loud in Chinese', text: showMeanings(w), word: w };
     case 'gap': {
-      const line = gapOf(w);
+      const line = gapOf(w, exampleFor(state, w));
       return line && { ...pick, input: 'choice', ask: 'Which word is missing?', easy: true, ...line, choices: choicesFor(w, activeWords(state)), word: w };
     }
     case 'hear':
@@ -521,7 +521,7 @@ export function grade(state: State, q: Question, input: string): Feedback {
     }
     case 'gap': {
       const w = q.word!;
-      const line = exampleOf(w)!;
+      const line = exampleFor(state, w)!;
       const theirs = q.hanzi!.replace('＿', input);
       return input === w.hanzi
         ? { outcome: 'correct', answer: line, say: line.hanzi, skills: { meaning: true } }

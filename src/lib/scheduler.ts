@@ -2,6 +2,7 @@ import { buildNumbers } from './byEar';
 import { grammar, sandhi, translations } from './content';
 import { addDays, weekStart } from './dates';
 import { DRILLS } from './drills';
+import { canRead } from './glossary';
 import { byNeed, dayCounts, phase, unitOf, unitWords, weekday } from './plan';
 import { pickWeighted, shuffle, type Random } from './random';
 import { buildSentences } from './sentences';
@@ -133,10 +134,11 @@ export function newWords(state: State, today: string): Word[] {
   const { plan } = state;
   const left = roomForNew(state, today);
   if (!left) return [];
-  const fresh = (words: Word[]) => words.filter((w) => isFresh(state.progress[w.id]));
+  // One that was looked up in a sentence comes first.
+  const fresh = (words: Word[]) => words.filter((w) => isFresh(state.progress[w.id])).sort((a, b) => Number(!!b.wanted) - Number(!!a.wanted));
   const now = plan && phase(plan, today) !== 'warmup' ? plan.unit + 1 : 0;
   const week = now ? unitWords(state, unitOf(plan!)) : [];
-  const older = byNeed(fresh(activeWords(state).filter((w) => !week.includes(w))), Array.from({ length: now + 1 }, (_, i) => i));
+  const older = fresh(byNeed(activeWords(state).filter((w) => !week.includes(w)), Array.from({ length: now + 1 }, (_, i) => i)));
   if (!now) return older.slice(0, left);
   const mine = fresh(week);
   const days = Math.max(1, 6 - weekday(today));
@@ -161,15 +163,27 @@ function modeFor(p: Progress | undefined, canListen: boolean, random: Random, no
   return pickWeighted(options, weight, 1, random)[0]![0];
 }
 
-const EXERCISES = { blank: grammar, translation: translations, sandhi } as const;
+/** Exercises with fixed sentences, and the words that each of them needs. */
+const EXERCISES: Partial<Record<Mode, { items: { id: string; lesson?: number }[]; text: (id: string) => string }>> = {
+  blank: { items: grammar, text: (id) => {
+    const { sentence, answers } = grammar.find((x) => x.id === id)!;
+    return sentence.replace('＿', answers[0]!);
+  } },
+  translation: { items: translations, text: (id) => translations.find((x) => x.id === id)!.answers[0]!.hanzi },
+  sandhi: { items: sandhi, text: (id) => sandhi.find((x) => x.id === id)!.hanzi },
+};
+/** Those with words that the learner knows. */
+const exercises = (state: State, mode: Mode, count: number, today: string, random: Random): Pick[] => {
+  const { items, text } = EXERCISES[mode]!;
+  return pickItems(state, items.filter((x) => canRead(state, text(x.id))), count, today, random).map((x) => ({ mode, itemId: x.id }));
+};
 
 /** Reviews first. With too few of them, words that come back soonest. */
 const pickReviews = (state: State, words: Word[], count: number, today: string, random: Random): Word[] =>
   pickItems(state, words.filter((w) => !isFresh(state.progress[w.id])), count, today, random);
 
 const others = (state: State, today: string, canListen: boolean, random: Random): Pick[] => {
-  const one = (mode: keyof typeof EXERCISES): Pick[] =>
-    pickItems<{ id: string }>(state, [...EXERCISES[mode]], 1, today, random).map((x) => ({ mode, itemId: x.id }));
+  const one = (mode: Mode) => exercises(state, mode, 1, today, random);
   return [...one('blank'), ...one(random() < 0.6 ? 'translation' : 'sandhi'), ...buildSentences(state, 1, today, random), ...buildNumbers(state, DRILLS, canListen && random() < 0.5, 1, random)];
 };
 
@@ -200,10 +214,7 @@ export function buildSession(state: State, today: string, canListen: boolean, ra
 
 /** One round of a single quiz mode. Only words that were taught before, with some of those that are wanted most. */
 export function buildModeSession(state: State, mode: Mode, today: string, random: Random = Math.random, count = 10, wanted: Word[] = []): Pick[] {
-  if (mode in EXERCISES) {
-    const items = pickItems<{ id: string }>(state, [...EXERCISES[mode as keyof typeof EXERCISES]], count, today, random);
-    return shuffle(items, random).map((x) => ({ mode, itemId: x.id }));
-  }
+  if (mode in EXERCISES) return shuffle(exercises(state, mode, count, today, random), random);
   if (mode === 'build') return buildSentences(state, count, today, random);
   if (mode === 'tones') return buildTones(state, count, random);
   // Today's new words get another turn, then those that are wanted, then whatever is due.

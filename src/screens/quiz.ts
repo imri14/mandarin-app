@@ -4,10 +4,9 @@ import { credit, todayText } from '../flow';
 import { characterKeys, isDigits } from '../keys';
 import { sandhi } from '../lib/content';
 import type { KeySet } from '../lib/drills';
-import { exampleOf } from '../lib/examples';
+import { exampleFor } from '../lib/examples';
 import { catchInWriting } from '../lib/listening';
 import { afterWords, finishLesson, LESSON_SIZE } from '../lib/lessons';
-import { phrases } from '../lib/phrases';
 import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
 import { grade, makeQuestion, saidIn, unfinished, type Feedback, type Question } from '../lib/questions';
@@ -20,9 +19,10 @@ import { checkedProgress } from '../lib/wordCheck';
 import { settle, unsettle, weeklyMinutes } from '../lib/weekly';
 import { activeWords, showMeanings } from '../lib/words';
 import { paint } from '../look';
+import { LOOKED_UP } from '../meaning';
 import { dropRest, keepRest, type Rest } from '../rounds';
 import { linger, stage, wait } from '../stage';
-import { askToStop, button, fitted, h, icon, ICONS, only, pinyinField, py, rightLine, speakerButton, zh, type Child } from '../ui';
+import { askToStop, button, fitted, h, icon, ICONS, inWords, mixed, only, pinyinField, py, rightLine, speakerButton, zh, type Child } from '../ui';
 import { exampleRow, newWord, sayIt, tileBoard, toneButtons } from './answers';
 import { blockRow, gapBoard, talk, teach } from './lesson';
 import { ANSWERED, summaryView, type Result } from './summary';
@@ -155,8 +155,8 @@ export function quizScreen(): HTMLElement {
         taught.push(word);
         finished++;
         for (const [mode, after] of AFTER_CARD) {
-          // A word that the learner added has no sentence, so it is said twice.
-          const pick: Pick = { mode: mode === 'gap' && !exampleOf(word) ? 'say' : mode, itemId: word.id };
+          // A word without a sentence that the learner can read is said twice.
+          const pick: Pick = { mode: mode === 'gap' && !exampleFor(state, word) ? 'say' : mode, itemId: word.id };
           later(silent || !canSay(word.hanzi) ? inWriting(pick) : pick, after);
         }
         next();
@@ -204,6 +204,10 @@ export function quizScreen(): HTMLElement {
     const body = h('div', { class: typed ? 'typing' : 'tap' }, top, answerArea);
     /** Set once the question is answered. Goes on without waiting. */
     let hurry: (() => void) | null = null;
+    // What the word means is a help if the question is about it.
+    body.addEventListener(LOOKED_UP, (e) => {
+      if ((e as CustomEvent<string>).detail === q.word?.hanzi) helped = true;
+    });
 
     const hint = h('p', { class: 'muted center', role: 'status' });
     const submit = (typed: string) => {
@@ -419,9 +423,9 @@ function count(right: boolean): void {
 }
 
 /** Shows ＿ as an underlined gap. */
-function withBlank(el: HTMLElement, text: string): HTMLElement {
+function withBlank(el: HTMLElement, text: string, draw: (part: string) => Child[] = (part) => [part]): HTMLElement {
   const [before, after] = text.split('＿');
-  el.replaceChildren(before!, ...(after === undefined ? [] : [h('span', { class: 'gap', role: 'img', 'aria-label': 'blank' }), after]));
+  el.replaceChildren(...only([...draw(before!), ...(after === undefined ? [] : [h('span', { class: 'gap', role: 'img', 'aria-label': 'blank' }), ...draw(after)])]));
   return el;
 }
 
@@ -441,7 +445,7 @@ function prompt(q: Question, helped: () => void): HTMLElement {
     { class: 'prompt' },
     h('p', { class: 'ask' }, q.ask),
     q.chat && talk(q),
-    q.hanzi && (q.hanzi.includes('＿') ? withBlank(zh('', 'huge long'), q.hanzi) : big(q.hanzi)),
+    q.hanzi && (q.hanzi.includes('＿') ? withBlank(zh('', 'huge long'), q.hanzi, (part) => inWords(part, { alone: true })) : big(q.hanzi)),
     q.pinyin && withBlank(py('', 'under'), q.pinyin),
     q.hidden && hiddenPinyin(q.hidden, helped),
     q.text && h('p', { class: q.text.length > 24 ? 'text long' : 'text' }, q.text),
@@ -465,10 +469,10 @@ function solution(q: Question, { answer: { hanzi = '', pinyin = '', english = q.
   const asked = ASKS_ENGLISH.includes(q.mode);
   return [
     rightLine(toneless ? 'Right. Look at the tones:' : undefined),
-    word ? h('span', { lang: 'zh-CN', class: 'zh huge long' }, before, h('mark', {}, word), after) : hanzi && big(hanzi),
+    word ? zh(hanzi, 'huge long', { marked: (at) => at >= before.length && at < before.length + word.length }) : hanzi && big(hanzi),
     pinyin && py(pinyin, 'under'),
     english && h('p', { class: asked ? 'text long' : 'muted' }, english),
-    why && q.mode === 'blank' && h('p', { class: 'muted' }, why),
+    why && q.mode === 'blank' && h('p', { class: 'muted' }, ...mixed(why)),
   ];
 }
 
@@ -494,7 +498,7 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
       'section',
       { class: 'feedback', role: 'status' },
       h('p', { class: 'verdict' }, icon(path), title),
-      outcome !== 'shown' && f.message && h('p', {}, f.message),
+      outcome !== 'shown' && f.message && h('p', {}, ...mixed(f.message)),
       h(
         'div',
         { class: 'row between' },
@@ -510,7 +514,7 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
         speakerButton(f.say),
       ),
       wrote && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, ...theirs(typed, q, f)), f.yours?.say && soundsOf(f.yours.say).length > 0 && speakerButton(f.yours.say)),
-      f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, line))),
+      f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, ...mixed(line)))),
       q.word && q.input !== 'choice' && exampleRow(q.word),
     ),
     button('Next', next, 'primary next'),
@@ -529,10 +533,7 @@ function theirs(typed: string, q: Question, { yours, amount, extra, syllables }:
 
 /** Characters with some of them underlined: the missing ones of the right answer, or the wrong ones of theirs. */
 function markedCharacters(hanzi: string, missing: boolean[]): HTMLElement {
-  const out = zh('');
-  let i = 0;
-  for (const part of phrases(hanzi)) out.append(h('wbr'), ...[...part].map((c) => (missing[i++] ? h('mark', {}, c) : c)));
-  return out;
+  return zh(hanzi, '', { marked: (at) => !!missing[at] });
 }
 
 /** The pinyin that was typed, with the wrong syllables underlined. */

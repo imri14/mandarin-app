@@ -218,8 +218,12 @@ const NEEDS = new Map(LESSONS.map((lesson) => {
   }];
 }));
 
+/** Small words count as known once a lesson has explained them. */
 const knownWords = (state: State, lesson: SentenceLesson): Set<string> =>
-  new Set([...state.words.filter((w) => knowsWell(state.progress[w.id])).map((w) => hanOnly(w.hanzi)), ...(lesson.teaches ?? [])]);
+  new Set([
+    ...state.words.filter((w) => knowsWell(state.progress[w.id])).map((w) => hanOnly(w.hanzi)),
+    ...LESSONS.filter((l) => l === lesson || isDone(state, l)).flatMap((l) => l.teaches ?? []),
+  ]);
 
 /** A lesson needs this many sentences with words that are known well. */
 const ENOUGH = 5;
@@ -346,7 +350,9 @@ export function buildLesson(state: State, today: string, random: Random = Math.r
   const next = nextLesson(state, today);
   if (next?.ready === 'now') return [...oldSentences(state, 3, today, random), ...lessonPicks(state, next.lesson, random)];
   const words = lessonWords(state, today);
-  if (!next || !words.length) return review(state, today, random);
+  if (!next) return review(state, today, random);
+  // Its words were deleted.
+  if (!words.length) return [{ mode: 'learn', itemId: `${next.lesson.id}/wait` }, ...review(state, today, random)];
   const fresh = words.filter((w) => isFresh(state.progress[w.id])).slice(0, roomForWords(state, today));
   const met = shuffle(words.filter((w) => !isFresh(state.progress[w.id])).slice(0, MOST_WORDS - fresh.length), random);
   const { id } = next.lesson;

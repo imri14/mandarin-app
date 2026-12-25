@@ -5,6 +5,7 @@ import { dayCounts } from './lib/plan';
 import { onVoiceChange } from './lib/speech';
 import { onOtherTab, prepare, save, saveProblem, state } from './lib/store';
 import { matchBar, paint } from './look';
+import { closeMeaning, watchWords } from './meaning';
 import { addLessonScreen } from './screens/addLesson';
 import { conversationScreen } from './screens/conversation';
 import { doneScreen } from './screens/done';
@@ -55,6 +56,7 @@ const current = (): string => {
 
 /** `arrives` is for a new screen, and not for the same one with new data. */
 function render(arrives = false): void {
+  closeMeaning();
   const name = current();
   if (!ASKING.includes(name)) {
     app.last = name;
@@ -89,6 +91,7 @@ addEventListener('click', (e) => {
   const target = e.target as Element;
   tapped = { button: target.closest('a, button, summary, label') ?? target, time, x: e.clientX, y: e.clientY };
 }, true);
+watchWords();
 // The ring around the chosen button is for someone who moves with the Tab key, not for someone who taps.
 const { classList } = document.documentElement;
 addEventListener('pointerdown', () => classList.add('taps'), true);

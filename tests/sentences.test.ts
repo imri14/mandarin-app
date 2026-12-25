@@ -1,25 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import patterns from '../src/data/patterns.json';
 import { hanOnly } from '../src/lib/pinyin';
-import { newPlan, UNITS } from '../src/lib/plan';
+import { newPlan } from '../src/lib/plan';
 import { grade, makeQuestion } from '../src/lib/questions';
 import { buildSentences, readSentence } from '../src/lib/sentences';
 import { emptyState } from '../src/lib/store';
 import { buildTones, readTones } from '../src/lib/tones';
-import { fits, seeded, stateWith, TODAY } from './helpers';
-
-/** The plan in its last week, so that every pattern can come up. */
-const late = () => {
-  const state = emptyState();
-  state.plan = { ...newPlan(TODAY), start: TODAY, unit: UNITS.length - 1 };
-  return state;
-};
+import { expert, fits, seeded, stateWith, TODAY } from './helpers';
 
 describe('sentences from tiles', () => {
   it('can be built from their tiles, whatever numbers they get', () => {
     const random = seeded();
     const seen = new Set<string>();
-    for (const { itemId } of buildSentences(late(), 1500, TODAY, random)) {
+    for (const { itemId } of buildSentences(expert(), 1500, TODAY, random)) {
       const s = readSentence(itemId, random)!;
       seen.add(itemId.split(':')[0]!);
       const want = hanOnly(s.orders[0]!.hanzi);
@@ -40,16 +33,24 @@ describe('sentences from tiles', () => {
     expect(seen.size).toBe(patterns.length);
   });
   it('only uses the words of the weeks that have begun', () => {
-    const state = emptyState();
-    state.plan = newPlan(TODAY);
+    const state = { ...expert(), plan: newPlan(TODAY) };
     const units = (day: string) => new Set(buildSentences(state, 200, day, seeded()).map((p) => patterns.find((x) => x.id === p.itemId.split(':')[0])!.unit));
     expect([...units(TODAY)]).toEqual([0]);
     expect([...units('2026-12-28')].sort()).toEqual([0, 1]);
   });
+  it('only uses words that the learner knows, small ones too', () => {
+    const state = expert();
+    const built = () => new Set(buildSentences(state, 300, TODAY, seeded()).map((p) => p.itemId.split(':')[0]));
+    expect(built()).toContain('a7');
+    delete state.progress[state.words.find((w) => w.hanzi === '有')!.id];
+    expect(built()).not.toContain('a7');
+    expect(built()).toContain('a1');
+    expect(buildSentences(emptyState(), 3, TODAY, seeded())).toEqual([]);
+  });
   it('accepts another right order and explains a wrong one', () => {
     const state = emptyState();
     const ask = (itemId: string, typed: string) => grade(state, makeQuestion(state, { mode: 'build', itemId })!, typed);
-    const id = buildSentences(late(), 1, TODAY, seeded(7))[0]!.itemId;
+    const id = buildSentences(expert(), 1, TODAY, seeded(7))[0]!.itemId;
     const { accepted, orders } = readSentence(id)!;
     for (const right of accepted) expect(ask(id, right).outcome).toBe('correct');
     const mixed = [...hanOnly(orders[0]!.hanzi)].reverse().join('');

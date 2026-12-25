@@ -1,3 +1,5 @@
+import { cut } from './lib/glossary';
+import { state } from './lib/store';
 import { fitted, h, svg, zh } from './ui';
 
 /** A character as it is written by hand: the outline of each stroke in order, and the line that the brush follows. */
@@ -75,8 +77,8 @@ function writing(all: Drawing[]): SVGElement[] {
 }
 
 /** A square with a character in the phone's font, or as a drawing. The text stays there for screen readers. */
-const cell = (char: string, drawing?: SVGElement): HTMLElement =>
-  drawing ? h('span', { class: 'cell' }, drawing, h('span', { class: 'visually-hidden' }, char)) : h('span', { class: 'cell' }, char);
+const cell = (char: string, drawing?: SVGElement, word?: string): HTMLElement =>
+  h('span', { class: 'cell', 'data-word': word }, ...(drawing ? [drawing, h('span', { class: 'visually-hidden' }, char)] : [char]));
 
 /**
  * A word in large characters, each in its square as in a Chinese exercise book. A sentence is only large.
@@ -85,11 +87,14 @@ const cell = (char: string, drawing?: SVGElement): HTMLElement =>
 export function big(hanzi: string, write = false): HTMLElement {
   if (!isWord(hanzi)) return fitted(zh(hanzi, 'huge long'));
   const chars = [...hanzi];
+  // A few words together, such as 很好, can be tapped one by one.
+  const words = cut(state, hanzi);
+  const wordOf = words.length > 1 ? words.flatMap((w) => [...w.text].map(() => (w.isWord ? w.text : undefined))) : [];
   const view = h('span', { lang: 'zh-CN', class: 'huge cells', style: `--count:${chars.length}` });
   const draw = (): boolean => {
     const all = drawingsOf(hanzi);
     const pictures = all && (write ? writing(all) : all.map(({ strokes }) => drawn(...strokes.map((stroke) => outline(stroke)))));
-    view.replaceChildren(...chars.map((c, i) => cell(c, pictures?.[i])));
+    view.replaceChildren(...chars.map((c, i) => cell(c, pictures?.[i], wordOf[i])));
     return !!all;
   };
   // A word that is only read does not change any more once it is there.

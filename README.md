@@ -48,6 +48,10 @@ Words of the book that people rarely say are **kept for later**: nothing asks fo
 
 A new word is met several times: its card with a sentence from daily life, its sound with four meanings, the same sentence with a gap, and then you say it. A word is **known** when it came back right after a few days, and it only gets there once you wrote it from English. Reading or hearing it is not enough. One that you tapped right in the word check counts as known too, until the weekly check tests it. It is **known well** once you wrote it from English without help. The conversations only ask questions whose words you know, and those you need to say have to be written from English first. The words that open the next question are asked first, and a question that you answered once stays open.
 
+**Tap any word** in a Chinese sentence to see its pinyin and what it means, on every screen. If the question is about that word, the answer counts as one with help. A word that you looked up is asked again soon, and one that is new to you is taught first.
+
+Sentences in exercises only use words that you know, the small ones too. A word whose own sentence has others in it borrows a sentence that fits, or has none yet.
+
 For your own, tap the flower, then **Add a lesson**. There are three fields for one word, and below them **Paste a whole list** takes many, one per line: `字 pinyin,English`
 
 ```
@@ -159,6 +163,8 @@ The files are in `src/data`. Run `npm test` after an edit: it checks that the pi
 - `homework.json`: homework from the tutor. `questions` has the ids of exercises, and dates or numbers such as `monthDay:3-8`. `copy` has words to copy by hand, `read` translations to read out loud, and `talk` questions to answer out loud, each with right answers. `{date}`, `{day}` and `{tomorrow}` are those of the day. `readAlso` names something to read that is not in the app. Only `talk` is always there.
 
 New words reach phones that already use the app, and a word that was pasted in there before is not added again. A correction to an existing one also needs a line in `CORRECTED` in `src/lib/words.ts`, or you can edit the word on the Words screen.
+
+What a tapped word means comes from the word lists. Words in sentences that are on no list, such as names, are in `EXTRA` in `src/lib/glossary.ts`, and a test finds those without a meaning. `teaches` in a sentence lesson has the small words that it explains.
 
 The kinds of random questions are listed in `src/lib/drills.ts`, and how they are asked by ear in `src/lib/byEar.ts`. How numbers are said is in `src/lib/numerals.ts`, and times and dates are in `src/lib/timesAndDates.ts`. The steps of a day are in `src/lib/goals.ts`, and the plan behind them in `src/lib/plan.ts`.
 

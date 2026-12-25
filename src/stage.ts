@@ -18,7 +18,8 @@ export function linger(body: HTMLElement, next: () => void, { time = 900, voice,
   const go = () => {
     // The question may have been left in the meantime.
     if (gone || !body.isConnected) return;
-    const asked = document.querySelector('dialog[open]');
+    // Nothing moves on while they are asked if they want to stop, or while they look up a word.
+    const asked = document.querySelector('dialog[open], .meaning');
     if (asked) return asked.addEventListener('close', go);
     gone = true;
     next();

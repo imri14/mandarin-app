@@ -6,12 +6,12 @@ import { speak } from '../lib/speech';
 import type { Answer } from '../lib/types';
 import type { Colour } from '../look';
 import { lineToRead } from '../reading';
-import { button, h, icon, ICONS, py, speakerButton, wordRow, zh, type Child } from '../ui';
+import { button, h, icon, ICONS, mixed, py, speakerButton, wordRow, zh, type Child } from '../ui';
 
 /** Small words have none. */
 const COLOURS: Partial<Record<Role, Colour>> = { who: 'blue', when: 'amber', where: 'violet', with: 'pink', does: 'coral', what: 'green', how: 'green', many: 'teal' };
 const block = ({ hanzi, pinyin, role, gloss }: Block): HTMLElement =>
-  h('span', { class: `block ${COLOURS[role] ? `hue ${COLOURS[role]}` : ''}`.trim() }, zh(hanzi), py(pinyin), gloss && h('small', {}, gloss));
+  h('span', { class: `block ${COLOURS[role] ? `hue ${COLOURS[role]}` : ''}`.trim() }, zh(hanzi, '', { alone: !gloss }), py(pinyin), gloss && h('small', {}, gloss));
 
 /** A sentence in blocks. A colour always does the same job, so the order of the colours is the pattern. */
 export const blockRow = (blocks: Block[]): HTMLElement => h('div', { class: 'blocks' }, ...blocks.map(block));
@@ -52,7 +52,7 @@ export function teach(q: Question, next: () => void): HTMLElement {
     whole && h('section', { class: 'pattern' }, h('p', {}, en), row, speakerButton(whole)),
     no && h('p', { class: 'mistake' }, icon(ICONS.close), zh(no)),
     yes && h('ul', { class: 'words right' }, lineRow(yes)),
-    text && h('p', {}, text),
+    text && h('p', {}, ...mixed(text)),
     lines.length > 0 && h('ul', { class: 'words' }, ...lines.map(lineRow)),
     go);
   const said = whole || readLine(yes ?? lines[0] ?? '').hanzi || chat?.end.hanzi;
@@ -105,7 +105,7 @@ export function talk({ chat, itemId, said }: Question, mine: Answer | 'end' | nu
   const first = itemId.endsWith('/0');
   return h('div', { class: 'talked' },
     bubble(them),
-    first && !mine && h('p', { class: 'muted' }, 'Tap it to hear it again, with its English.'),
+    first && !mine && h('p', { class: 'muted' }, 'Tap it to hear it again. Tap a word to see what it means.'),
     !first && bubble(said ?? answer.orders[0]!, true),
     mine === 'end' ? bubble({ ...back.orders[0]!, english: back.english }, true) : mine && bubble(mine, true),
     mine === 'end' && bubble(end));

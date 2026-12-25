@@ -2,6 +2,7 @@ import { reader } from './conversations';
 import { between, hash, oneOf, pickWeighted, shuffle, type Random } from './random';
 import { countText, drillProgressId, readDrill, strength, WEEKDAYS } from './drills';
 import { exampleOf } from './examples';
+import { canRead } from './glossary';
 import { pinyinKey } from './pinyin';
 import { phase, type Line } from './plan';
 import { buildModeSession, isFresh, type Pick } from './scheduler';
@@ -127,13 +128,12 @@ export const catchInWriting = (itemId: string): Pick => {
 const STRONG = 0.8;
 export const catchIsFast = (state: State): boolean => strength(state.progress[CATCH_PROGRESS]) >= STRONG;
 
-/** Sentences in which every word was met before. Words that are hard by ear come first. */
+/** Sentences in which every word is known. Words that are hard by ear come first. */
 export function buildCatch(state: State, today: string, count: number, random: Random = Math.random): Pick[] {
   const read = reader(state);
-  const met = (text: string) => read(text).every((w) => !isFresh(state.progress[w.id]));
   const words = activeWords(state).filter((w) => {
     const line = !isFresh(state.progress[w.id]) && exampleOf(w);
-    return line && met(line.hanzi) && read(line.hanzi).includes(w);
+    return line && canRead(state, line.hanzi) && read(line.hanzi).includes(w);
   });
   const weight = (w: Word) => {
     const p = state.progress[w.id]!;
@@ -142,7 +142,7 @@ export function buildCatch(state: State, today: string, count: number, random: R
   };
   const plan = state.plan;
   const unit = plan && phase(plan, today) !== 'warmup' ? plan.unit + 1 : 0;
-  const numbers = shuffle(sentencesFor(unit, random).filter((id) => gapValues(id).every(([kind]) => !HARD.includes(kind)) && met(readSentence(id)!.orders[0]!.hanzi)), random)
+  const numbers = shuffle(sentencesFor(unit, random).filter((id) => gapValues(id).every(([kind]) => !HARD.includes(kind)) && canRead(state, readSentence(id)!.orders[0]!.hanzi)), random)
     .slice(0, Math.floor(count / 2))
     .map((id): Pick => ({ mode: 'catch', itemId: `sentence:${id}` }));
   const own = pickWeighted(words, weight, count - numbers.length, random).map((w): Pick => ({ mode: 'catch', itemId: `word:${w.id}` }));

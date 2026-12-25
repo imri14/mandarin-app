@@ -122,7 +122,7 @@ function play(d: Dialogue): HTMLElement {
     const mark = (now: number) => rows.forEach((r, i) => r.classList.toggle('now', i === now));
     open(d.ask.length, h('div', { class: 'tap' },
       h('h1', {}, canSpeak() ? 'Now read and listen' : 'Read it out loud'),
-      h('p', { class: 'muted' }, canSpeak() ? 'Tap a line to hear it and see its pinyin and English.' : 'Tap a line to see its pinyin and English.'),
+      h('p', { class: 'muted' }, canSpeak() ? 'Tap a line to hear it and see its English. Tap a word to see what it means.' : 'Tap a line to see its English, and a word to see what it means.'),
       canSpeak() && controls('Play it all', mark),
       h('div', { class: 'talked' }, ...rows),
       h('div', { class: 'onward' }, button('Next: say each line', () => copy(0), 'primary next'))));

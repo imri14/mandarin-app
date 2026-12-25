@@ -94,6 +94,14 @@ describe('when a lesson begins', () => {
   it('explains its own small words', () => {
     expect(second.teaches).toContain('不');
     expect(missingWords(learner([]), second)).not.toContain('不');
+    // 很 is only shown in the eighth one. It is known from the seventh, or it has to be learned first.
+    const [seventh, eighth] = [lessonOf('s7')!, lessonOf('s8')!];
+    const state = learner([]);
+    expect(missingWords(state, seventh)).not.toContain('很');
+    expect(missingWords(state, eighth)).toContain('很');
+    expect(missingWords(state, eighth)).not.toContain('也');
+    finishLesson(state, seventh, TODAY);
+    expect(missingWords(state, eighth)).not.toContain('很');
   });
   it('begins with the words, and goes on with the lesson when they went well', () => {
     const state = learner(missingWords(learner([]), first), { recalled: false });
@@ -108,7 +116,7 @@ describe('when a lesson begins', () => {
     for (const w of others) state.progress[w.id]!.recalled = true;
     const after = afterWords(state, 's1', TODAY, seeded());
     expect(after[0]).toEqual({ mode: 'learn', itemId: 's1/wait' });
-    expect(new Set(modes(after.slice(1)))).toEqual(new Set(['build']));
+    expect(modes(after.slice(1)).filter((m) => m !== 'build')).toEqual([]);
     expect(makeQuestion(state, after[0]!)).toMatchObject({ ask: 'Almost there', card: { lines: [`${last!.hanzi}||${last!.hanzi}`] } });
     state.progress[last!.id]!.recalled = true;
     expect(modes(afterWords(state, 's1', TODAY))).toHaveLength(LESSON_SIZE);
@@ -138,8 +146,6 @@ describe('when a lesson begins', () => {
     expect(modes(picks).filter((m) => m === 'new')).toHaveLength(4);
     expect(modes(picks).filter((m) => m === 'fromEnglish')).toHaveLength(words.length - 1);
     expect(modes(picks)).not.toContain('lesson');
-    // It goes on with sentences that need no lesson yet.
-    expect(modes(picks.slice(-4))).toEqual(Array(4).fill('build'));
     expect(lessonWords(state, TODAY).map((w) => w.hanzi)).toEqual(words);
   });
   it('never asks for a word that waits for later', () => {

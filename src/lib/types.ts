@@ -9,6 +9,8 @@ export interface Word {
   createdAt: string;
   /** It can wait, so nothing asks for it. Its progress stays. */
   later?: boolean;
+  /** It was looked up in a sentence before it was taught, so it comes first. */
+  wanted?: boolean;
 }
 
 export interface Lesson {

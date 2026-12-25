@@ -1,4 +1,5 @@
 import conversationsJson from '../data/conversations.json';
+import { NAMES } from './glossary';
 import { phase, UNITS } from './plan';
 import { isFresh } from './scheduler';
 import type { Progress, Round, State, Word } from './types';
@@ -27,8 +28,6 @@ export interface Conversation {
 }
 export const CONVERSATIONS: Conversation[] = conversationsJson;
 
-/** Names in the conversations. Nobody has to learn them. */
-export const NAMES = ['小美', '小明', '大卫', '安娜'];
 /** Questions that are always open, because everybody can say hello. */
 const FIRST = 2;
 /** With this many open questions a conversation is worth having. */
