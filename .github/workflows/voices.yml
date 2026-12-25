@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.13'
       - run: npm install
-      - run: pip install lameenc==1.9.0 numpy==2.5.3 onnx==1.24.0 onnxruntime==1.29.0
+      - run: pip install lameenc==1.9.0 miniaudio==1.73 numpy==2.5.3 onnx==1.24.0 onnxruntime==1.29.0
       - run: node voices/list.mjs lines.json syllables.json
       - run: python voices/say.py lines.json
       - run: python voices/syllables.py syllables.json

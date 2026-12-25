@@ -330,7 +330,7 @@ summary::-webkit-details-marker { display: none; }
 .points li { display: flex; align-items: center; gap: 0.9rem; line-height: 1.35; }
 
 /* Exercises */
-main:is(.quiz, .cards, .homework, .check, .listen, .conversation, .talk, .record, .write) { display: flex; flex-direction: column; }
+main:is(.quiz, .cards, .walk, .homework, .check, .listen, .conversation, .talk, .record, .write) { display: flex; flex-direction: column; }
 .work { flex: 1; display: flex; flex-direction: column; padding: calc(0.4rem + env(safe-area-inset-top)) var(--side) 0; }
 .bar { display: flex; align-items: center; gap: 0.6rem; min-height: 3rem; }
 .close { flex: none; display: grid; place-items: center; width: 3rem; min-height: 3rem; margin-left: -0.75rem; padding: 0; background: none; color: var(--muted); }
@@ -442,8 +442,18 @@ main:is(.quiz, .cards, .homework, .check, .listen, .conversation, .talk, .record
 .flashcard.no .side { box-shadow: inset 0 0 0 4px var(--warn); }
 /* The way to them, on Today */
 .quick { display: flex; align-items: center; gap: 0.85rem; width: 100%; margin: 0 0 1.1rem; padding: 0.7rem 0.9rem; text-align: left; line-height: 1.25; background: var(--tint); }
+.path + .quick { margin: 1.1rem 0 0; }
 .quick .muted { display: block; font-weight: 500; }
 .quick > .icon { margin-left: auto; color: var(--deep); }
+
+/* Listening without the hands */
+.walking { flex: 1; display: flex; flex-direction: column; text-align: center; text-wrap: balance; }
+.walking > .now { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 19rem; }
+.walking p { margin: 0; }
+.walking .text { font-size: 1.35rem; font-weight: 650; }
+.walking .line { margin-top: 1.4rem; }
+.walking .line .zh { display: block; font-size: 1.6rem; }
+.walking > .speaker { align-self: center; margin: 1.2rem 0 1.4rem !important; }
 
 /* The answer was right. It is shown in the place of the question, and the next one comes by itself. */
 .solved { cursor: pointer; }

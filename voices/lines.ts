@@ -6,12 +6,14 @@ import { DRILLS, readDrill } from '../src/lib/drills';
 import { DIALOGUES } from '../src/lib/goals';
 import { HOMEWORK, talkAnswers, talkQuestions } from '../src/lib/homework';
 import { blocksOf, chatOf, LESSONS, lessonSentence } from '../src/lib/lessons';
-import { parseLine } from '../src/lib/parseVocab';
+import { parseLine, type ParsedWord } from '../src/lib/parseVocab';
 import { hanOnly, splitPinyin } from '../src/lib/pinyin';
 import { FIRST_DAY, MONTH_DAYS, readLine, UNITS } from '../src/lib/plan';
-import { fileOf, isRecorded, SPEAKERS, voiceOf, VOICES } from '../src/lib/recordings';
+import { ENGLISH, fileOf, isRecorded, nameOf, PERSON, SPEAKERS, voiceOf, VOICES } from '../src/lib/recordings';
 import { allSentences, readSentence, written } from '../src/lib/sentences';
 import { EXTRA } from '../src/lib/tones';
+import { inEnglish } from '../src/lib/walk';
+import { toMeanings } from '../src/lib/words';
 import type { State } from '../src/lib/types';
 import { EXAMPLES } from '../src/screens/numbers';
 import { PAIRS } from '../src/screens/talk';
@@ -21,7 +23,7 @@ export interface Line {
   file: string;
   voice: number;
   hanzi: string;
-  /** Pinyin with tone numbers, a space between words, and the marks from the characters. */
+  /** Pinyin with tone numbers, a space between words, and the marks from the characters. In English the text, and for a real person the file. */
   say: string;
 }
 
@@ -65,16 +67,21 @@ export function lines(): Line[] {
     if (!same) all.set(line.file, line);
   };
 
-  const words = [
+  const taught = [
     ...starterLessons.flatMap((l) => l.words),
-    ...UNITS.flatMap((u) => [...(u.words ?? []), ...(u.small ?? []), ...(u.more ?? []), ...(u.also ?? [])]).map((l) => parseLine(l) as unknown as Text),
-    ...EXTRA.map((x) => x.split('/')).map(([hanzi, pinyin]) => ({ hanzi: hanzi!, pinyin: pinyin! })),
+    ...UNITS.flatMap((u) => [...(u.words ?? []), ...(u.small ?? []), ...(u.more ?? []), ...(u.also ?? [])]).map((l) => parseLine(l) as ParsedWord),
   ];
+  const words: Text[] = [...taught, ...EXTRA.map((x) => x.split('/')).map(([hanzi, pinyin]) => ({ hanzi: hanzi!, pinyin: pinyin! }))];
   for (const w of words) {
     // Of two readings, such as 只 zhī and zhǐ, only one can have a file here.
     const readings = new Set(words.filter((x) => x.hanzi === w.hanzi && !isRecorded(x)).map((x) => sayable(x)));
     if (!isRecorded(w) && readings.size === 1) add(w);
   }
+
+  // Listening without the hands also needs the English, and the real people in the same form as the computer.
+  const english = [...taught.flatMap((w) => toMeanings(w.english)), ...Object.values<string>(examples).map((l) => readLine(l).english)];
+  for (const text of new Set(english.map(inEnglish))) all.set(fileOf(text, ENGLISH), { file: fileOf(text, ENGLISH), voice: ENGLISH, hanzi: text, say: text });
+  for (const name of new Set(words.filter(isRecorded).map(nameOf))) all.set(fileOf(name, PERSON), { file: fileOf(name, PERSON), voice: PERSON, hanzi: name, say: `${name}.mp3` });
 
   for (const d of DIALOGUES) for (const l of d.lines) add(readLine(l.slice(2)), SPEAKERS[l[0]!]);
   for (const { who, turns } of CONVERSATIONS) {

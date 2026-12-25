@@ -6,6 +6,8 @@ Everything the app says is a sound file, because an iPhone in silent mode plays 
 - `list.mjs` writes that list to a file.
 - `say.py` makes the sound files that are missing and deletes those that no line needs any more. It also writes `src/data/said.json`, where the app looks up which ones there are.
 
+- `say.py` also says the English for **Just listen** (`src/lib/walk.ts`), with [Kokoro v1.0](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0, another 350 MB), because it says single English words more clearly. The pronunciations come from the list that belongs to the model, and those that are missing there are in `ENGLISH_WORDS`. And it puts the words of the real people into the same form as all other files, so that the app can join them to one long sound.
+
 - `syllables.ts` lists the single syllables that are easy to mix up with those of the words, by the rules in `src/lib/mixups.ts`.
 - `syllables.py` loads their recordings from Audio-CMN into `public/audio/syllables`, and writes `src/data/syllables.json`.
 
@@ -25,7 +27,7 @@ Needs Node.js 22 and Python 3.13 or newer.
 
 ```
 npm install
-pip install lameenc numpy onnx onnxruntime
+pip install lameenc miniaudio numpy onnx onnxruntime
 node voices/list.mjs lines.json syllables.json
 python voices/say.py lines.json
 python voices/syllables.py syllables.json

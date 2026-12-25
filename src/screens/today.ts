@@ -10,6 +10,7 @@ import { monthDayWays, weekdayWays } from '../lib/timesAndDates';
 import { flower, glyph, lookOf, paint, tile } from '../look';
 import { button, h, icon, ICONS, plural, SPEAKER } from '../ui';
 import { meterLine } from './meter';
+import { walkLine } from './walk';
 import { longDate } from './month';
 import { welcome } from './welcome';
 
@@ -132,6 +133,7 @@ export function todayScreen(): HTMLElement {
         cardsLine(today),
         !over && open && h('h2', { class: 'length' }, `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : ''}${left.length > 1 ? ', in any order' : ''}${lesson ? '' : `, ${minutes} min`}`),
         !over && h('ol', { class: 'path', 'aria-label': 'Today' }, ...list),
+        walkLine(),
         meterLine(),
         backupLine(today)));
   };

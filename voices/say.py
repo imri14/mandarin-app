@@ -4,6 +4,7 @@
   python voices/say.py lines.json
 
 The voice is Kokoro v1.1-zh (Apache 2.0). It gets the pinyin, not the characters, so every reading and every tone is certain.
+The English for listening without the hands is said by Kokoro v1.0 (Apache 2.0), and the words of real people are only put into the same form.
 Files that are there already are kept, and files that no line needs any more are deleted.
 """
 import hashlib
@@ -16,6 +17,7 @@ from pathlib import Path
 from urllib.request import urlretrieve
 
 import lameenc
+import miniaudio
 import numpy as np
 import onnx
 import onnxruntime as ort
@@ -24,11 +26,21 @@ APP = Path(__file__).parent.parent
 FOLDER = APP / 'public/audio/said'
 LIST = APP / 'src/data/said.json'
 MODEL = 'kokoro-multi-lang-v1_1'
-SOURCE = f'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/{MODEL}.tar.bz2'
-SHA256 = 'b78e1ac42b852e839cceaafbe88f66806bf5860992d1d7b9a3f2ad1198427aed'
+# The older model says single English words more clearly.
+ENGLISH_MODEL = 'kokoro-multi-lang-v1_0'
+SOURCE = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/{}.tar.bz2'
+SHA256 = {
+    MODEL: 'b78e1ac42b852e839cceaafbe88f66806bf5860992d1d7b9a3f2ad1198427aed',
+    ENGLISH_MODEL: '60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4',
+}
+FILES = {MODEL: ('model.onnx', 'tokens.txt', 'voices.bin'), ENGLISH_MODEL: ('model.onnx', 'tokens.txt', 'voices.bin', 'lexicon-us-en.txt')}
 RATE = 24000
 # The number of a voice in the model, and its speed. In the order of VOICES in src/lib/recordings.ts: woman, man, woman, man.
 SPEAKERS = [(54, 1.0), (91, 1.0), (52, 0.87), (94, 1.1)]
+
+# The numbers of two more kinds of lines, as in recordings.ts, and the English voice, Bella.
+ENGLISH, PERSON = 4, 5
+ENGLISH_SPEAKER = 2
 
 # No sound is longer than this, in frames of 25 ms, or a short word ends in an extra 啊.
 LONGEST = 12
@@ -54,6 +66,15 @@ WHOLE = dict(pair.split('=') for pair in (
     'yi=i ya=ia ye=ie yao=iao you=iou yan=ian yin=in yang=iang ying=ing yong=iong yu=v yue=ve yuan=van yun=vn '
     'wu=u wa=ua wo=uo wai=uai wei=uei wan=uan wen=uen wang=uang weng=ueng').split())
 SHORT = {'iu': 'iou', 'ui': 'uei', 'un': 'uen', 'ue': 've'}
+
+
+# How English words sound that the model's own list does not have, or has in another meaning.
+ENGLISH_WORDS = dict(pair.split('=') for pair in (
+    "animals=ˈænəməlz arrived=əɹˈIvd bookshop=bˈʊkʃˌɑp dogs=dˈɔɡz family's=fˈæməliz hobbies=hˈɑbiz lived=lˈɪvd live=lˈɪv minutes=mˈɪnəts "
+    "movies=mˈuviz noticed=nˈOtəst parents=pˈɛɹənts puts=pˈʊts questions=kwˈɛsʧənz that's=ðˈæts towards=tˈɔɹdz tv=tˌivˈi what's=wˈʌts "
+    "where's=wˈɛɹz xi'an=ʃˌiˈɑn mr=mˈɪstəɹ am=ˌAˈɛm pm=pˌiˈɛm used=jˈust 15=fˌɪftˈin 500=fˈIv_hˈʌndɹəd").split())
+# Small words are weak in front of others.
+WEAK = dict(pair.split('=') for pair in 'a=ə an=ən and=ənd at=ət for=fəɹ from=fɹəm of=əv the=ðə to=tə was=wəz'.split())
 
 
 def sounds(syllable):
@@ -134,6 +155,23 @@ def written(line):
     return out if out[-1] in '.?!' else out + '.'
 
 
+def english(text):
+    """An English text as the model writes it."""
+    text = re.sub(r'\b([ap])\.m\.', r'\1m', text.lower().replace('’', "'")).replace('mr.', 'mr')
+    parts = re.findall(r"[a-z0-9']+|[,.?!]", text)
+    out = ''
+    for part, after in zip(parts, [*parts[1:], '.']):
+        if part in ',.?!':
+            out = out.rstrip() + part + ' '
+            continue
+        weak = WEAK.get(part) if after not in ',.?!' else None
+        # I am has the same letters as a.m.
+        own = None if part == 'am' and 'i am' in text else ENGLISH_WORDS.get(part)
+        out += (weak or own or lexicon[part]).replace('_', ' ') + ' '
+    out = out.rstrip()
+    return out if out[-1] in '.?!' else out + '.'
+
+
 def finish(sound):
     """Cuts the silence at both ends and makes every file equally loud."""
     level = np.sqrt(np.convolve(sound**2, np.ones(480) / 480, 'same'))
@@ -161,13 +199,13 @@ def mp3(sound):
     return bytes(encoder.encode((sound * 32767).astype(np.int16).tobytes()) + encoder.flush())
 
 
-def fetch(folder):
-    """The model has 370 MB, so it is not in the repository."""
-    archive, _ = urlretrieve(SOURCE)
+def fetch(model, folder):
+    """Each model has about 350 MB, so they are not in the repository."""
+    archive, _ = urlretrieve(SOURCE.format(model))
     with open(archive, 'rb') as file:
-        assert hashlib.file_digest(file, 'sha256').hexdigest() == SHA256, 'This is not the model that was checked'
+        assert hashlib.file_digest(file, 'sha256').hexdigest() == SHA256[model], 'This is not the model that was checked'
     with tarfile.open(archive) as files:
-        files.extractall(folder, [f'{MODEL}/{name}' for name in ('model.onnx', 'tokens.txt', 'voices.bin')], filter='data')
+        files.extractall(folder, [f'{model}/{name}' for name in FILES[model]], filter='data')
 
 
 def reads(node):
@@ -206,13 +244,31 @@ def prepare(folder):
     onnx.save(onnx.helper.make_model(plan, opset_imports=model.opset_import, ir_version=model.ir_version), folder / 'plan.onnx')
 
 
-def load(folder):
-    global plan, sing, ids, styles
+def start(file):
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
-    plan, sing = (ort.InferenceSession(folder / f'{name}.onnx', options, providers=['CPUExecutionProvider']) for name in ('plan', 'sing'))
+    return ort.InferenceSession(file, options, providers=['CPUExecutionProvider'])
+
+
+def letters_and_voices(folder):
+    """The number of each letter, and the voices."""
     ids = {l[0]: int(l[1:].split()[-1]) for l in (folder / 'tokens.txt').read_text('utf8').split('\n') if l}
-    styles = np.fromfile(folder / 'voices.bin', dtype=np.float32).reshape(-1, 510, 256)
+    return ids, np.fromfile(folder / 'voices.bin', dtype=np.float32).reshape(-1, 510, 256)
+
+
+def load(folder):
+    """Each model only if it is there, because it is only there if a line needs it."""
+    global plan, sing, ids, styles, reader, english_ids, english_styles, lexicon
+    if (folder / MODEL).exists():
+        plan, sing = (start(folder / MODEL / f'{name}.onnx') for name in ('plan', 'sing'))
+        ids, styles = letters_and_voices(folder / MODEL)
+    if (folder / ENGLISH_MODEL).exists():
+        reader = start(folder / ENGLISH_MODEL / 'model.onnx')
+        english_ids, english_styles = letters_and_voices(folder / ENGLISH_MODEL)
+        lexicon = {}
+        for line in (folder / ENGLISH_MODEL / 'lexicon-us-en.txt').read_text('utf8').splitlines():
+            word, _, letters = line.partition(' ')
+            lexicon.setdefault(word, letters.replace(' ', ''))
 
 
 def level(text, lengths, pitch, loudness):
@@ -287,8 +343,30 @@ def speak(text, voice):
     return sing.run(['audio'], {**given, 'more_pitch': pitch, 'more_loudness': loudness})[0].reshape(-1)
 
 
+def speak_english(text):
+    tokens = [english_ids[c] for c in english(text)]
+    given = {
+        'tokens': np.array([[0, *tokens, 0]], dtype=np.int64),
+        'style': english_styles[ENGLISH_SPEAKER, len(tokens)][None],
+        'speed': np.array([1], dtype=np.float32),
+    }
+    return reader.run(['audio'], given)[0].reshape(-1)
+
+
+def recorded(name):
+    """A word by a real person."""
+    sound = miniaudio.decode_file(str(APP / 'public/audio' / name), miniaudio.SampleFormat.FLOAT32, 1, RATE)
+    return np.array(sound.samples, dtype=np.float32)
+
+
 def make(line):
-    (FOLDER / f"{line['file']}.mp3").write_bytes(mp3(finish(speak(written(line), line['voice']))))
+    if line['voice'] == ENGLISH:
+        sound = speak_english(line['say'])
+    elif line['voice'] == PERSON:
+        sound = recorded(line['say'])
+    else:
+        sound = speak(written(line), line['voice'])
+    (FOLDER / f"{line['file']}.mp3").write_bytes(mp3(finish(sound)))
 
 
 if __name__ == '__main__':
@@ -302,10 +380,12 @@ if __name__ == '__main__':
     print(len(lines), 'sound files,', len(new), 'of them new', flush=True)
     if new:
         models = Path(sys.argv[2] if len(sys.argv) > 2 else '.')
-        if not (models / MODEL).exists():
-            fetch(models)
-        prepare(models / MODEL)
-        with ProcessPoolExecutor(4, initializer=load, initargs=(models / MODEL,)) as pool:
+        for model in {ENGLISH_MODEL if l['voice'] == ENGLISH else MODEL for l in new if l['voice'] != PERSON}:
+            if not (models / model).exists():
+                fetch(model, models)
+        if (models / MODEL).exists():
+            prepare(models / MODEL)
+        with ProcessPoolExecutor(4, initializer=load, initargs=(models,)) as pool:
             for i, _ in enumerate(pool.map(make, new), 1):
                 if i % 100 == 0:
                     print(i, flush=True)

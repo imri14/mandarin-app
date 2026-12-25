@@ -19,10 +19,13 @@ const CLEARER: Record<string, number | undefined> = clearer;
 /** 我是学生。 and 我是学生 sound the same. */
 const bare = (text: string): string => text.replace(/[。？！]$/, '');
 export const voiceOf = (text: string): number => CLEARER[bare(text)] ?? hash(bare(text)) % VOICES;
+/** The names of two more kinds of files begin with these: English, and real people in the form that lib/walk.ts can join with the rest. */
+export const ENGLISH = VOICES;
+export const PERSON = VOICES + 1;
 /** The two people in a dialogue. */
 export const SPEAKERS: Record<string, number> = { A: 0, B: 1 };
 
-const nameOf = ({ hanzi, pinyin }: { hanzi: string; pinyin: string }): string => pinyinKey(pinyin, hanzi);
+export const nameOf = ({ hanzi, pinyin }: { hanzi: string; pinyin: string }): string => pinyinKey(pinyin, hanzi);
 export const isRecorded = (word: { hanzi: string; pinyin: string }): boolean => RECORDED.has(nameOf(word));
 export const fileOf = (text: string, voice = voiceOf(text)): string => hash(`${voice} ${bare(text)}`).toString(36);
 
@@ -42,6 +45,15 @@ const saidBy = (text: string, voice?: number): string | null => {
   const file = fileOf(text, voice);
   return SAID.has(file) ? `audio/said/${file}.mp3` : null;
 };
+
+/** The files for listening without the hands. All of them have the same form, so that they can be joined to one long sound. */
+export const englishSound = (text: string): string | null => saidBy(text, ENGLISH);
+export const sentenceSound = (hanzi: string): string | null => saidBy(hanzi);
+export function wordSound(word: { hanzi: string; pinyin: string }): string | null {
+  if (isRecorded(word)) return saidBy(nameOf(word), PERSON);
+  // It could be either.
+  return readingsOf(word.hanzi).length > 1 ? null : saidBy(word.hanzi);
+}
 
 /** The sound files that say a text, one after the other. Empty if some of it has none. */
 export function soundsOf(text: string, voice?: number): string[] {

@@ -39,6 +39,12 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 - The cards take the next new words of the plan, so the step New words gets shorter by them. A word that you learned with a card is asked in the rounds from the same day on. It still has to be written from English before it counts as known.
 - You can learn ten words more than the day has room for. After that the cards go over the words you learned last, which changes nothing in your progress.
 
+**Just listen**, below the list, is for a walk or the car. After one tap the app says a word, leaves time to remember it, says what it means, and then a short sentence with its English. After every five words it asks them once more in short. The app picks the words: weak ones first, then those that were learned lately, and those that were already played today last.
+
+- It goes on with the phone locked, because all of it is one long MP3 of about 20 minutes, which then begins again. A locked iPhone goes on with a sound but does not start another one.
+- The buttons on the locked screen and on headphones stop it, and skip a word.
+- Its minutes count as practice of the day, but not for the flower, and it changes nothing in the progress of a word.
+
 Below the list are two **meters**, and a tap shows more:
 
 - **Words** counts the words you know and wrote from memory. The light part of the bar are words that the weekly check still has to test, such as those you only tapped in the word check.
@@ -94,9 +100,9 @@ There is one new lesson a day, and the app picks it. Its sentences come back lat
 
 Two real people say most words, and the syllables in the tone questions. A computer says the rest in four voices: sentences, dialogues and numbers. All of it is sound files, because an iPhone in silent mode plays those but mutes its own voice. The phone's Chinese voice only helps out: with words you added yourself, and when a sound does not start.
 
-The recordings are in `public/audio`, named after their pinyin, and `src/data/recordings.json` lists them. They are from [Audio-CMN](https://github.com/hugolpz/audio-cmn) by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez (2015). They are under the licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Only the names of the files were changed.
+The recordings are in `public/audio`, named after their pinyin, and `src/data/recordings.json` lists them. They are from [Audio-CMN](https://github.com/hugolpz/audio-cmn) by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez (2015). They are under the licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Only the names of the files were changed. **Just listen** has copies of them in the form of the other sounds.
 
-The other sounds are in `public/audio/said`. They are made with [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) under the licence [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). When something new has to be said, the action **Make sound files** adds its file by itself. `voices/README.md` tells how.
+The other sounds are in `public/audio/said`. They are made with [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) under the licence [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0), and the English for **Just listen** with [Kokoro v1.0](https://huggingface.co/hexgrad/Kokoro-82M) under the same one. When something new has to be said, the action **Make sound files** adds its file by itself. `voices/README.md` tells how.
 
 The syllables in `public/audio/syllables`, for the sounds that you mix up, are from Audio-CMN too, all said by Chen Wang. The action loads them.
 
