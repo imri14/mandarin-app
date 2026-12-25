@@ -114,8 +114,6 @@ const waiting = (state: State, w: Word, today: string): boolean => !isFresh(stat
 
 /** Words to review. New ones are not in this number. */
 export const dueCount = (state: State, today: string): number => activeWords(state).filter((w) => waiting(state, w, today)).length;
-/** Every word that was ever right, also one that waits now. */
-export const learnedCount = (state: State): number => state.words.filter((w) => !isFresh(state.progress[w.id])).length;
 
 const MOST_NEW = 8;
 /** Above the first number no new words come, until the pile is below the second. */
@@ -149,8 +147,12 @@ export function newWords(state: State, today: string): Word[] {
 /** The ways to ask for a word that has already been met. */
 const ASKED: [Mode, Skill][] = [['meaning', 'meaning'], ['toPinyin', 'spelling'], ['fromEnglish', 'spelling'], ['listening', 'listening']];
 
+/** A word is only known once it was written from its English. Until then, reading or hearing it does not move it up. */
+export const needsWriting = (p: Progress | undefined): boolean => p?.box === 2 && !p.recalled;
+
 /** A quiz mode for a word: rather one it has never been right in, then the skill it fails most. */
 function modeFor(p: Progress | undefined, canListen: boolean, random: Random, not?: Mode): Mode {
+  if (needsWriting(p) && not !== 'fromEnglish') return 'fromEnglish';
   const options = ASKED.filter(([m]) => m !== not && (canListen || m !== 'listening'));
   const weight = ([mode, skill]: [Mode, Skill]) => {
     const never = !p?.skills[skill]?.right;

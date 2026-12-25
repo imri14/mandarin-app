@@ -22,6 +22,7 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 | 说 Conversation | 5 | Someone asks and you answer out loud, first with help and later only by ear. On Saturday it takes the place of the dialogue too, with a minute on your own |
 
 - **Weak words** are the ones you got wrong lately: a mistake counts half as much after a week, and less after every right answer. If there are fewer than ten, words come along that you have never written from memory, first those for the next conversation. Before the round the app names them and says what goes wrong: the tones, the pinyin, the meaning, the sound, or finding the word. Each word is asked first in that way, and later in the round from English. After four right answers in a row, a word is not weak any more.
+- The **weekly word check** (会) comes on Sunday, in the place of the weak words. It asks every known word from its English, except those you wrote from memory during the week, because they have proved themselves already. A word that does not come, or only with help, is not known any more and goes back to practice. The check asks at most 70 words a day and the rest on the next day, and a missed Sunday is made up for during the week.
 - Homework from the tutor is a step of its own (作) in the week of its lesson, until it is done. It takes the place of steps like it, so the day does not get longer. You can do it in parts, also on different days.
 - Fifteen minutes give the day a red flower, like the ones children in China get for good work. The list shows after which step that is. Sunday is only words.
 - A round that is stopped in the middle goes on from there, until the end of the day.
@@ -29,7 +30,12 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 - The weeks follow the lessons of the HSK 1 book. After seven days the next one starts if you have learned at least 80% of the words, and else there is one more week.
 - After 31 days you look back and hear your recordings. The next month has an hour a day, half an hour or 20 minutes of only words, by how many days you did.
 
-The flower at the top right opens everything else: the month, **Add a lesson**, **Your words**, **Settings and backup**, the goals, and the whole plan. There the week can also be changed by hand, and the length of a day in the settings.
+Below the list are two **meters**, and a tap shows more:
+
+- **Words** counts the words you know and wrote from memory. The light part of the bar are words that the weekly check still has to test, such as those you only tapped in the word check.
+- **Fluency** is an estimate. The road has three parts: simple chats, everyday conversation, and fluent. Each has a number of words (500, 2,000 and 5,400, those of HSK 2, 4 and 6) and hours of practice (250, 500 and 1,300, for a normal learner). In the first part words and hours count 40% each, and 10% each the questions you answered by ear and the sentence lessons. Later it is words and hours, half and half. `src/lib/meter.ts` has the numbers.
+
+The flower at the top right opens everything else: the month, the meters, **Add a lesson**, **Your words**, **Settings and backup**, the goals, and the whole plan. There the week can also be changed by hand, and the length of a day in the settings.
 
 ## Words
 
@@ -37,7 +43,7 @@ The words come by themselves, week by week: those that people say most in everyd
 
 Words of the book that people rarely say are **kept for later**: nothing asks for them, and their progress stays. **Your words > Kept for later** lists them. A word that you paste in yourself, or tap **Learn it now** for, is asked like any other.
 
-A new word is met several times: its card with a sentence from daily life, its sound with four meanings, the same sentence with a gap, and then you say it. A word is **known well** when it came back right after a few days and you wrote it from English without help. The conversations only ask questions whose words you know, and those you need to say have to be written from English first. The words that open the next question are asked first, and a question that you answered once stays open.
+A new word is met several times: its card with a sentence from daily life, its sound with four meanings, the same sentence with a gap, and then you say it. A word is **known** when it came back right after a few days, and it only gets there once you wrote it from English. Reading or hearing it is not enough. One that you tapped right in the word check counts as known too, until the weekly check tests it. It is **known well** once you wrote it from English without help. The conversations only ask questions whose words you know, and those you need to say have to be written from English first. The words that open the next question are asked first, and a question that you answered once stays open.
 
 For your own, tap the flower, then **Add a lesson**. There are three fields for one word, and below them **Paste a whole list** takes many, one per line: `字 pinyin,English`
 

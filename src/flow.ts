@@ -11,7 +11,9 @@ import { buildKnownSession, buildListening, buildModeSession, buildSession, isFr
 import { canSpeak } from './lib/speech';
 import { save, state } from './lib/store';
 import type { Part, Word } from './lib/types';
+import { sureWords } from './lib/meter';
 import { buildWeak, weakToday, type WeakWord } from './lib/weak';
+import { buildWeekly, closeCheck } from './lib/weekly';
 import { flower, lookOf, paint, tile } from './look';
 import { restOf } from './rounds';
 import { button, confetti, h, icon, ICONS, plural, py, type Child } from './ui';
@@ -27,6 +29,7 @@ const ROUNDS: Partial<Record<Part, (today: string, listen: boolean) => Pick[]>> 
     const known = buildKnownSession(state, today, listen, Math.random, wantedWords(today));
     return known.length ? known : buildSession(state, today, listen);
   },
+  weekly: (today) => buildWeekly(state, today),
   session: (today, listen) => buildSession(state, today, listen),
   listening: (today, listen) => (listen ? buildListening(state, today) : buildModeSession(state, 'meaning', today)),
   recall: (today) => buildModeSession(state, recallMode(today), today, Math.random, 20, recallMode(today) === 'fromEnglish' ? wantedWords(today) : []),
@@ -91,6 +94,8 @@ export function credit(part: Part, times = 1): void {
     delete conversation.now;
   }
   finishPart(state, part, today, times);
+  if (part === 'weekly') closeCheck(state, today);
+  dayRecord(state, today).known = sureWords(state).length;
   save();
 }
 

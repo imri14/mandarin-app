@@ -15,6 +15,7 @@ export interface Look {
 const LOOKS: Record<Part, Look> = {
   check: { char: '认', colour: 'blue' },
   known: { char: '会', colour: 'violet' },
+  weekly: { char: '会', colour: 'violet' },
   session: { char: '词', colour: 'blue' },
   weak: { char: '弱', colour: 'pink' },
   homework: { char: '作', colour: 'amber' },

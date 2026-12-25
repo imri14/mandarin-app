@@ -17,13 +17,13 @@ const at = (day: string) => new Date(`${day}T09:00:00`);
 const [first] = HOMEWORK;
 const homework = first!;
 
-/** A phone on which every word was checked and the recording made, so that only the steps of every day are left. */
+/** A phone on which every word was checked, also in the weekly check, and the recording made, so that only the steps of every day are left. */
 function on(day: string): State {
   const state = emptyState();
   seedStarterWords(state, NOW);
   state.plan = newPlan(TODAY);
   addUnitWords(state, day, at(day));
-  for (const w of state.words) state.progress[w.id] = { box: 5, dueDate: '2027-02-01', lastSeen: TODAY, skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
+  for (const w of state.words) state.progress[w.id] = { box: 5, dueDate: '2027-02-01', lastSeen: TODAY, checked: '2027-12-31', skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
   finishPart(state, 'record', TODAY);
   return state;
 }

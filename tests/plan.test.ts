@@ -14,14 +14,14 @@ import { NOW, TODAY } from './helpers';
 
 const MONDAY = '2026-12-28';
 const at = (day: string) => new Date(`${day}T09:00:00`);
-/** The app as it is on a day, with every word from before the plan checked and known, and all homework done. */
+/** The app as it is on a day, with every word from before the plan checked and known, no weekly check, and all homework done. */
 function on(day: string): State {
   const state = emptyState();
   seedStarterWords(state, NOW);
   state.plan = newPlan(TODAY);
   state.plan.homework = Object.fromEntries(HOMEWORK.map((x) => [x.id, partsOf(x).map(() => TODAY)]));
   addUnitWords(state, day, at(day));
-  for (const w of wordsToCheck(state, day)) state.progress[w.id] = { box: 5, dueDate: '2027-02-01', lastSeen: TODAY, skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
+  for (const w of wordsToCheck(state, day)) state.progress[w.id] = { box: 5, dueDate: '2027-02-01', lastSeen: TODAY, checked: '2027-12-31', skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };
   return state;
 }
 const learn = (state: State, day: string) => {

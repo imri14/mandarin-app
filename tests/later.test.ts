@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays } from '../src/lib/dates';
 import { wordsToCheck, wordsToUse } from '../src/lib/goals';
 import { addUnitWords, moveOn, newPlan, UNITS, unitWords } from '../src/lib/plan';
-import { buildKnownSession, buildModeSession, buildSession, dueCount, learnedCount, newWords, weakWords } from '../src/lib/scheduler';
+import { buildKnownSession, buildModeSession, buildSession, dueCount, isFresh, newWords, weakWords } from '../src/lib/scheduler';
 import { emptyState, parseState } from '../src/lib/store';
 import type { State, Word } from '../src/lib/types';
 import { checkedProgress, shelfOf } from '../src/lib/wordCheck';
@@ -50,7 +50,8 @@ describe('starter words that can wait', () => {
     expect(state.progress).toEqual(old.progress);
     expect(state.words.map(({ later, ...w }) => w)).toEqual(old.words);
     expect(state.words.filter((w) => w.later)).toHaveLength(phone().words.filter((w) => w.later).length);
-    expect(learnedCount(state)).toBe(learnedCount(old));
+    const met = (s: State) => s.words.filter((w) => !isFresh(s.progress[w.id])).length;
+    expect(met(state)).toBe(met(old));
     expect(shelfOf(state, find(state, '酸奶'))).toBe('known');
     delete state.progress[find(state, '酸奶').id];
     expect(shelfOf(state, find(state, '酸奶'))).toBe('later');

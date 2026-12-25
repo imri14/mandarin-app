@@ -198,6 +198,23 @@ progress::-moz-progress-bar { background: var(--field); border-radius: 1rem; }
 .counts.yes { color: var(--text); font-weight: 600; }
 .aside { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 1rem 0 0; padding: 0.7rem 0.7rem 0.7rem 1rem; border-radius: 1.1rem; background: var(--card); font-size: 0.96rem; }
 
+/* How far the words and the fluency are */
+.meter { display: flex; height: 0.65rem; border-radius: 1rem; overflow: hidden; background: var(--line); }
+.meter i { flex: none; }
+.meter .sure { background: var(--field); }
+.meter .unproven { background: color-mix(in oklab, var(--field) 35%, transparent); }
+.road { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; }
+.meters { margin-bottom: 1.75rem; }
+.plan .meters { margin-top: 0; }
+.meters > div + div { margin-top: 1.4rem; }
+.meters strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.meters .row { margin-bottom: 0.5rem; }
+.meters details { margin-top: 1rem; }
+.stops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; margin-top: 0.4rem; font-size: 0.82rem; line-height: 1.25; color: var(--muted); }
+.stops .now { color: var(--deep); font-weight: 700; }
+.progressline { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; width: 100%; margin-top: 1rem; padding: 0.7rem 1rem 0.85rem; text-align: left; font-weight: 500; font-size: 0.94rem; }
+.progressline .row { margin-bottom: 0.35rem; }
+
 /* The weak words, before their round */
 main.weak { display: flex; }
 .reasons { flex: 1; display: flex; flex-direction: column; }

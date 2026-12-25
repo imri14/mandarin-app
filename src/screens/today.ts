@@ -8,6 +8,7 @@ import { state } from '../lib/store';
 import { monthDayWays, weekdayWays } from '../lib/timesAndDates';
 import { flower, glyph, lookOf, paint, tile } from '../look';
 import { button, h, icon, plural, SPEAKER } from '../ui';
+import { meterLine } from './meter';
 import { longDate } from './month';
 import { welcome } from './welcome';
 
@@ -103,6 +104,7 @@ export function todayScreen(): HTMLElement {
       h('div', { class: 'sheet' },
         !over && open && h('h2', { class: 'length' }, `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : `, ${minutes} min`}`),
         !over && h('ol', { class: 'path', 'aria-label': 'Today, in order' }, ...list),
+        meterLine(),
         backupLine(today)));
   };
   draw();

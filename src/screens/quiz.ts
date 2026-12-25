@@ -11,11 +11,12 @@ import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
 import { grade, makeQuestion, saidIn, unfinished, type Feedback, type Question } from '../lib/questions';
 import { loadSounds, soundsOf } from '../lib/recordings';
-import { isFresh, updateProgress, type Pick } from '../lib/scheduler';
+import { isFresh, needsWriting, updateProgress, type Outcome, type Pick } from '../lib/scheduler';
 import { canSay, canSpeak, hush, speak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Mode, Progress, Word } from '../lib/types';
 import { checkedProgress } from '../lib/wordCheck';
+import { settle, unsettle, weeklyMinutes } from '../lib/weekly';
 import { activeWords, showMeanings } from '../lib/words';
 import { paint } from '../look';
 import { dropRest, keepRest, type Rest } from '../rounds';
@@ -86,6 +87,10 @@ export function quizScreen(): HTMLElement {
 
   function finish(): void {
     dropRest(part, todayText());
+    if (part === 'weekly') {
+      const day = dayRecord(state, todayText());
+      day.minutes = (day.minutes ?? 0) + weeklyMinutes(results.length);
+    }
     credit(part);
     view.replaceWith(summaryView(results, taught, part));
     scrollTo(0, 0);
@@ -207,6 +212,7 @@ export function quizScreen(): HTMLElement {
       const feedback = grade(state, q, typed);
       const today = todayText();
       record(q, feedback, typed, before, today, retry === 0, helped);
+      if (part === 'weekly') prove(q.itemId, feedback.outcome, retry, helped, today);
       const result: Result = { mode: q.mode, itemId: q.itemId, input: q.input, text: q.text, typed, outcome: feedback.outcome, answer: feedback.answer, say: feedback.say };
       if (retry === 0) {
         results.push(result);
@@ -234,6 +240,10 @@ export function quizScreen(): HTMLElement {
         delete right.canOverrule;
         state.days[today]!.answered--;
         record(q, right, typed, before, today, retry === 0);
+        if (part === 'weekly') {
+          if (!retry) unsettle(state, today);
+          prove(q.itemId, 'correct', retry, false, today);
+        }
         result.outcome = 'correct';
         if (queued) queue.splice(queue.indexOf(queued), 1);
         next();
@@ -376,13 +386,23 @@ function record(q: Question, f: Feedback, typed: string, before: Progress | unde
     // Nothing was typed, so there is no slip to remember.
     ...(f.mistake.detail && !skipped ? { detail: f.mistake.detail } : {}),
   };
-  const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today, helped || q.easy);
+  const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today, helped || q.easy || (!!q.word && q.mode !== 'fromEnglish' && needsWriting(before)));
   // The second try comes right after the answer, so it says nothing about other numbers of that kind.
   if (q.progressId && first) progress.recent = [...(before?.recent ?? []), f.outcome !== 'wrong'].slice(-10);
   // Another word with the same meaning is right too, but it does not show that this one is known.
-  if (q.mode === 'fromEnglish' && f.outcome === 'correct' && f.skills.spelling && !helped) progress.recalled = true;
+  if (q.mode === 'fromEnglish' && f.outcome === 'correct' && f.skills.spelling && !helped) {
+    progress.recalled = true;
+    if (first) progress.checked = today;
+  }
   state.progress[q.progressId ?? q.itemId] = progress;
   count(f.outcome !== 'wrong');
+}
+
+/** In the weekly check the first answer says if a word is in. Later ones come right after the answer was shown. */
+function prove(id: string, outcome: Outcome, retry: number, helped: boolean, today: string): void {
+  if (!retry) settle(state, id, outcome, helped, today);
+  else delete state.progress[id]!.recalled;
+  save();
 }
 
 /** One more answer today. */

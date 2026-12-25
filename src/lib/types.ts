@@ -73,6 +73,8 @@ export interface Progress {
   recent?: boolean[];
   /** Typed right from English at least once. */
   recalled?: boolean;
+  /** The last day it was written from English without help, or asked in the weekly check. */
+  checked?: string;
   skills: Partial<Record<Skill, { right: number; wrong: number }>>;
   recentMistakes: Mistake[];
 }
@@ -116,6 +118,7 @@ export interface SandhiItem {
 export type Part =
   | 'check'
   | 'known'
+  | 'weekly'
   | 'session'
   | 'weak'
   | 'homework'
@@ -142,6 +145,10 @@ export interface Day {
   minutes?: number;
   /** New words taught. */
   taught?: number;
+  /** Words asked in the weekly check. */
+  weekly?: number;
+  /** How many words were known for sure after the last step of the day. */
+  known?: number;
   /** A missed day that an emergency day covers, so that the streak goes on. */
   saved?: boolean;
   /** The conversation of the day, the rounds of it that are done, and the one that was begun. */
@@ -178,6 +185,8 @@ export interface PlanRecord {
   homework?: Record<string, string[]>;
   /** By sentence lesson, the day on which it was finished. */
   lessons?: Record<string, string>;
+  /** By the Sunday it belongs to: how many words a weekly check asked, and how many of them went back to practice. */
+  checks?: Record<string, { asked: number; back: number; done?: boolean }>;
   /** By conversation, its last day, and for each question 1 once it was answered with help and 2 once by ear. */
   conversations?: Record<string, { day: string; turns: number[] }>;
 }

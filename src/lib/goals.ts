@@ -3,11 +3,13 @@ import { CONVERSATIONS, conversationOf, conversationToday, isHeld, levelsOf, loo
 import { addDays, weekStart } from './dates';
 import { homeworkToday, partsToday } from './homework';
 import { lessonToday } from './lessons';
+import { sureWords } from './meter';
 import { dayRecord, daysDone, daysToStart, drillsToday, MONTH_DAYS, MONTH_GOAL, moveOn, PART_MINUTES, phase, strongKinds, UNITS, unitOf, unitWords, weekday, weekIsOver, type Unit } from './plan';
-import { daysToSave, dueCount, isFresh, learnedCount, newWords, streak } from './scheduler';
+import { daysToSave, dueCount, isFresh, newWords, streak } from './scheduler';
 import { TONES_PROGRESS } from './tones';
 import type { Mode, Part, PlanRecord, Round, State, Word } from './types';
 import { weakestKind, weakToday } from './weak';
+import { closeCheck, weeklyMinutes, weeklySize, wordsToProve } from './weekly';
 import { activeWords } from './words';
 
 export interface Dialogue {
@@ -116,6 +118,8 @@ export function beginDay(state: State, today: string, now: Date): void {
     else plan.again = true;
   }
   for (const day of daysToSave(state, today)) dayRecord(state, day).saved = true;
+  // Words from the word check may still come today.
+  if (weekday(today) === 7 && !uncheckedCount(state, today)) closeCheck(state, today);
 }
 
 /** Why these words come now. */
@@ -127,6 +131,22 @@ function weakText(state: State, today: string): string {
   if (!others) return missed > 1 ? `${missed} words you got wrong lately` : 'A word you got wrong lately';
   if (!missed) return `${count(others, 'word')} you don’t know from memory yet`;
   return `${missed} you got wrong lately, and ${others} you don’t know from memory yet`;
+}
+
+/** Few words leave time for the step that the weekly check takes the place of. */
+const SMALL_CHECK = 15;
+/** The weekly check, on Sunday and until it is done. It is no second round on top of `instead` once that is done. */
+function weeklyStep(state: State, today: string, instead: Part): { step: Step; small: boolean } | null {
+  const { done = {}, weekly: asked = 0 } = state.days[today] ?? {};
+  const left = wordsToProve(state, today).length;
+  if (!done.weekly && (!left || done[instead])) return null;
+  // The size of the round stays the same while it is under way.
+  const all = asked + left;
+  const size = done.weekly ? asked : weeklySize(all);
+  const what = done.weekly
+    ? left ? `${count(left, 'word')} left for tomorrow` : 'Every known word checked'
+    : `Are they really in? ${size < all ? `${size} of ${all}` : size} known ${all === 1 ? 'word' : 'words'}, from memory`;
+  return { step: { part: 'weekly', title: 'Weekly word check', what, minutes: weeklyMinutes(size), need: 1, have: Math.min(1, done.weekly ?? 0) }, small: size < SMALL_CHECK };
 }
 
 /** How the last tones went, once there are enough of them. */
@@ -188,7 +208,7 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
   if (phase(plan, today) === 'warmup') {
     return [
       ...(unchecked || done.check ? [check] : []),
-      step('known', 'Words you know', 'Type them, to see which ones stick', 10),
+      weeklyStep(state, today, 'known')?.step ?? step('known', 'Words you know', 'Type them, to see which ones stick', 10),
       weak,
       ...homework,
       ...unlessHomework(numbers),
@@ -199,7 +219,8 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
     ];
   }
 
-  const main = [...(unchecked >= 20 || done.check ? [check] : []), step('session', ...wordsToday(state, today), 10), weak];
+  const weekly = weeklyStep(state, today, 'weak');
+  const main = [...(unchecked >= 20 || done.check ? [check] : []), step('session', ...wordsToday(state, today), 10), ...(weekly ? [weekly.step] : []), ...(!weekly || weekly.small || done.weak ? [weak] : [])];
   if (isShortDay(state, today)) return [...main, ...record, ...lesson];
   const listening = canListen ? step('listening', 'Tones and listening', tonesText(state), 5) : step('listening', 'Meanings', 'What does each word mean?', 5);
   if (plan.minutes === 30) return [...main, ...unlessHomework(listening), ...homework, ...unlessHomework(talk(1)), ...record, ...lesson];
@@ -248,7 +269,7 @@ export function monthTargets(state: State, today: string): Target[] {
   return [
     { title: 'Days with a flower', have: daysDone(state, today), need: MONTH_GOAL, note: `${MONTH_GOAL} of the ${MONTH_DAYS} days make a good month.` },
     { title: 'Conversations you can hold', have: CONVERSATIONS.filter((c) => isHeld(state, c)).length, need: 4, note: 'You understand every question by ear, and you answer it.' },
-    { title: 'Words learned', have: learnedCount(state), need: 200 },
+    { title: 'Words you know', have: sureWords(state).length, need: 200, note: 'You wrote each one from memory.' },
     { title: 'Numbers you know well', have: strong, need: kinds, note: 'Dates, times, phone numbers and more, with nine of ten right.' },
     { title: 'Book lessons finished', have: Math.min(4, plan.unit), need: 4 },
     { title: 'A talk about your day without stopping', have: smooth ? 1 : 0, need: 1 },
@@ -263,11 +284,11 @@ export const MILESTONES: { id: string; title: string; reached: (state: State, to
   { id: 'streak3', title: 'Three days in a row', reached: (s, t) => streak(s, t) >= 3 },
   { id: 'streak7', title: 'A whole week without a gap', reached: (s, t) => streak(s, t) >= 7 },
   { id: 'conversation', title: 'Your first whole conversation', reached: (s) => CONVERSATIONS.some((c) => isHeld(s, c)) },
-  { id: 'words100', title: '100 words learned', reached: (s) => learnedCount(s) >= 100 },
+  { id: 'words100', title: 'You know 100 words', reached: (s) => sureWords(s).length >= 100 },
   { id: 'streak14', title: 'Two weeks without a gap', reached: (s, t) => streak(s, t) >= 14 },
-  { id: 'words150', title: '150 words learned', reached: (s) => learnedCount(s) >= 150 },
+  { id: 'words150', title: 'You know 150 words', reached: (s) => sureWords(s).length >= 150 },
   { id: 'smooth', title: 'A talk without stopping', reached: (s) => Object.values(s.plan?.talks ?? {}).includes(3) },
-  { id: 'words200', title: '200 words learned', reached: (s) => learnedCount(s) >= 200 },
+  { id: 'words200', title: 'You know 200 words', reached: (s) => sureWords(s).length >= 200 },
   { id: 'month', title: '24 days in one month', reached: (s, t) => daysDone(s, t) >= MONTH_GOAL },
 ];
 

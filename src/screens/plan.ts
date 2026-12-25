@@ -4,13 +4,14 @@ import { conversationOf } from '../lib/conversations';
 import { addDays, shortDate } from '../lib/dates';
 import { monthTargets, weekTargets } from '../lib/goals';
 import { homeworkOfWeek, nextPart } from '../lib/homework';
-import { courseLink, dayNumber, flowersSoFar, hoursSoFar, MONTH_DAYS, moveOn, phase, UNITS, unitName, unitOf, unitWords } from '../lib/plan';
+import { courseLink, dayNumber, flowersSoFar, MONTH_DAYS, moveOn, phase, UNITS, unitName, unitOf, unitWords } from '../lib/plan';
 import { streak } from '../lib/scheduler';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { showMeanings } from '../lib/words';
 import { flower, paint } from '../look';
 import { button, foldOut, h, linkRow, pageHead, plural, wordRow } from '../ui';
+import { fluencyMeter, howFluency, wordMeter } from './meter';
 import { monthGrid, targetList } from './month';
 
 /** What to ask a tutor for. It names nobody, because the app is public. */
@@ -27,13 +28,6 @@ const MESSAGE = `Hi! I want to speak more in our lessons. Could we try this for 
 3. When I make a mistake, please say 再说一遍 first, and give me the answer only if I still can’t fix it.
 4. One lesson from the HSK 1 book every week.
 Thank you!`;
-
-/** Hours of practice, from the estimates in the plan. */
-const ROAD: [string, number, number][] = [
-  ['Simple chats', 250, 480],
-  ['Everyday conversation', 500, 950],
-  ['Fluent', 1300, 1900],
-];
 
 const VIDEOS = 'https://www.youtube.com/channel/UCdwdSGQsSbcapDmODtOr58g';
 
@@ -62,7 +56,6 @@ export function planScreen(): HTMLElement {
     const unit = unitOf(plan);
     const next = UNITS[plan.unit + 1];
     const words = unitWords(state, unit);
-    const hours = Math.round(hoursSoFar(state));
     const run = streak(state, today);
     const change = (n: number) => () => {
       moveOn(state, n, today, new Date());
@@ -83,6 +76,7 @@ export function planScreen(): HTMLElement {
           ? `It starts on ${shortDate(plan.start)}. Every day you practise gives you a red flower.`
           : [plural(flowersSoFar(state), 'red flower'), run > 1 && `${run} days in a row`].filter(Boolean).join(', '))),
       h('div', { class: 'sheet' },
+        h('section', { class: 'meters', id: 'progress' }, wordMeter(), fluencyMeter(), howFluency()),
         monthGrid(today),
         now === 'over' && button('Look back', () => go('lookback'), 'primary'),
         h('ul', { class: 'list places' },
@@ -113,10 +107,7 @@ export function planScreen(): HTMLElement {
                 next && button(next.lesson ? `Start Lesson ${next.lesson}` : 'Start the review', change(plan.unit + 1), 'small')),
               h('ol', { class: 'weeks' }, ...UNITS.map((u, i) => h('li', { class: i < plan.unit ? 'done' : i === plan.unit ? 'now' : '' }, h('strong', {}, unitName(u)), h('span', { class: 'muted' }, `${u.talk.topic}. ${u.numbers.focus}.`))))),
             tutorSection(),
-            foldOut('The road to fluent',
-              h('p', {}, `About ${hours} hours of Chinese so far, with the time before this app. These are estimates for a normal learner.`),
-              targetList(ROAD.map(([title, from, to]) => ({ title, have: Math.min(hours, from), need: from, note: `${from} to ${to} hours` }))),
-              h('p', { class: 'muted' }, 'A free extra: ', h('a', { href: VIDEOS, target: '_blank', rel: 'noopener' }, 'videos in slow and clear Chinese'), '. Other voices train your ear for real people.')),
+            h('p', { class: 'muted' }, 'A free extra: ', h('a', { href: VIDEOS, target: '_blank', rel: 'noopener' }, 'videos in slow and clear Chinese'), '. Other voices train your ear for real people.'),
             h('ul', { class: 'list' }, linkRow('How numbers, times and dates work', () => go('numbers')))))));
   };
   draw();

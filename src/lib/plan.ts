@@ -141,9 +141,9 @@ export function moveOn(state: State, unit: number, today: string, now: Date): vo
   addUnitWords(state, today, now);
 }
 
-/** Minutes for finishing a part once. The word check counts its own, because its length differs. Homework has several parts. */
+/** Minutes for finishing a part once. The word checks count their own, because their length differs. Homework has several parts. */
 export const PART_MINUTES: Record<Part, number> = {
-  check: 0, known: 10, session: 10, weak: 10, homework: 4, listening: 5, recall: 10, dialogue: 10, numbers: 5, talk: 5, write: 5, record: 5, lesson: 50, review: 15, extra: 5,
+  check: 0, weekly: 0, known: 10, session: 10, weak: 10, homework: 4, listening: 5, recall: 10, dialogue: 10, numbers: 5, talk: 5, write: 5, record: 5, lesson: 50, review: 15, extra: 5,
 };
 
 export const dayRecord = (state: State, day: string): Day => (state.days[day] ??= { answered: 0, correct: 0, minutes: 0 });
