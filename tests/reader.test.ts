@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cutColumn, findLines, isColumn, join } from '../src/lib/reader/find';
-import { fitOf, judge, locate, matchWords, readLine, secondLook, verdictOf, type Glyph, type Line } from '../src/lib/reader/match';
+import { cutColumn, findLines, isColumn, join, rowsOf } from '../src/lib/reader/find';
+import { fitOf, judge, locate, matchCopies, matchWords, readLine, secondLook, verdictOf, verdictOfCopies, type Glyph, type Line } from '../src/lib/reader/match';
 
 const glyphs = (text: string, sure = 0.95): Glyph[] => [...text].map((char, i, all) => ({ char, sure, at: (i + 0.5) / all.length }));
 const lines = (...texts: string[]) => texts.map((t) => glyphs(t));
@@ -99,6 +99,37 @@ describe('finding the words', () => {
   });
   it('takes a sign that looks the same', () => {
     expect(locate(['十', '二'], glyphs('+=')).hits).toBe(2);
+  });
+});
+
+describe('words that are written three times', () => {
+  const copies = (words: string[], ...texts: string[]) =>
+    matchCopies(words, 3, lines(...texts)).map((all) => all.map((m) => m && `${m.line}: ${m.glyphs.map((g) => (g === null ? '-' : texts[m.line]![g])).join('')}`));
+  it('are found next to each other, also the one that is wrong', () => {
+    expect(copies(['号', '今天'], '号另号', '今天今夫今天')).toEqual([['0: 号', '0: 另', '0: 号'], ['1: 今天', '1: 今夫', '1: 今天']]);
+  });
+  it('are not taken from a longer word', () => {
+    expect(copies(['星期', '星期天'], '星斯星期星期', '星期天星期天星期天')[0]).toEqual(['0: 星斯', '0: 星期', '0: 星期']);
+    expect(copies(['日', '星期日'], '日目日', '星期日星期日星期日')[0]).toEqual(['0: 日', '0: 目', '0: 日']);
+  });
+  it('have an empty place at the end for each that is not there', () => {
+    expect(copies(['号', '休息'], '号号', '休息休息休息')[0]).toEqual(['0: 号', '0: 号', null]);
+  });
+  it('can go on in the next line', () => {
+    expect(copies(['星期天', '休息'], '星期天星期天', '星期天', '休息休息休息')[0]).toEqual(['0: 星期天', '0: 星期天', '1: 星期天']);
+  });
+  it('can be below each other, but then half a word is not enough', () => {
+    expect(copies(['号', '休息'], '号', '号', '号', '休息', '体息', '休息')).toEqual([['0: 号', '1: 号', '2: 号'], ['3: 休息', '5: 休息', null]]);
+  });
+  it('are one row, however far apart they are', () => {
+    const box = (left: number, top: number) => ({ left, top, right: left + 50, bottom: top + 50 });
+    expect(rowsOf([box(400, 5), box(0, 0), box(10, 80), box(200, 2), box(300, 85)])).toEqual([[1, 3, 0], [2, 4]]);
+  });
+  it('make the word right if most can be read, and wrong if one is', () => {
+    expect(verdictOfCopies(['right', 'unsure', 'right'], 3)).toBe('right');
+    expect(verdictOfCopies(['right', 'unsure', 'unsure'], 3)).toBe('unsure');
+    expect(verdictOfCopies(['right', 'right'], 3)).toBe('unsure');
+    expect(verdictOfCopies(['right', 'right', 'wrong'], 3)).toBe('wrong');
   });
 });
 

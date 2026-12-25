@@ -87,13 +87,14 @@ export interface Match {
 /**
  * Which line has which word. The surest ones come first, and a word of which nothing was read gets the line between
  * those of its neighbours, because the words are written in the order of the list. Null for a word that is not there.
+ * With `whole`, each word should have a line for itself, so that 星期 three times is not looked for in 星期天 three times.
  */
-export function matchWords(words: string[], lines: Glyph[][]): (Match | null)[] {
+export function matchWords(words: string[], lines: Glyph[][], whole = false): (Match | null)[] {
   const matches: (Match | null)[] = words.map(() => null);
   const used = lines.map(() => new Set<number>());
   const all = words.flatMap((word, w) => lines.map((line, l) => ({ w, l, size: [...word].length, place: locate([...word], line) })));
   const worth = ({ w, l, size, place }: (typeof all)[number]): number =>
-    place.hits / size
+    place.hits / (whole ? Math.max(size, lines[l]!.length) : size)
     // A line with only this word is better than a part of a longer one, and one in the right place better than another.
     - 0.1 * Math.min(1, (lines[l]!.length - size) / 4)
     - 0.05 * Math.abs(w / words.length - l / Math.max(1, lines.length))
@@ -115,6 +116,41 @@ export function matchWords(words: string[], lines: Glyph[][]): (Match | null)[] 
     from = to;
   }
   return matches;
+}
+
+/**
+ * The same for words that are written several times. Usually all copies of a word are next to each other, so they are
+ * looked for as one long word, and a copy that is wrong or not there is seen by its place. Then the ones that are not
+ * there are looked for in the rest, because a line may have been too short. If most are somewhere else, such as below
+ * each other, each copy is looked for alone. Those that were not found are at the end.
+ */
+export function matchCopies(words: string[], times: number, lines: Glyph[][]): (Match | null)[][] {
+  const matches = matchWords(words.map((word) => word.repeat(times)), lines, true).map((match, w) => {
+    const size = [...words[w]!].length;
+    return Array.from({ length: times }, (_, i): Match | null => {
+      const glyphs = match?.glyphs.slice(i * size, (i + 1) * size) ?? [];
+      return match && glyphs.some((g) => g !== null) ? { line: match.line, glyphs } : null;
+    });
+  });
+  const placeOf = (m: Match | null) => (m ? m.line * 1000 + m.glyphs.find((g) => g !== null)! : Infinity);
+  const inOrder = (copies: (Match | null)[]) => [...copies].sort((a, b) => placeOf(a) - placeOf(b) || 0);
+  /** How many characters of a copy were read right. */
+  const hits = (w: number, m: Match, from = lines) => [...words[w]!].filter((char, i) => m.glyphs[i] !== null && isLike(char, from[m.line]![m.glyphs[i]!]!.char)).length;
+  if (matches.flat().filter((m) => m).length < (words.length * times) / 2) {
+    const each = matchWords(words.flatMap((word) => Array.from({ length: times }, () => word)), lines);
+    // One of two characters may be from another word, because nothing but the character says where it belongs.
+    return words.map((word, w) => inOrder(each.slice(w * times, (w + 1) * times).map((m) => m && (hits(w, m) > [...word].length / 2 ? m : null))));
+  }
+  const used = new Set(matches.flat().flatMap((m) => m?.glyphs.map((g) => `${m.line} ${g}`) ?? []));
+  const rest = lines.map((line, l) => line.flatMap((glyph, at) => (used.has(`${l} ${at}`) ? [] : [{ ...glyph, place: at }])));
+  const gone = matches.flatMap((copies, w) => copies.flatMap((m) => (m ? [] : [w])));
+  matchWords(gone.map((w) => words[w]!), rest).forEach((match, i) => {
+    const w = gone[i]!;
+    // Something that is left over may be anything, so it has to be the whole word.
+    if (!match || hits(w, match, rest) < [...words[w]!].length) return;
+    matches[w]![matches[w]!.indexOf(null)] = { line: match.line, glyphs: match.glyphs.map((g) => rest[match.line]![g!]!.place) };
+  });
+  return matches.map(inOrder);
 }
 
 /**
@@ -161,6 +197,12 @@ export function secondLook(first: CharacterResult, alone: Line): CharacterResult
   const odds = Math.max(0, ...alone.glyphs.map((g) => (isLike(char, g.char) ? g.sure : alone.odds(char, g.at))));
   if (odds >= 0.8) return { char, verdict: 'right' };
   return odds > DOUBT ? { char, verdict: 'unsure' } : first;
+}
+
+/** One wrong copy makes the word wrong. If all are there, two that can be read are enough. */
+export function verdictOfCopies(copies: Verdict[], times: number): Verdict {
+  if (copies.includes('wrong')) return 'wrong';
+  return copies.length === times && copies.filter((v) => v === 'right').length > times / 2 ? 'right' : 'unsure';
 }
 
 /** One wrong character makes the word wrong, and one that cannot be read makes it unsure. */

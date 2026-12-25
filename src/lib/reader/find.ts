@@ -115,6 +115,19 @@ export function join(boxes: Box[]): Box[] {
   return lines.sort((a, b) => a.top + a.bottom - b.top - b.bottom);
 }
 
+/** Which boxes are next to each other, however far apart they are. Each row has their places in the list, from left to right. */
+export function rowsOf(boxes: Box[]): number[][] {
+  const rows: { top: number; bottom: number; all: number[] }[] = [];
+  const middleOf = (i: number) => boxes[i]!.top + boxes[i]!.bottom;
+  for (const i of boxes.map((_, i) => i).sort((a, b) => middleOf(a) - middleOf(b))) {
+    const { top, bottom } = boxes[i]!;
+    const row = rows.at(-1);
+    if (row && Math.min(row.bottom, bottom) - Math.max(row.top, top) > Math.min(row.bottom - row.top, bottom - top) * 0.55) row.all.push(i);
+    else rows.push({ top, bottom, all: [i] });
+  }
+  return rows.map(({ all }) => all.sort((a, b) => boxes[a]!.left - boxes[b]!.left));
+}
+
 /** Where the writing is, line by line from the top. The map says for each point how likely it belongs to some. */
 export function findLines(map: Float32Array, width: number, height: number): Found {
   const all = pieces(map, width, height);

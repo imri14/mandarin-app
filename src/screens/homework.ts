@@ -3,6 +3,7 @@ import { big, readyToDraw } from '../characters';
 import { credit, finish, noPaperButton, todayText } from '../flow';
 import { dayOf, shortDate } from '../lib/dates';
 import { HOMEWORK, homeworkPicks, homeworkToday, lastDay, linesToRead, nextPart, partsLeft, partsOf, talkAnswers, talkQuestions, wordsToCopy, type Homework } from '../lib/homework';
+import { canTakePhoto } from '../lib/paper';
 import type { Line } from '../lib/plan';
 import { loadRecording, saveRecording } from '../lib/recorder';
 import { speak } from '../lib/speech';
@@ -13,34 +14,54 @@ import { dropRest, keepRest, restOf } from '../rounds';
 import { stage } from '../stage';
 import { button, h, py, speakerButton, zh, type Child } from '../ui';
 import { card } from './answers';
+import { canBeRead, photoPage, savePage } from './photo';
 import { player, take } from './take';
 import { lineList, shareButton } from './talk';
 
 /** The tutor asks for 30 to 45 seconds. */
 const TALK_SECONDS = 45;
 
-/** One card after the other. After the last one, this part of the homework is done. */
-function cards(list: (() => Child[])[], line: string, other?: () => HTMLElement): HTMLElement {
+/** The tutor asks for each word three times. */
+const COPIES = 3;
+
+/** One card after the other, and after words that were written, a photo of them. Then this part of the homework is done. */
+function cards(list: (() => Child[])[], line: string, written?: Word[]): HTMLElement {
   const today = todayText();
-  const total = list.length;
+  const photo = canTakePhoto() ? written : undefined;
+  const total = list.length + (photo ? 1 : 0);
   const { view, progress, show } = stage(leave);
+  const end = (line: string): void => {
+    dropRest('homework', today);
+    finish('homework', line);
+  };
+  const askForPhoto = photo && photoPage({
+    words: photo,
+    times: COPIES,
+    optional: true,
+    show(last, ...content) {
+      progress(last ? total : list.length, total);
+      show(h('div', { class: 'tap' }, ...content));
+    },
+    done(results) {
+      if (results) savePage(photo, results, today, () => true);
+      end(results ? `${canBeRead(results)} ${line}` : line);
+    },
+  });
   const open = (at: number): void => {
     const make = list[at];
-    if (!make) {
-      dropRest('homework', today);
-      return finish('homework', line);
-    }
-    progress(at, total);
+    if (!make && !askForPhoto) return end(line);
     // Left in the middle, it goes on from here.
     if (at) keepRest('homework', today, { queue: [], total, finished: at, results: [], taught: [] });
-    show(h('div', { class: 'tap' }, ...make(), h('div', { class: 'onward' }, button(at + 1 < total ? 'Next' : 'Done', () => open(at + 1), 'primary next'), other?.())));
+    if (!make) return askForPhoto!();
+    progress(at, total);
+    show(h('div', { class: 'tap' }, ...make(), h('div', { class: 'onward' }, button(at + 1 < total ? 'Next' : 'Done', () => open(at + 1), 'primary next'), written && noPaperButton())));
   };
   open(restOf('homework', today)?.finished ?? 0);
   return view;
 }
 
 const copyCard = (word: Word): Child[] => [
-  card(word, 'Write it three times on paper'),
+  card(word, 'Write it three times, on a new line'),
   h('p', { class: 'muted center' }, 'Tap it to see it written again.'),
 ];
 
@@ -121,7 +142,7 @@ export function homeworkScreen(): HTMLElement {
   if (part === 'copy') {
     const words = wordsToCopy(state, homework);
     void readyToDraw(words.map((w) => w.hanzi));
-    return cards(words.map((w) => () => copyCard(w)), line, noPaperButton);
+    return cards(words.map((w) => () => copyCard(w)), line, words);
   }
   const { readAlso } = homework;
   return cards([

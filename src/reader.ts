@@ -1,6 +1,6 @@
 import type { InferenceSession, Tensor } from 'onnxruntime-web/wasm';
-import { cutColumn, findLines, isColumn, type Box } from './lib/reader/find';
-import { fitOf, judge, matchWords, readLine, secondLook, verdictOf, type CharacterResult, type Line, type Verdict } from './lib/reader/match';
+import { cutColumn, findLines, isColumn, rowsOf, type Box } from './lib/reader/find';
+import { fitOf, judge, matchCopies, matchWords, readLine, secondLook, verdictOf, verdictOfCopies, type Glyph, type CharacterResult, type Line, type Verdict } from './lib/reader/match';
 
 /**
  * Reads handwriting on a photo. Everything happens on the phone, and the photo goes nowhere.
@@ -122,17 +122,23 @@ function inkOf(page: HTMLCanvasElement, angle: number, box: Box): number[] {
   });
 }
 
+/** One time that a word was written. */
+export interface Copy {
+  verdict: Verdict;
+  characters: CharacterResult[];
+}
 export interface WordResult {
   word: string;
   /** `missing` if the word is not on the photo. */
   verdict: Verdict | 'missing';
-  characters: CharacterResult[];
-  /** The word as it was written. */
+  /** Those that were found, usually one. Null in the place of one that was not. */
+  copies: (Copy | null)[];
+  /** The word as it was written, with all copies that are next to each other. */
   picture?: HTMLCanvasElement;
 }
 
-/** Reads the photo and compares it with the words that should be on it, from top to bottom. */
-export async function checkPhoto(photo: Blob, words: string[]): Promise<WordResult[]> {
+/** Reads the photo and compares it with the words that should be on it, from top to bottom, each of them so many times. */
+export async function checkPhoto(photo: Blob, words: string[], times = 1): Promise<WordResult[]> {
   const { find, read, characters } = await prepareReader();
   const page = await open(photo);
   const scale = Math.min(1, FIND_SIZE / Math.max(page.width, page.height));
@@ -155,19 +161,22 @@ export async function checkPhoto(photo: Blob, words: string[]): Promise<WordResu
     const share = width / line.canvas.width;
     return { glyphs: reading.glyphs.map((g) => ({ ...g, at: g.at * share })), odds: (char, at) => reading.odds(char, at / share) };
   };
+  const wanted = words.flatMap((word) => Array.from({ length: times }, () => word));
   /** The lines of a column. How many there are is what fits the words best. */
   const readColumn = async (box: Box): Promise<[Box, Line][]> => {
     const height = box.bottom - box.top;
     const ink = inkOf(page, angle, box);
     let best = { lines: [[box, await readBox(box)]] as [Box, Line][], worth: 0 };
-    for (let count = 2; count <= words.length + 1; count++) {
+    // A line is not much lower than its longest word is wide, and the box is wider than that.
+    const most = Math.min(words.length + 1, Math.floor((height / (box.right - box.left)) * (Math.max(...words.map((w) => w.length)) + 2)));
+    for (let count = 2; count <= most; count++) {
       const lines: [Box, Line][] = [];
       for (const [from, to] of cutColumn(ink, count) ?? []) {
         const more = (to - from) * 0.12;
         const part = { ...box, top: box.top + ((from - more) / ROWS) * height, bottom: box.top + ((to + more) / ROWS) * height };
         lines.push([part, await readBox(part)]);
       }
-      const worth = fitOf(words, lines.map(([, line]) => line.glyphs));
+      const worth = fitOf(wanted, lines.map(([, line]) => line.glyphs));
       if (worth > best.worth) best = { lines, worth };
       if (worth >= words.join('').length) break;
     }
@@ -178,49 +187,68 @@ export async function checkPhoto(photo: Blob, words: string[]): Promise<WordResu
   const lines = parts.map(([box]) => box);
   const all = parts.map(([, line]) => line);
 
-  const matches = matchWords(words, all.map((l) => l.glyphs));
-  const results: WordResult[] = [];
-  for (const [i, word] of words.entries()) {
-    const match = matches[i];
-    if (!match) {
-      results.push({ word, verdict: 'missing', characters: [...word].map((char) => ({ char, verdict: 'unsure' })) });
-      continue;
-    }
-    const line = all[match.line]!;
-    const box = lines[match.line]!;
+  /** One character that was read, with its line. */
+  type Read = Glyph & { line: number };
+  const single = all.map(({ glyphs }, line): Read[] => glyphs.map((g) => ({ ...g, line })));
+  // Copies may be far apart, and are still one row.
+  const rows = times > 1 ? rowsOf(lines).map((row) => row.flatMap((line) => single[line]!)) : single;
+  const matches = times > 1 ? matchCopies(words, times, rows) : matchWords(words, rows).map((match) => [match]);
+
+  const check = async (char: string, glyph: Read | null): Promise<CharacterResult> => {
+    if (!glyph) return judge(char, null, 0);
+    const line = all[glyph.line]!;
+    const box = lines[glyph.line]!;
     const [length, height] = [box.right - box.left, box.bottom - box.top];
-    const glyphs = match.glyphs.map((g) => (g === null ? null : line.glyphs[g]!));
-    const checked: CharacterResult[] = [];
-    for (const [n, char] of [...word].entries()) {
-      const glyph = glyphs[n]!;
-      let result = judge(char, glyph, glyph ? line.odds(char, glyph.at) : 0);
-      if (glyph && result.verdict !== 'right') {
-        // Once more, alone and with a little more around it, because a stroke may have been cut off.
-        const centre = box.left + glyph.at * length;
-        const next = line.glyphs.map((g) => box.left + g.at * length).filter((x) => x !== centre);
-        const room = 0.6 * height;
-        const alone = await readBox({
-          left: Math.max(centre - room, ...next.filter((x) => x < centre).map((x) => (x + centre) / 2)),
-          right: Math.min(centre + room, ...next.filter((x) => x > centre).map((x) => (x + centre) / 2)),
-          top: box.top - 0.15 * height,
-          bottom: box.bottom + 0.15 * height,
-        });
-        result = secondLook(result, alone);
-      }
-      checked.push(result);
-    }
-    const places = glyphs.flatMap((g) => (g ? [g.at * length] : []));
+    const result = judge(char, glyph, line.odds(char, glyph.at));
+    if (result.verdict === 'right') return result;
+    // Once more, alone and with a little more around it, because a stroke may have been cut off.
+    const centre = box.left + glyph.at * length;
+    const next = line.glyphs.map((g) => box.left + g.at * length).filter((x) => x !== centre);
+    const room = 0.6 * height;
+    const alone = await readBox({
+      left: Math.max(centre - room, ...next.filter((x) => x < centre).map((x) => (x + centre) / 2)),
+      right: Math.min(centre + room, ...next.filter((x) => x > centre).map((x) => (x + centre) / 2)),
+      top: box.top - 0.15 * height,
+      bottom: box.bottom + 0.15 * height,
+    });
+    return secondLook(result, alone);
+  };
+  const pictureOf = (glyphs: (Read | null)[]): HTMLCanvasElement => {
+    const read = glyphs.filter((g) => g !== null);
+    const boxes = read.map((g) => lines[g.line]!);
+    const [left, right] = [Math.min(...boxes.map((b) => b.left)), Math.max(...boxes.map((b) => b.right))];
+    const [top, bottom] = [Math.min(...boxes.map((b) => b.top)), Math.max(...boxes.map((b) => b.bottom))];
+    const height = bottom - top;
+    const places = read.map((g, i) => boxes[i]!.left + g.at * (boxes[i]!.right - boxes[i]!.left));
     const half = height * 0.62;
     const before = glyphs.findIndex((g) => g);
     const after = [...glyphs].reverse().findIndex((g) => g);
-    const picture = cut(page, angle, {
+    return cut(page, angle, {
       // A character that was not found is next to the others.
-      left: Math.max(box.left - height * 0.1, box.left + Math.min(...places) - half - before * height),
-      right: Math.min(box.right + height * 0.1, box.left + Math.max(...places) + half + after * height),
-      top: box.top - height * 0.08,
-      bottom: box.bottom + height * 0.08,
+      left: Math.max(left - height * 0.1, Math.min(...places) - half - before * height),
+      right: Math.min(right + height * 0.1, Math.max(...places) + half + after * height),
+      top: top - height * 0.08,
+      bottom: bottom + height * 0.08,
     }, 160).canvas;
-    results.push({ word, verdict: verdictOf(checked), characters: checked, picture });
+  };
+
+  const results: WordResult[] = [];
+  for (const [w, word] of words.entries()) {
+    const copies: (Copy | null)[] = [];
+    for (const match of matches[w]!) {
+      const characters: CharacterResult[] = [];
+      if (match) for (const [n, char] of [...word].entries()) characters.push(await check(char, match.glyphs[n] === null ? null : rows[match.line]![match.glyphs[n]!]!));
+      copies.push(match && { verdict: verdictOf(characters), characters });
+    }
+    const verdicts = copies.flatMap((c) => c?.verdict ?? []);
+    if (!verdicts.length) {
+      results.push({ word, verdict: 'missing', copies });
+      continue;
+    }
+    // On different rows, one of them is shown, and a wrong one first.
+    const shown = matches[w]![Math.max(0, copies.findIndex((c) => c?.verdict === 'wrong'))] ?? matches[w]!.find((m) => m)!;
+    const picture = pictureOf(matches[w]!.flatMap((m) => (m?.line === shown.line ? m.glyphs.map((g) => (g === null ? null : rows[m.line]![g]!)) : [])));
+    results.push({ word, verdict: verdictOfCopies(verdicts, times), copies, picture });
   }
   return results;
 }
