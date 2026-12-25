@@ -1,5 +1,6 @@
 import { go, leave } from '../app';
 import { todayText } from '../flow';
+import { fetchSound } from '../lib/recordings';
 import { save, state } from '../lib/store';
 import { addListening } from '../lib/time';
 import { canWalk, joined, partAt, walk, wordsToHear, type Walk } from '../lib/walk';
@@ -49,7 +50,10 @@ export function walkLine(): HTMLElement | null {
     icon(ICONS.next));
 }
 
-const load = (address: string): Promise<ArrayBuffer | null> => fetch(address).then((answer) => (answer.ok ? answer.arrayBuffer() : null)).catch(() => null);
+/** With a bad connection a sound can take forever, and all others would wait for it. */
+const PATIENCE = 8000;
+const load = (address: string): Promise<ArrayBuffer | null> =>
+  Promise.race([fetchSound(address).then((answer) => answer?.arrayBuffer() ?? null).catch(() => null), new Promise<null>((done) => setTimeout(done, PATIENCE, null))]);
 /** The iPhone app says whether it can go on with the phone locked. A browser can. */
 const goesOnLocked = (): boolean => {
   const { phone } = globalThis as { phone?: { locked?: boolean } };
@@ -92,7 +96,7 @@ export function walkScreen(): HTMLElement {
     if (gone) return;
     if (!made) {
       switchIt.hidden = note.hidden = true;
-      return now.replaceChildren(h('p', {}, 'The sounds are not here yet. Open the app once with Wi-Fi, and try again in a few minutes.'));
+      return now.replaceChildren(h('p', {}, 'The sounds are not on this phone yet. Try again when you are online.'));
     }
     address = URL.createObjectURL(made.sound);
     sound.src = address;
