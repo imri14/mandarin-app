@@ -27,7 +27,7 @@ export function linger(body: HTMLElement, next: () => void, { time = 900, voice,
   const hurry = () => performance.now() - from > TWICE && go();
   body.classList.add('solved');
   body.addEventListener('click', hurry);
-  void Promise.all([wait(time), voice && Promise.race([voice, wait(1500 + 450 * [...said].length)])]).then(go);
+  void Promise.all([wait(time), voice && Promise.race([voice, wait(4500 + 450 * [...said].length)])]).then(go);
   return hurry;
 }
 

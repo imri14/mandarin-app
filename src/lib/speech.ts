@@ -1,5 +1,5 @@
 import { hasHan } from './pinyin';
-import { hasSounds, playSounds, soundsOf, soundsWork, stopSounds } from './recordings';
+import { hasSounds, isPlaying, playSounds, soundsOf, soundsWork, stopSounds } from './recordings';
 
 let voice: SpeechSynthesisVoice | null = null;
 const listeners = new Set<() => void>();
@@ -44,16 +44,39 @@ interface How {
   /** A person in a dialogue. */
   who?: number | undefined;
 }
+/** What is being said. */
+let now: { what: string; over: Promise<void> } | null = null;
+/** Only the newest text is said. */
+let turn = 0;
+/** A short silence between a text that is cut off and the next one, or two voices seem to talk into each other. */
+const GAP = 200;
+let cutAt = -GAP;
+
 /**
  * Plays the sound files of a text, or lets the phone's voice say it. Ends when the sound does.
+ * A sound that is playing is not begun again, for example when a card is turned while its word is heard.
  * An iPhone in silent mode plays sound files, but its voice is silent then, and no page can notice that.
  */
-export async function speak(text: string, { rate = NORMAL, who }: How = {}): Promise<void> {
+export function speak(text: string, { rate = NORMAL, who }: How = {}): Promise<void> {
+  const what = [text, rate, who].join();
+  if (now?.what === what && isPlaying()) return now.over;
   hush();
+  const mine = turn;
+  const over = say(text, rate, who, () => mine === turn).then(() => {
+    if (mine === turn) now = null;
+  });
+  now = { what, over };
+  return over;
+}
+
+async function say(text: string, rate: number, who: number | undefined, isNewest: () => boolean): Promise<void> {
+  const left = cutAt + GAP - performance.now();
+  if (left > 0) await new Promise((go) => setTimeout(go, left));
+  if (!isNewest()) return;
   const sounds = soundsWork() ? soundsOf(text, who) : [];
   if (sounds.length && (await playSounds(sounds, rate / NORMAL))) return;
   // The phone would read pinyin as English.
-  if (!voice || !hasHan(text)) return;
+  if (!isNewest() || !voice || !hasHan(text)) return;
   const said = new SpeechSynthesisUtterance(text);
   said.voice = voice;
   said.lang = 'zh-CN';
@@ -68,7 +91,11 @@ export async function speak(text: string, { rate = NORMAL, who }: How = {}): Pro
 }
 
 export function hush(): void {
-  stopSounds();
+  turn++;
+  now = null;
+  if (stopSounds()) cutAt = performance.now();
   // Some browsers drop the next word if this is called while nothing is playing.
-  if (voice && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+  if (!voice || !(speechSynthesis.speaking || speechSynthesis.pending)) return;
+  speechSynthesis.cancel();
+  cutAt = performance.now();
 }

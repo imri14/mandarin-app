@@ -77,9 +77,11 @@ export function soundsOf(text: string, voice?: number): string[] {
 const player = 'Audio' in globalThis ? new Audio() : null;
 /** The clock of a sound is looked at this often. If it stands still, the sound is over or has never started. */
 const LOOK = 1000;
+/** Headphones and cars need a moment before they play anything. */
+const STARTING = 3000;
 /** Time to load a sound that is not in memory yet. */
-const LOADING = 2500;
-/** After this many that did not start, the phone's voice says everything at once. */
+const LOADING = 4000;
+/** After this many that did not start, the phone's voice says everything at once. A file that is missing does not count. */
 const ENOUGH_MISSES = 2;
 let misses = 0;
 /** Sounds that are in memory. While one is loading, this is its address. */
@@ -92,9 +94,25 @@ let turn = 0;
 export const soundsWork = (): boolean => player !== null && misses < ENOUGH_MISSES;
 /** With them the app can say everything that is its own. Only words that were added by hand need the phone's voice. */
 export const hasSounds = (): boolean => player !== null && SAID.size > 0;
-export function stopSounds(): void {
+export const isPlaying = (): boolean => !!player && !player.paused;
+/** Says whether something was heard until now. */
+export function stopSounds(): boolean {
+  const heard = isPlaying() && player!.currentTime > 0;
   turn++;
   end(true);
+  return heard;
+}
+
+/** The iPhone app brings its files along and gets new sounds only over Wi-Fi. Until then, they are played from the site. */
+const SITE = 'https://imri14.github.io/mandarin-app/';
+const onSite = (address: string): string | null => (address.startsWith('audio/') && !/^https?:$/.test(globalThis.location?.protocol ?? 'http:') ? SITE + address : null);
+/** Null if there is no such sound, or no connection. */
+export async function fetchSound(address: string): Promise<Response | null> {
+  for (const from of [address, onSite(address)]) {
+    const answer = from && (await fetch(from).catch(() => null));
+    if (answer && answer.ok) return answer;
+  }
+  return null;
 }
 
 /** False if one of them did not start. When something else is said they end early, and that is no failure. */
@@ -122,17 +140,25 @@ function play(address: string, speed: number): Promise<boolean> {
       misses = heard ? 0 : misses + 1;
       end(heard);
     };
+    const inMemory = loaded.get(address) !== address && loaded.has(address);
     // Some phones say that a sound is playing when there is only silence, and some forget to say that it is over.
     let at = 0;
+    let patience = inMemory ? STARTING : LOADING;
     const lookAgain = () => {
-      if (sound.currentTime <= at) return finish(at > 0);
+      patience -= LOOK;
+      if (sound.currentTime <= at && (at || patience <= 0)) return finish(at > 0);
       at = sound.currentTime;
       look = setTimeout(lookAgain, LOOK);
     };
-    const inMemory = loaded.get(address) !== address && loaded.has(address);
-    let look = setTimeout(lookAgain, inMemory ? LOOK : LOADING);
+    let look = setTimeout(lookAgain, LOOK);
     sound.onended = () => finish(true);
-    sound.onerror = () => finish(false);
+    let elsewhere = inMemory ? null : onSite(address);
+    sound.onerror = () => {
+      if (!elsewhere) return end(false);
+      patience = LOADING;
+      begin(elsewhere);
+      elsewhere = null;
+    };
     let resumed = false;
     // A call or another app can stop it, and on some iPhones the phone's voice does.
     sound.onpause = () => {
@@ -141,10 +167,13 @@ function play(address: string, speed: number): Promise<boolean> {
       start();
     };
     const start = () => void sound.play().catch(() => {});
-    sound.src = loaded.get(address) ?? address;
-    // A new source goes back to the default speed, so that is what has to change.
-    sound.defaultPlaybackRate = sound.playbackRate = speed;
-    start();
+    const begin = (from: string) => {
+      sound.src = from;
+      // A new source goes back to the default speed, so that is what has to change.
+      sound.defaultPlaybackRate = sound.playbackRate = speed;
+      start();
+    };
+    begin(loaded.get(address) ?? address);
   });
 }
 
@@ -166,8 +195,8 @@ export function loadSounds(sounds: string[]): void {
   for (const address of sounds) {
     if (loaded.has(address)) continue;
     loaded.set(address, address);
-    void fetch(address)
-      .then((answer) => (answer.ok ? answer.blob() : Promise.reject()))
+    void fetchSound(address)
+      .then((answer) => answer?.blob() ?? Promise.reject())
       .then((sound) => loaded.set(address, URL.createObjectURL(sound)))
       .catch(() => loaded.delete(address));
   }

@@ -130,7 +130,7 @@ it('plays two sounds one after the other, at the speed that is asked for', async
   // Something else in between, and the second one does not come.
   void speak('本，女');
   void speak('学生');
-  await vi.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(200);
   expect(heard.slice(2)).toEqual(['audio/ben3.mp3', 'audio/xue2sheng0.mp3']);
   expect(player.playbackRate).toBe(1);
 });
@@ -155,13 +155,12 @@ it('lets the phone say a word once if its recording does not start', async () =>
   const { speak } = await open();
   starts = isSilent;
   void speak('本');
-  await vi.advanceTimersByTimeAsync(2490);
+  await vi.advanceTimersByTimeAsync(3900);
   expect(heard).toEqual([]);
   await vi.advanceTimersByTimeAsync(9000);
   expect(heard).toEqual(['(本)']);
   expect(player.paused).toBe(true);
   void speak('女');
-  player.onerror!();
   await vi.advanceTimersByTimeAsync(9000);
   expect(heard).toEqual(['(本)', '(女)']);
   // After two of them there is no more waiting, until the app is opened again.
@@ -235,5 +234,87 @@ it('has a round in memory before it is needed', async () => {
   expect(asked).toEqual(['audio/ben3.mp3', 'audio/nv3.mp3', 'audio/nv3.mp3']);
   void speak('本');
   void speak('女');
+  await vi.advanceTimersByTimeAsync(200);
   expect(heard).toEqual(['blob:ben3', 'audio/nv3.mp3']);
+});
+
+it('leaves a short silence after a word that is cut off, and none after one that was heard to its end', async () => {
+  const { speak } = await open();
+  void speak('本');
+  await vi.advanceTimersByTimeAsync(300);
+  void speak('女');
+  expect(player.paused).toBe(true);
+  await vi.advanceTimersByTimeAsync(190);
+  expect(heard).toEqual(['audio/ben3.mp3']);
+  await vi.advanceTimersByTimeAsync(10);
+  expect(heard).toEqual(['audio/ben3.mp3', 'audio/nv3.mp3']);
+  ends();
+  await vi.advanceTimersByTimeAsync(0);
+  void speak('学生');
+  expect(heard).toHaveLength(3);
+  // Only the newest one is said when several come during that silence.
+  void speak('本');
+  void speak('女');
+  void speak('本');
+  await vi.advanceTimersByTimeAsync(500);
+  expect(heard.slice(3)).toEqual(['audio/ben3.mp3']);
+});
+
+it('does not begin a word again while it is being said', async () => {
+  const { speak } = await open();
+  const over = vi.fn();
+  void speak('本');
+  await vi.advanceTimersByTimeAsync(300);
+  void speak('本').then(over);
+  expect([player.play.mock.calls.length, player.paused]).toEqual([1, false]);
+  ends();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(over).toHaveBeenCalled();
+  void speak('本');
+  // Slower is another way to say it.
+  void speak('本', { rate: 0.4 });
+  await vi.advanceTimersByTimeAsync(200);
+  expect(heard).toHaveLength(3);
+});
+
+it('waits for headphones that need a moment, without the phone talking into it', async () => {
+  const { loadSounds, speak } = await open();
+  vi.stubGlobal('fetch', async () => ({ ok: true, blob: async () => new Blob(['sound']) }));
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:ben3');
+  loadSounds(['audio/ben3.mp3']);
+  await vi.advanceTimersByTimeAsync(0);
+  starts = isSilent;
+  void speak('本');
+  await vi.advanceTimersByTimeAsync(1800);
+  works(player);
+  await vi.advanceTimersByTimeAsync(900);
+  ends();
+  await vi.advanceTimersByTimeAsync(9000);
+  expect(heard).toEqual(['blob:ben3']);
+});
+
+it('gets a sound from the site if the iPhone app does not have it yet', async () => {
+  const { loadSounds, speak } = await open();
+  const site = 'https://imri14.github.io/mandarin-app/audio/';
+  vi.stubGlobal('location', { protocol: 'mandarin:' });
+  // Without a connection too, a missing file says nothing about the others.
+  for (let i = 0; i < 3; i++) {
+    void speak('本');
+    player.onerror!();
+    player.onerror!();
+    await vi.advanceTimersByTimeAsync(300);
+  }
+  expect(heard).toEqual([0, 1, 2].flatMap(() => ['audio/ben3.mp3', `${site}ben3.mp3`, '(本)']));
+  const asked: string[] = [];
+  vi.stubGlobal('fetch', async (address: string) => {
+    asked.push(address);
+    return address.startsWith('https:') ? { ok: true, blob: async () => new Blob(['sound']) } : { ok: false };
+  });
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:nv3');
+  loadSounds(['audio/nv3.mp3']);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(asked).toEqual(['audio/nv3.mp3', `${site}nv3.mp3`]);
+  await vi.advanceTimersByTimeAsync(9000);
+  void speak('女');
+  expect(heard.at(-1)).toBe('blob:nv3');
 });
