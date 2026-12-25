@@ -611,6 +611,22 @@ rt { font-family: Onest, system-ui, sans-serif; font-size: 0.72em; line-height: 
 .sideways > * { flex: none; }
 .chips .py, .chips small { font-size: 0.8rem; color: var(--muted); }
 .chips .used { background: var(--good-bg); box-shadow: inset 0 0 0 2px var(--good); }
+/* What was said, and what it sounded like */
+.heard { margin: 0; font-size: clamp(1.7rem, 8vw, 2.2rem); line-height: 1.9; text-align: center; text-wrap: balance; }
+.heard .whole { display: inline-block; }
+.heard rt { font-size: 0.42em; color: var(--muted); }
+.heard .off { color: var(--bad); }
+.heard .off rt { color: inherit; font-weight: 700; }
+.slips { list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; gap: 0.3rem; justify-items: center; }
+.slips li { display: flex; align-items: baseline; gap: 0.5rem; }
+.slips .zh { font-size: 1.35rem; color: var(--bad); }
+.slips .py { font-weight: 700; }
+.say-it > .with-icon { width: 100%; justify-content: center; }
+.say-it > .notice { margin-top: 0; }
+.heard-answers > * { margin-bottom: 0.7rem; }
+.written .heard { display: block; font-size: 1.6rem; text-align: left; color: inherit; font-weight: inherit; }
+.written .slips { justify-items: start; }
+.written > p > span { flex: 1; }
 /* Words on paper, and how they should look */
 .pages { list-style: none; margin: 0.6rem 0 1rem; padding: 0; display: grid; gap: 0.7rem; }
 .written { --sign: var(--deep); padding: 0.7rem 0.8rem 0.8rem; border-radius: 1.1rem; background: var(--card); }

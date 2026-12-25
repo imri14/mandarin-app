@@ -2,10 +2,10 @@ import { app, go, leave, startSession } from '../app';
 import { big, readyToDraw } from '../characters';
 import { credit, finish, noPaperButton, todayText } from '../flow';
 import { dayOf, shortDate } from '../lib/dates';
-import { HOMEWORK, homeworkPicks, homeworkToday, lastDay, linesToRead, nextPart, partsLeft, partsOf, talkAnswers, talkQuestions, wordsToCopy, type Homework } from '../lib/homework';
+import { answersToTalk, HOMEWORK, homeworkPicks, homeworkToday, lastDay, linesToRead, nextPart, partsLeft, partsOf, talkAnswers, talkQuestions, wordsToCopy, type Homework } from '../lib/homework';
 import { canTakePhoto } from '../lib/paper';
 import type { Line } from '../lib/plan';
-import { loadRecording, saveRecording } from '../lib/recorder';
+import { canRecord, loadRecording, saveRecording } from '../lib/recorder';
 import { speak } from '../lib/speech';
 import { state } from '../lib/store';
 import type { Word } from '../lib/types';
@@ -15,6 +15,7 @@ import { stage } from '../stage';
 import { button, h, py, speakerButton, zh, type Child } from '../ui';
 import { card } from './answers';
 import { canBeRead, photoPage, savePage } from './photo';
+import { heardAnswers, sayIt } from './hear';
 import { player, take } from './take';
 import { lineList, shareButton } from './talk';
 
@@ -25,7 +26,7 @@ const TALK_SECONDS = 45;
 const COPIES = 3;
 
 /** One card after the other, and after words that were written, a photo of them. Then this part of the homework is done. */
-function cards(list: (() => Child[])[], line: string, written?: Word[]): HTMLElement {
+function cards(list: ((next: HTMLButtonElement) => Child[])[], line: string, written?: Word[]): HTMLElement {
   const today = todayText();
   const photo = canTakePhoto() ? written : undefined;
   const total = list.length + (photo ? 1 : 0);
@@ -54,7 +55,8 @@ function cards(list: (() => Child[])[], line: string, written?: Word[]): HTMLEle
     if (at) keepRest('homework', today, { queue: [], total, finished: at, results: [], taught: [] });
     if (!make) return askForPhoto!();
     progress(at, total);
-    show(h('div', { class: 'tap' }, ...make(), h('div', { class: 'onward' }, button(at + 1 < total ? 'Next' : 'Done', () => open(at + 1), 'primary next'), written && noPaperButton())));
+    const next = button(at + 1 < total ? 'Next' : 'Done', () => open(at + 1), 'primary next');
+    show(h('div', { class: 'tap' }, ...make(next), h('div', { class: 'onward' }, next, written && noPaperButton())));
   };
   open(restOf('homework', today)?.finished ?? 0);
   return view;
@@ -65,14 +67,19 @@ const copyCard = (word: Word): Child[] => [
   h('p', { class: 'muted center' }, 'Tap it to see it written again.'),
 ];
 
-function readCard({ hanzi, pinyin, english }: Line): Child[] {
+/** A sentence to read. It can be recorded, and then the app says what was right. */
+function readCard(line: Line, next: HTMLButtonElement): Child[] {
+  const { hanzi, pinyin, english } = line;
   void speak(hanzi);
-  return [h('section', { class: 'prompt card' },
+  const card = h('section', { class: 'prompt card' },
     h('p', { class: 'ask' }, 'Read it out loud three times'),
     big(hanzi),
     py(pinyin, 'under', hanzi),
     h('p', { class: 'muted' }, english),
-    speakerButton(hanzi, 'large'))];
+    speakerButton(hanzi, 'large'));
+  if (!canRecord()) return [card];
+  next.className = 'quiet next';
+  return [card, sayIt({ line, card, enough: () => (next.className = 'primary next') })];
 }
 
 /**
@@ -105,7 +112,7 @@ function talk(homework: Homework, line: string): HTMLElement {
     sound && player(sound, 'Your answers'),
     sound && shareButton(sound, `homework-${day}`, 'Send it to your tutor'),
     h('h2', {}, `Right answers for ${shortDate(day)}`),
-    lineList(talkAnswers(homework, day)),
+    sound ? heardAnswers(sound, answersToTalk(homework, day)) : lineList(talkAnswers(homework, day)),
     button('Record it again', record, 'quiet'),
     over && homework.questions ? onward('Ask me the questions again', again) : onward('Done', () => finish('homework', line, 0)));
 
@@ -146,7 +153,7 @@ export function homeworkScreen(): HTMLElement {
   }
   const { readAlso } = homework;
   return cards([
-    ...linesToRead(homework).map((l) => () => readCard(l)),
+    ...linesToRead(homework).map((l) => (next: HTMLButtonElement) => readCard(l, next)),
     ...(readAlso ? [() => [h('section', { class: 'prompt card' }, h('p', { class: 'ask' }, 'Read this out loud three times too'), h('p', { class: 'text' }, readAlso))]] : []),
   ], line);
 }

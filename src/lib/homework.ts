@@ -81,7 +81,9 @@ function onDay(text: string, today: string): Line {
   return { hanzi: fill(hanzi, ([a]) => a.hanzi), pinyin: fill(pinyin, ([a]) => a.pinyin), english: fill(english, ([, e]) => e) };
 }
 export const talkQuestions = ({ talk }: Homework): Line[] => talk.map(([question]) => readLine(question!));
-export const talkAnswers = ({ talk }: Homework, today: string): Line[] => talk.flatMap(([, ...answers]) => answers.map((a) => onDay(a, today)));
+/** The right answers to each question. */
+export const answersToTalk = ({ talk }: Homework, today: string): Line[][] => talk.map(([, ...answers]) => answers.map((a) => onDay(a, today)));
+export const talkAnswers = (homework: Homework, today: string): Line[] => answersToTalk(homework, today).flat();
 
 /** As they are on the learner's own list. */
 export const wordsToCopy = (state: State, { copy = [] }: Homework): Word[] => copy.flatMap((hanzi) => state.words.find((w) => w.hanzi === hanzi) ?? []);

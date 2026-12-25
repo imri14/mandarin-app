@@ -11,6 +11,7 @@ import { paint } from '../look';
 import { lineToRead } from '../reading';
 import { stage, wait } from '../stage';
 import { askToStop, button, h, icon, ICONS, plural, py, SPEAKER, zh } from '../ui';
+import { heardAnswers, SWITCH } from './hear';
 import { lineList } from './talk';
 
 /** The two people to talk to: their pictures and names. */
@@ -22,8 +23,6 @@ const PEOPLE = [
 const NEXT_WORDS = 6;
 /** The longest answer, in seconds. */
 const LONGEST = 30;
-/** After a recording, a phone needs a moment before it plays sound as loud as before. */
-const SWITCH = 250;
 /** Without a microphone, or if it may not be used, the answers are not recorded. */
 let noMic = false;
 
@@ -177,7 +176,7 @@ export function conversationScreen(): HTMLElement {
         (sound || (byEar && says)) && h('div', { class: 'talked' },
           byEar && says && bubble(readLine(says)),
           sound && h('button', { type: 'button', class: 'said', onclick: () => void both() }, h('div', { class: 'bubble other mine' }, icon(SPEAKER), 'Hear both again'))),
-        lineList(lines)),
+        sound ? heardAnswers(sound, [lines]) : lineList(lines)),
       h('p', { class: 'muted center' }, 'Did you say something like this?'),
       h('div', { class: 'row halves' }, button('Not yet', () => answer(false)), button('Yes', () => answer(true), 'primary'))));
     void both();

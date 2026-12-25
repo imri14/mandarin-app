@@ -170,6 +170,14 @@ It answers whether somebody could read the character, and not whether every stro
 
 The models are PP-OCRv6 small of [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), under the Apache License 2.0. `reader/make-models.py` makes them smaller: only common characters, and half the precision. A job in the repository runs it. They are in `audio/`, because the iPhone app loads that folder last and only over Wi-Fi.
 
+## Checking what you say
+
+When a sentence of the homework is read out loud, it can be recorded, and the app says which syllables were right and what the others sounded like. The talk at the end of the homework and the answers in a conversation are checked too: the app finds each answer in the recording. An answer that was said in another way is not called wrong.
+
+The recording stays on the phone. A small model in `public/audio/ear` hears it, with the same engine as the one for handwriting. It writes down sounds with their tones and not characters. The app lays the right line over the recording, and looks at each syllable whether another tone or another sound fits clearly better. Because the model expects the words it knows, it can miss a wrong tone. So a second, very small net looks only at how high the voice is. `src/ear.ts` runs them, and `src/lib/ear` has the parts that can be tested without a recording. How well it works, and how the net was made, is in `ear/README.md`.
+
+The model comes from [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), under the Apache License 2.0. `ear/make-models.py` gets it, and a job in the repository runs that.
+
 ## Change the content
 
 The files are in `src/data`. Run `npm test` after an edit: it checks that the pinyin fits the characters.

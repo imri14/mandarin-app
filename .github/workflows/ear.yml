@@ -1,0 +1,36 @@
+name: Get the model that hears
+# Puts the small model that hears Mandarin on main and publishes the app again. See "Checking what you say" in the README.
+on:
+  push:
+    branches: [main]
+    paths: ['ear/**', '.github/workflows/ear.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: ear
+jobs:
+  ear:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python ear/make-models.py .
+      - run: cp /usr/share/common-licenses/Apache-2.0 public/audio/ear/LICENSE.txt
+      - name: Put new files on main
+        run: |
+          git add public/audio/ear
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -m 'Add the model that hears Mandarin'
+          git pull --rebase
+          git push
+          gh workflow run deploy.yml
+        env:
+          GH_TOKEN: ${{ github.token }}

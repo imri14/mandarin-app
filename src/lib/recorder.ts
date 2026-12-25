@@ -40,9 +40,10 @@ export interface Recording {
   stop: () => Promise<Blob | null>;
 }
 
+export const canRecord = (): boolean => 'MediaRecorder' in globalThis && !!navigator.mediaDevices;
 /** Null without a microphone, or when it may not be used. */
 export async function record(): Promise<Recording | null> {
-  if (!('MediaRecorder' in globalThis) || !navigator.mediaDevices) return null;
+  if (!canRecord()) return null;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const recorder = new MediaRecorder(stream);

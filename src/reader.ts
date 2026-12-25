@@ -1,13 +1,9 @@
 import type { InferenceSession, Tensor } from 'onnxruntime-web/wasm';
+import { load, once, openModels } from './engine';
 import { cutColumn, findLines, isColumn, rowsOf, type Box } from './lib/reader/find';
 import { fitOf, judge, matchCopies, matchWords, readLine, secondLook, verdictOf, verdictOfCopies, type Glyph, type CharacterResult, type Line, type Verdict } from './lib/reader/match';
 
-/**
- * Reads handwriting on a photo. Everything happens on the phone, and the photo goes nowhere.
- * The files are in `audio/`, because the iPhone app loads that folder last and only over Wi-Fi.
- */
-const FOLDER = `${import.meta.env.BASE_URL}audio/reader/`;
-
+/** Reads handwriting on a photo. Everything happens on the phone, and the photo goes nowhere. */
 type Run = (data: Float32Array, height: number, width: number) => Promise<Tensor>;
 interface Reader {
   find: Run;
@@ -15,37 +11,13 @@ interface Reader {
   characters: string[];
 }
 
-const load = async (name: string): Promise<Response> => {
-  const answer = await fetch(FOLDER + name);
-  if (!answer.ok) throw new Error(`${name} is not there`);
-  return answer;
-};
-
-let reader: Promise<Reader> | null = null;
 /** Loads everything that is needed, once. It can be called early, so that nobody has to wait for it later. */
-export function prepareReader(): Promise<Reader> {
-  reader ??= start().catch((error: unknown) => {
-    // The next time it tries again.
-    reader = null;
-    throw error;
-  });
-  return reader;
-}
-
-async function start(): Promise<Reader> {
-  const ort = await import('onnxruntime-web/wasm');
-  const [engine, find, read, characters] = await Promise.all([
-    ...['engine.wasm', 'find.onnx', 'read.onnx'].map(async (name) => (await load(name)).arrayBuffer()),
-    load('characters.txt').then((answer) => answer.text()),
-  ] as [Promise<ArrayBuffer>, Promise<ArrayBuffer>, Promise<ArrayBuffer>, Promise<string>]);
-  // More than one thread needs headers that GitHub Pages does not send.
-  Object.assign(ort.env.wasm, { numThreads: 1, wasmBinary: engine });
-  const runner = async (model: ArrayBuffer): Promise<Run> => {
-    const session: InferenceSession = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
-    return async (data, height, width) => (await session.run({ x: new ort.Tensor('float32', data, [1, 3, height, width]) }))[session.outputNames[0]!] as Tensor;
-  };
-  return { find: await runner(find), read: await runner(read), characters: [...characters] };
-}
+export const prepareReader = once(async (): Promise<Reader> => {
+  const [[ort, find, read], characters] = await Promise.all([openModels('reader/find.onnx', 'reader/read.onnx'), load('reader/characters.txt').then((answer) => answer.text())]);
+  const runner = (session: InferenceSession | undefined): Run => async (data, height, width) =>
+    (await session!.run({ x: new ort.Tensor('float32', data, [1, 3, height, width]) }))[session!.outputNames[0]!] as Tensor;
+  return { find: runner(find), read: runner(read), characters: [...characters] };
+});
 
 export const canvas = (width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
   const element = document.createElement('canvas');
