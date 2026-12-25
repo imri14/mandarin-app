@@ -1,48 +1,98 @@
 import files from '../data/recordings.json';
+import said from '../data/said.json';
 import { pinyinKey } from './pinyin';
+import { hash } from './random';
 import { state } from './store';
 import { EXTRA } from './tones';
 
 /** Words said by real people, in public/audio. Each file is named after its pinyin: 本 is ben3. */
 const RECORDED = new Set(files);
-const address = (name: string): string => `audio/${name}.mp3`;
+/** Everything else is said by a computer, in public/audio/said. voices/README.md tells how these files are made. */
+const SAID = new Set<string>(said);
 
-/** The recording of a word. Null if there is none, or if the word has two readings, because it could be either. */
-export function recordingOf(text: string): string | null {
-  const readings = [
-    ...state.words.filter((w) => w.hanzi === text).map((w) => w.pinyin),
-    ...EXTRA.map((x) => x.split('/')).filter(([hanzi]) => hanzi === text).map(([, pinyin]) => pinyin!),
-  ];
-  const [name = '', ...others] = new Set(readings.map((pinyin) => pinyinKey(pinyin, text)));
-  return RECORDED.has(name) && !others.length ? name : null;
+/** The computer has four voices: a woman, a man, another woman and another man. A text always has the same one. */
+export const VOICES = 4;
+/** 我是学生。 and 我是学生 sound the same. */
+const bare = (text: string): string => text.replace(/[。？！]$/, '');
+export const voiceOf = (text: string): number => hash(bare(text)) % VOICES;
+/** The two people in a dialogue. */
+export const SPEAKERS: Record<string, number> = { A: 0, B: 1 };
+
+const nameOf = ({ hanzi, pinyin }: { hanzi: string; pinyin: string }): string => pinyinKey(pinyin, hanzi);
+export const isRecorded = (word: { hanzi: string; pinyin: string }): boolean => RECORDED.has(nameOf(word));
+export const fileOf = (text: string, voice = voiceOf(text)): string => hash(`${voice} ${bare(text)}`).toString(36);
+
+/** How a word is read. A reading that is kept for later does not count if there is another one. */
+function readingsOf(text: string): string[] {
+  const words = state.words.filter((w) => w.hanzi === text);
+  const now = words.filter((w) => !w.later);
+  const extra = EXTRA.map((x) => x.split('/')).filter(([hanzi]) => hanzi === text).map(([hanzi, pinyin]) => nameOf({ hanzi: hanzi!, pinyin: pinyin! }));
+  return [...new Set([...(now.length ? now : words).map(nameOf), ...extra])];
+}
+/** A word by a real person. */
+function wordOf(text: string): string | null {
+  const [name = ''] = readingsOf(text);
+  return RECORDED.has(name) ? `audio/${name}.mp3` : null;
+}
+const saidBy = (text: string, voice?: number): string | null => {
+  const file = fileOf(text, voice);
+  return SAID.has(file) ? `audio/said/${file}.mp3` : null;
+};
+
+/** The sound files that say a text, one after the other. Empty if some of it has none. */
+export function soundsOf(text: string, voice?: number): string[] {
+  // It could be either.
+  if (readingsOf(text).length > 1) return [];
+  // A person in a dialogue keeps one voice for every line.
+  const whole = (voice === undefined && wordOf(text)) || saidBy(text, voice);
+  if (whole) return [whole];
+  // Today's date and its weekday, or two words to compare, have a file each.
+  const parts = text.split('，');
+  const sounds = parts.map((part) => wordOf(part) ?? saidBy(part, voice ?? voiceOf(parts[0]!)));
+  return parts.length > 1 && sounds.every((s) => s !== null) ? sounds : [];
 }
 
-/** On an iPhone every player needs a tap before it may start by itself, so there is one for all recordings. */
+/** On an iPhone every player needs a tap before it may start by itself, so there is one for all sounds. */
 const player = 'Audio' in globalThis ? new Audio() : null;
-/** A recording that has not started by then never will. */
-const LATE = 1000;
-/** Longer than any of them. */
-const LONGEST = 4000;
-/** After this many that did not start, the phone's voice says every word at once. */
+/** The clock of a sound is looked at this often. If it stands still, the sound is over or has never started. */
+const LOOK = 1000;
+/** Time to load a sound that is not in memory yet. */
+const LOADING = 2500;
+/** After this many that did not start, the phone's voice says everything at once. */
 const ENOUGH_MISSES = 2;
 let misses = 0;
-/** Recordings that are in memory. While one is loading, this is its address. */
+/** Sounds that are in memory. While one is loading, this is its address. */
 const loaded = new Map<string, string>();
-/** Ends the recording that is playing. */
+/** Ends the sound that is playing. */
 let end = (_heard: boolean): void => {};
+/** Only the newest text goes on with its next sound. */
+let turn = 0;
 
-export const recordingsWork = (): boolean => player !== null && misses < ENOUGH_MISSES;
-export const stopRecording = (): void => end(true);
+export const soundsWork = (): boolean => player !== null && misses < ENOUGH_MISSES;
+/** With them the app can say everything that is its own. Only words that were added by hand need the phone's voice. */
+export const hasSounds = (): boolean => player !== null && SAID.size > 0;
+export function stopSounds(): void {
+  turn++;
+  end(true);
+}
 
-/** False if it did not start. When something else is said it ends early, and that is no failure. */
-export function playRecording(name: string): Promise<boolean> {
-  stopRecording();
+/** False if one of them did not start. When something else is said they end early, and that is no failure. */
+export async function playSounds(sounds: string[], speed = 1): Promise<boolean> {
+  stopSounds();
+  const mine = turn;
+  for (const sound of sounds) {
+    if (!(await play(sound, speed))) return false;
+    if (mine !== turn) break;
+  }
+  return true;
+}
+
+function play(address: string, speed: number): Promise<boolean> {
   const sound = player!;
   return new Promise((done) => {
     end = (heard) => {
       end = () => {};
-      clearTimeout(late);
-      clearTimeout(longest);
+      clearTimeout(look);
       sound.onended = sound.onerror = sound.onpause = null;
       sound.pause();
       done(heard);
@@ -51,9 +101,15 @@ export function playRecording(name: string): Promise<boolean> {
       misses = heard ? 0 : misses + 1;
       end(heard);
     };
-    // Some phones say that a sound is playing when there is only silence. Its clock stands still then.
-    const late = setTimeout(() => sound.currentTime > 0 || finish(false), LATE);
-    const longest = setTimeout(() => finish(true), LONGEST);
+    // Some phones say that a sound is playing when there is only silence, and some forget to say that it is over.
+    let at = 0;
+    const lookAgain = () => {
+      if (sound.currentTime <= at) return finish(at > 0);
+      at = sound.currentTime;
+      look = setTimeout(lookAgain, LOOK);
+    };
+    const inMemory = loaded.get(address) !== address && loaded.has(address);
+    let look = setTimeout(lookAgain, inMemory ? LOOK : LOADING);
     sound.onended = () => finish(true);
     sound.onerror = () => finish(false);
     let resumed = false;
@@ -64,20 +120,22 @@ export function playRecording(name: string): Promise<boolean> {
       start();
     };
     const start = () => void sound.play().catch(() => {});
-    sound.src = loaded.get(name) ?? address(name);
+    sound.src = loaded.get(address) ?? address;
+    // A new source goes back to the default speed, so that is what has to change.
+    sound.defaultPlaybackRate = sound.playbackRate = speed;
     start();
   });
 }
 
-/** Loads the recordings of a round early, so that no word waits for the network. */
-export function loadRecordings(texts: string[]): void {
-  for (const name of texts.map(recordingOf)) {
-    if (!name || loaded.has(name)) continue;
-    loaded.set(name, address(name));
-    void fetch(address(name))
+/** Loads the sounds of a round early, so that nobody waits for the network. */
+export function loadSounds(sounds: string[]): void {
+  for (const address of sounds) {
+    if (loaded.has(address)) continue;
+    loaded.set(address, address);
+    void fetch(address)
       .then((answer) => (answer.ok ? answer.blob() : Promise.reject()))
-      .then((sound) => loaded.set(name, URL.createObjectURL(sound)))
-      .catch(() => loaded.delete(name));
+      .then((sound) => loaded.set(address, URL.createObjectURL(sound)))
+      .catch(() => loaded.delete(address));
   }
 }
 
@@ -87,7 +145,7 @@ if (player && globalThis.document) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return void (misses = 0);
     // Or the play button of the headphones would repeat the last word instead of going on with the music.
-    stopRecording();
+    stopSounds();
     player.removeAttribute('src');
     player.load();
   });

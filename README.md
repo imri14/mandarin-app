@@ -71,9 +71,11 @@ There is one new lesson a day, and the app picks it. Its sentences come back lat
 
 ## Voices
 
-Most words, and the syllables in the tone questions, are said by two real people. The phone's Chinese voice says the rest: sentences, dialogues, numbers and the words that have no recording. If a recording does not start within a second, the phone says that word too.
+Two real people say most words, and the syllables in the tone questions. A computer says the rest in four voices: sentences, dialogues and numbers. All of it is sound files, because an iPhone in silent mode plays those but mutes its own voice. The phone's Chinese voice only helps out: with words you added yourself, and when a sound does not start.
 
 The recordings are in `public/audio`, named after their pinyin, and `src/data/recordings.json` lists them. They are from [Audio-CMN](https://github.com/hugolpz/audio-cmn) by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez (2015). They are under the licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Only the names of the files were changed.
+
+The other sounds are in `public/audio/said`. They are made with [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) under the licence [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). When something new has to be said, the action **Make sound files** adds its file by itself. `voices/README.md` tells how.
 
 ## Put it on your phone
 

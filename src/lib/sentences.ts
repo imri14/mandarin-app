@@ -3,7 +3,7 @@ import { amountWays, DRILLS, drillProgressId, priceWays } from './drills';
 import type { Ways } from './numerals';
 import { markSyllable, splitPinyin } from './pinyin';
 import { phase } from './plan';
-import { between, oneOf, pickWeighted, shuffle, type Random } from './random';
+import { between, fixedSet, oneOf, pickWeighted, shuffle, type Random } from './random';
 import type { Pick } from './scheduler';
 import type { Answer, State } from './types';
 
@@ -61,6 +61,13 @@ function draw(kind: string, limits: string, random: Random): string {
   if (kind === 'weekday' && !limits) return String(between(1, 7, random));
   return kindOf(kind).draw(random);
 }
+
+/** How often a sentence comes back with other numbers. Each of them has a sound file. */
+const VERSIONS = 8;
+const versions = (pattern: Pattern): string[] =>
+  fixedSet(pattern.id, VERSIONS, (random) => `${pattern.id}:${gapsOf(pattern.zh).map(([kind, limits]) => draw(kind, limits, random)).join('|')}`);
+/** Every sentence that can come up, as ids for `readSentence`. */
+export const allSentences = (): string[] => PATTERNS.flatMap(versions);
 
 /** What a value looks like in English and in Chinese. */
 function read(kind: string, value: string): Ways & { text: string } {
@@ -169,8 +176,7 @@ export function buildSentences(state: State, count: number, today: string, rando
     if (!left.length) left = open;
     const [pattern] = pickWeighted(left, (p) => (p.unit === now ? 4 : p.unit === now - 1 ? 2 : 1), 1, random);
     left = left.filter((p) => p !== pattern);
-    const values = gapsOf(pattern!.zh).map(([kind, limits]) => draw(kind, limits, random));
-    picks.push({ mode: 'build', itemId: `${pattern!.id}:${values.join('|')}` });
+    picks.push({ mode: 'build', itemId: oneOf(versions(pattern!), random) });
   }
   return picks;
 }

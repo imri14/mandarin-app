@@ -54,7 +54,8 @@ async function exportBackup(): Promise<void> {
 function credits(): HTMLElement {
   const link = (href: string, text: string) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
   return foldOut('About the voices',
-    h('p', { class: 'muted' }, 'Real people say most of the words, and this phone’s voice says the rest. The recordings are from ',
+    h('p', { class: 'muted' }, 'Real people say most of the words, and a computer says the rest, with ',
+      link('https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh', 'Kokoro'), ' (', link('https://www.apache.org/licenses/LICENSE-2.0', 'Apache 2.0'), '). The recordings are from ',
       link('https://github.com/hugolpz/audio-cmn', 'Audio-CMN'), ' (', link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'),
       ', 2015) by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez.'));
 }

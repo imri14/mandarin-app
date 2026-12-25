@@ -1,5 +1,5 @@
 import { DIGITS, joinWays, LIANG, numberWays, numberWhy, say, type Ways } from './numerals';
-import { between, oneOf, pickWeighted, type Random } from './random';
+import { between, fixedSet, oneOf, pickWeighted, type Random } from './random';
 import type { Pick } from './scheduler';
 import {
   clockWays, clockWhy, everydayWays, monthDayWays, monthDayWhy, monthWays, partsAt, partWays, partWhy, timetableWays, weekdayWays, weekdayWhy, yearWays,
@@ -40,7 +40,9 @@ export interface DrillKind {
   id: string;
   group: DrillGroup;
   name: string;
-  /** A random value as text. `read` makes the same question from it every time. */
+  /** All values that can come up, as text. */
+  values: () => string[];
+  /** One of them. `read` makes the same question from it every time. */
   draw: (random: Random) => string;
   read: (value: string) => Drill;
 }
@@ -56,10 +58,14 @@ function randomNumber(length: number, round: number, random: Random): string {
   return Array.from({ length }, (_, i) => (i < filled ? oneOf(i ? TRICKY : TRICKY.slice(3), random) : 0)).join('');
 }
 
-const numbers = (id: string, group: DrillGroup, name: string, draw: DrillKind['draw']): DrillKind => ({
+/** A kind as it is written below, with a free draw and the number of values to take from it. */
+type Free = Omit<DrillKind, 'values'> & { size: number };
+
+const numbers = (id: string, group: DrillGroup, name: string, size: number, draw: DrillKind['draw']): Free => ({
   id,
   group,
   name,
+  size,
   draw,
   read: (value) => {
     const number = Number(value);
@@ -132,16 +138,17 @@ const utc = (year: number, month: number, day: number): Date => new Date(Date.UT
 const english = (date: Date, options: Intl.DateTimeFormatOptions): string =>
   date.toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' }).replace(/(\d) /, '$1\u00a0');
 
-export const DRILLS: DrillKind[] = [
-  numbers('n99', 'small', '11 to 99', (r) => String(between(11, 99, r))),
-  numbers('n999', 'small', '100 to 999', (r) => randomNumber(3, 0.2, r)),
-  numbers('n9999', 'big', '1,000 to 9,999', (r) => randomNumber(4, 0.3, r)),
-  numbers('n99999', 'big', '10,000 to 99,999', (r) => randomNumber(5, 0.35, r)),
-  numbers('millions', 'big', '100,000 to 99,999,999', (r) => randomNumber(between(6, 8, r), 0.65, r)),
+const FREE: Free[] = [
+  numbers('n99', 'small', '11 to 99', 89, (r) => String(between(11, 99, r))),
+  numbers('n999', 'small', '100 to 999', 100, (r) => randomNumber(3, 0.2, r)),
+  numbers('n9999', 'big', '1,000 to 9,999', 100, (r) => randomNumber(4, 0.3, r)),
+  numbers('n99999', 'big', '10,000 to 99,999', 100, (r) => randomNumber(5, 0.35, r)),
+  numbers('millions', 'big', '100,000 to 99,999,999', 100, (r) => randomNumber(between(6, 8, r), 0.65, r)),
   {
     id: 'hour',
     group: 'times',
     name: 'Full, half and quarter hours',
+    size: 48,
     draw: (r) => `${between(1, 12, r)}:${oneOf(['00', '15', '30', '45'], r)}`,
     read: (value) => {
       const [hour, minute] = readClock(value);
@@ -153,6 +160,7 @@ export const DRILLS: DrillKind[] = [
     id: 'minute',
     group: 'times',
     name: 'Hours and minutes',
+    size: 60,
     draw: (r) => {
       const minute = r() < 0.5 ? between(1, 9, r) : oneOf([10, 20, 25, 35, 40, 50, 55, between(11, 14, r), between(16, 29, r), between(31, 44, r), between(46, 59, r)], r);
       return `${between(1, 12, r)}:${two(minute)}`;
@@ -166,6 +174,7 @@ export const DRILLS: DrillKind[] = [
     id: 'part',
     group: 'times',
     name: 'Morning, afternoon and evening',
+    size: 60,
     draw: (r) => `${r() < 0.1 ? between(1, 4, r) : between(5, 23, r)}:${two(oneOf(COMMON_MINUTES, r))}`,
     read: (value) => {
       const [hour, minute] = readClock(value);
@@ -182,6 +191,7 @@ export const DRILLS: DrillKind[] = [
     id: 'timetable',
     group: 'times',
     name: '24-hour clock',
+    size: 50,
     draw: (r) => `${r() < 0.1 ? 0 : between(13, 23, r)}:${two(r() < 0.5 ? oneOf(COMMON_MINUTES, r) : between(1, 59, r))}`,
     read: (value) => {
       const [hour, minute] = readClock(value);
@@ -201,6 +211,7 @@ export const DRILLS: DrillKind[] = [
     id: 'weekday',
     group: 'dates',
     name: 'Days of the week',
+    size: 28,
     draw: (r) => `${between(1, 7, r)}${r() < 0.4 ? '' : ` ${oneOf(Object.keys(DAY_PARTS), r)}`}`,
     read: (value) => {
       const [day, part] = value.split(' ');
@@ -218,6 +229,7 @@ export const DRILLS: DrillKind[] = [
     id: 'month',
     group: 'dates',
     name: 'Months',
+    size: 12,
     draw: (r) => String(between(1, 12, r)),
     read: (value) => {
       const month = Number(value);
@@ -234,6 +246,7 @@ export const DRILLS: DrillKind[] = [
     id: 'monthDay',
     group: 'dates',
     name: 'Month and day',
+    size: 366,
     draw: (r) => {
       const month = between(1, 12, r);
       return `${month}-${between(1, utc(2024, month + 1, 0).getUTCDate(), r)}`;
@@ -253,6 +266,7 @@ export const DRILLS: DrillKind[] = [
     id: 'year',
     group: 'dates',
     name: 'Years',
+    size: 60,
     draw: (r) => String(r() < 0.5 ? between(1950, 1999, r) : between(2000, 2035, r)),
     read: (value) => ({
       ...yearWays(Number(value)),
@@ -266,6 +280,7 @@ export const DRILLS: DrillKind[] = [
     id: 'fullDate',
     group: 'dates',
     name: 'Full dates',
+    size: 40,
     draw: (r) => `${utc(between(2020, 2032, r), 1, between(1, 365, r)).toISOString().slice(0, 10)}${r() < 0.5 ? ' weekday' : ''}`,
     read: (value) => {
       const [date, weekday] = value.split(' ');
@@ -285,6 +300,7 @@ export const DRILLS: DrillKind[] = [
     id: 'dayTime',
     group: 'dates',
     name: 'Day and time',
+    size: 40,
     draw: (r) => `${between(1, 7, r)} ${between(6, 22, r)}:${two(oneOf(COMMON_MINUTES, r))}`,
     read: (value) => {
       const [day, time] = value.split(' ');
@@ -302,6 +318,7 @@ export const DRILLS: DrillKind[] = [
     id: 'dateTime',
     group: 'dates',
     name: 'Date and time',
+    size: 40,
     draw: (r) => {
       const month = between(1, 12, r);
       return `${month}-${between(1, utc(2024, month + 1, 0).getUTCDate(), r)} ${between(6, 22, r)}:${two(oneOf(COMMON_MINUTES, r))}`;
@@ -323,6 +340,7 @@ export const DRILLS: DrillKind[] = [
     id: 'phone',
     group: 'daily',
     name: 'Phone and room numbers',
+    size: 50,
     // Mostly short ones, because a full phone number has eleven digits.
     draw: (r) => {
       const digits = (n: number) => Array.from({ length: n }, () => oneOf([0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9], r)).join('');
@@ -346,6 +364,7 @@ export const DRILLS: DrillKind[] = [
     id: 'price',
     group: 'daily',
     name: 'Prices',
+    size: 80,
     draw: (r) => {
       const yuan = r() < 0.12 ? 0 : oneOf([2, between(1, 9, r), between(10, 99, r), between(10, 99, r), between(100, 999, r)], r);
       const cents = !yuan || r() < 0.55 ? between(1, 9, r) * 10 + (yuan && r() < 0.12 ? 5 : 0) : 0;
@@ -371,6 +390,7 @@ export const DRILLS: DrillKind[] = [
     id: 'count',
     group: 'daily',
     name: 'Counting things',
+    size: 60,
     draw: (r) => `${oneOf([2, 2, 2, 12, 20, 22, between(1, 10, r), between(11, 99, r)], r)} ${oneOf(Object.keys(THINGS), r)}`,
     read: (value) => {
       const [n, thing] = value.split(' ') as [string, string];
@@ -385,6 +405,13 @@ export const DRILLS: DrillKind[] = [
     },
   },
 ];
+
+/** A kind draws from a fixed set of values, because a sound file for every number there is would be too many. */
+export const DRILLS: DrillKind[] = FREE.map(({ size, draw, ...kind }) => {
+  let set: string[] | undefined;
+  const values = () => (set ??= fixedSet(kind.id, size, draw));
+  return { ...kind, values, draw: (random) => oneOf(values(), random) };
+});
 
 const kindOf = (itemId: string): DrillKind | undefined => DRILLS.find((k) => itemId.startsWith(`${k.id}:`));
 

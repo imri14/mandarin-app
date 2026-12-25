@@ -3,7 +3,7 @@ import { earKind, isFast, judgeByEar } from './byEar';
 import { earProgressId, progressIdOf, readDrill, spoken, type Drill, type KeySet } from './drills';
 import { matchEnglish } from './english';
 import { exampleOf, gapOf } from './examples';
-import { chatOf, lessonOf, lessonSentence, waitCard, type Card, type Chat, type LessonSentence, type SentenceLesson } from './lessons';
+import { chatOf, lessonOf, lessonSentence, saidIn as saidInLesson, waitCard, type Card, type Chat, type LessonSentence, type SentenceLesson } from './lessons';
 import { readNumber } from './numerals';
 import {
   checkAnyPinyin, checkPinyin, editDistance, hanOnly, hasHan, pinyinKey, readPinyin, splitPinyin,
@@ -520,4 +520,12 @@ export function grade(state: State, q: Question, input: string): Feedback {
       return gradeWord(state, q, w, input);
     }
   }
+}
+
+/** What the voice says in a question, before or after the answer. */
+export function saidIn(state: State, pick: Pick): string[] {
+  const lesson = saidInLesson(state, pick);
+  if (lesson.length) return lesson;
+  const q = makeQuestion(state, pick);
+  return q && q.input !== 'learn' ? [q.sayFirst ?? grade(state, q, '?').say] : [];
 }

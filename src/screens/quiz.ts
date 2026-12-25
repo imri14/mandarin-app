@@ -5,12 +5,12 @@ import { characterKeys, isDigits } from '../keys';
 import { sandhi } from '../lib/content';
 import type { KeySet } from '../lib/drills';
 import { exampleOf } from '../lib/examples';
-import { afterWords, finishLesson, LESSON_SIZE, saidIn } from '../lib/lessons';
+import { afterWords, finishLesson, LESSON_SIZE } from '../lib/lessons';
 import { phrases } from '../lib/phrases';
 import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
-import { grade, makeQuestion, unfinished, type Feedback, type Question } from '../lib/questions';
-import { loadRecordings } from '../lib/recordings';
+import { grade, makeQuestion, saidIn, unfinished, type Feedback, type Question } from '../lib/questions';
+import { loadSounds, soundsOf } from '../lib/recordings';
 import { isFresh, updateProgress, type Pick } from '../lib/scheduler';
 import { canSay, canSpeak, hush, speak } from '../lib/speech';
 import { save, state } from '../lib/store';
@@ -69,9 +69,8 @@ export function quizScreen(): HTMLElement {
     queue.splice(Math.min(after, end < 0 ? queue.length : end), 0, item);
     return item;
   };
-  // The other items are numbers, which have no recording.
-  const loadSounds = () => loadRecordings(queue.flatMap(({ pick }) => [state.words.find((w) => w.id === pick.itemId)?.hanzi ?? pick.itemId.split('/')[0]!, ...saidIn(state, pick)]));
-  loadSounds();
+  const loadAll = () => loadSounds(queue.flatMap(({ pick }) => saidIn(state, pick).flatMap((text) => soundsOf(text))));
+  loadAll();
   /** Questions to come. */
   const left = () => queue.reduce((n, { pick }) => n + sizeOf(pick), 0);
   const total = rest?.total ?? left();
@@ -112,7 +111,7 @@ export function quizScreen(): HTMLElement {
     if (!item) return finish();
     if (item.pick.mode === 'lesson') {
       queue.unshift(...afterWords(state, item.pick.itemId, todayText()).map((pick) => ({ pick, retry: 0 })));
-      loadSounds();
+      loadAll();
       return next();
     }
     keep([item, ...queue]);
@@ -475,7 +474,7 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
         ),
         speakerButton(f.say),
       ),
-      wrote && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, ...theirs(typed, q, f)), f.yours?.say && speakerButton(f.yours.say)),
+      wrote && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, ...theirs(typed, q, f)), f.yours?.say && soundsOf(f.yours.say).length > 0 && speakerButton(f.yours.say)),
       f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, line))),
       q.word && q.input !== 'choice' && exampleRow(q.word),
     ),

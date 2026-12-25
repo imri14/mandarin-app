@@ -10,10 +10,10 @@ import { stage } from '../stage';
 import { askToStop, button, h, icon, plural, py, SPEAKER, zh } from '../ui';
 import { lineList } from './talk';
 
-/** The two people to talk to: their pictures, names and voices. */
+/** The two people to talk to: their pictures and names. */
 const PEOPLE = [
-  { face: '👩', name: 'Xiaomei', pitch: 1.15 },
-  { face: '👨', name: 'Xiaoming', pitch: 0.8 },
+  { face: '👩', name: 'Xiaomei' },
+  { face: '👨', name: 'Xiaoming' },
 ];
 /** Words that open the next questions, on the first screen. */
 const NEXT_WORDS = 6;
@@ -32,7 +32,7 @@ export function conversationScreen(): HTMLElement {
   const { all, open, words } = lookAt(state, conversation);
   const levels = levelsOf(state, conversation);
   const byEar = state.days[today]?.conversation?.now === 'ear';
-  const { face, name, pitch } = PEOPLE[who]!;
+  const { face, name } = PEOPLE[who]!;
   const queue = open.map((at) => ({ at, again: false }));
   let done = 0;
   /** What the other person says to the last answer. It comes together with the next question. */
@@ -44,7 +44,7 @@ export function conversationScreen(): HTMLElement {
   let turn = 0;
   const say = async (lines: Line[]): Promise<void> => {
     const mine = ++turn;
-    for (const { hanzi } of lines) if (mine === turn && view.isConnected) await speak(hanzi, { rate: 0.75, pitch });
+    for (const { hanzi } of lines) if (mine === turn && view.isConnected) await speak(hanzi, { rate: 0.75, who });
   };
   const picture = () => h('span', { class: 'picture', 'aria-hidden': 'true' }, face);
   /** A tap says it again and shows the English. */

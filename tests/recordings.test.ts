@@ -4,6 +4,7 @@ import { starterLessons } from '../src/lib/content';
 import { parseLine } from '../src/lib/parseVocab';
 import { pinyinKey } from '../src/lib/pinyin';
 import { UNITS } from '../src/lib/plan';
+import { hash } from '../src/lib/random';
 import { EXTRA } from '../src/lib/tones';
 import { stateWith } from './helpers';
 
@@ -16,6 +17,7 @@ let starts: (sound: FakeAudio) => void;
 class FakeAudio {
   src = '';
   currentTime = 0;
+  playbackRate = 1;
   paused = true;
   ended = false;
   load = vi.fn();
@@ -53,8 +55,13 @@ const comesBack = () => {
 };
 
 const voice = { name: 'Tingting', lang: 'zh-CN', localService: true, voiceURI: 'Tingting', default: true };
-async function open(voices = [voice]) {
+/** The name of a sound file made by the computer, from its voice and its text. */
+const file = (who: number, text: string) => hash(`${who} ${text}`).toString(36);
+const usual = (text: string) => hash(text) % 4;
+const said = (who: number, text: string) => `audio/said/${file(who, text)}.mp3`;
+async function open(voices = [voice], files: string[] = []) {
   vi.resetModules();
+  vi.doMock('../src/data/said.json', () => ({ default: files }));
   vi.stubGlobal('speechSynthesis', { getVoices: () => voices, speak: (u: { text: string }) => u.text && heard.push(`(${u.text})`), cancel: vi.fn(), speaking: false, pending: false });
   const { state } = await import('../src/lib/store');
   state.words = stateWith('本 běn,book\n女 nǚ,female\n学生 xuésheng,student\n的 de,of\n你好 nǐ hǎo,hello\n还 hái,still\n还 huán,to give back').words;
@@ -88,10 +95,44 @@ it('has no recording that no word needs', () => {
 });
 
 it('finds the recording by the pinyin of the word', async () => {
-  const { recordingOf } = await open();
-  expect(['本', '女', '学生', '床'].map(recordingOf)).toEqual(['ben3', 'nv3', 'xue2sheng0', 'chuang2']);
+  const { soundsOf } = await open();
+  expect(['本', '女', '学生', '床'].flatMap((w) => soundsOf(w))).toEqual(['audio/ben3.mp3', 'audio/nv3.mp3', 'audio/xue2sheng0.mp3', 'audio/chuang2.mp3']);
   // Not recorded, two readings, not a word of the learner.
-  expect(['的', '你好', '还', '茶', '我是学生。'].map(recordingOf)).toEqual([null, null, null, null, null]);
+  expect(['的', '你好', '还', '茶', '我是学生。'].flatMap((w) => soundsOf(w))).toEqual([]);
+});
+
+it('finds what the computer says, in the voice of a person or in its usual one', async () => {
+  const date = '十二月二十四号';
+  const { soundsOf } = await open([voice], [file(usual('你好'), '你好'), file(1, '你好'), file(usual(date), date), file(usual(date), '星期四'), file(0, '本')]);
+  expect(soundsOf('你好')).toEqual([said(usual('你好'), '你好')]);
+  expect(soundsOf('你好', 1)).toEqual([said(1, '你好')]);
+  expect(soundsOf('你好', 3)).toEqual([]);
+  // A real person says a word, but not in the middle of a dialogue.
+  expect(soundsOf('本')).toEqual(['audio/ben3.mp3']);
+  expect(soundsOf('本', 0)).toEqual([said(0, '本')]);
+  // Two files one after the other, by the same voice.
+  expect(soundsOf(`${date}，星期四`)).toEqual([said(usual(date), date), said(usual(date), '星期四')]);
+  expect(soundsOf('本，女')).toEqual(['audio/ben3.mp3', 'audio/nv3.mp3']);
+  expect(soundsOf('本，你们')).toEqual([]);
+});
+
+it('plays two sounds one after the other, at the speed that is asked for', async () => {
+  const { speak } = await open();
+  const over = vi.fn();
+  void speak('本，女', { rate: 0.4 }).then(over);
+  expect([heard, player.playbackRate]).toEqual([['audio/ben3.mp3'], 0.5]);
+  ends();
+  await vi.advanceTimersByTimeAsync(0);
+  expect([heard, over.mock.calls.length]).toEqual([['audio/ben3.mp3', 'audio/nv3.mp3'], 0]);
+  ends();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(over).toHaveBeenCalled();
+  // Something else in between, and the second one does not come.
+  void speak('本，女');
+  void speak('学生');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(heard.slice(2)).toEqual(['audio/ben3.mp3', 'audio/xue2sheng0.mp3']);
+  expect(player.playbackRate).toBe(1);
 });
 
 it('plays a word that is recorded, and lets the phone say the rest', async () => {
@@ -105,8 +146,8 @@ it('plays a word that is recorded, and lets the phone say the rest', async () =>
   await vi.advanceTimersByTimeAsync(0);
   expect(over).toHaveBeenCalled();
   void speak('你好');
-  // A speaker in a dialogue keeps one voice for every line.
-  void speak('本', { pitch: 1.15 });
+  // A person in a dialogue keeps one voice for every line.
+  void speak('本', { who: 0 });
   expect(heard).toEqual(['audio/ben3.mp3', '(你好)', '(本)']);
 });
 
@@ -114,7 +155,7 @@ it('lets the phone say a word once if its recording does not start', async () =>
   const { speak } = await open();
   starts = isSilent;
   void speak('本');
-  await vi.advanceTimersByTimeAsync(990);
+  await vi.advanceTimersByTimeAsync(2490);
   expect(heard).toEqual([]);
   await vi.advanceTimersByTimeAsync(9000);
   expect(heard).toEqual(['(本)']);
@@ -140,7 +181,7 @@ it('ends one sound before the next, without falling back', async () => {
   await vi.advanceTimersByTimeAsync(300);
   starts = works;
   void speak('女');
-  await vi.advanceTimersByTimeAsync(900);
+  await vi.advanceTimersByTimeAsync(2400);
   expect(first).toHaveBeenCalled();
   expect(heard).toEqual(['audio/nv3.mp3']);
   void speak('你好');
@@ -177,7 +218,8 @@ it('says recorded words on a phone without a Chinese voice', async () => {
 });
 
 it('has a round in memory before it is needed', async () => {
-  const { loadRecordings, speak } = await open();
+  const { loadSounds, soundsOf, speak } = await open();
+  const load = (...texts: string[]) => loadSounds(texts.flatMap((text) => soundsOf(text)));
   const asked: string[] = [];
   vi.stubGlobal('fetch', async (address: string) => {
     asked.push(address);
@@ -185,11 +227,11 @@ it('has a round in memory before it is needed', async () => {
     return { ok: true, blob: async () => new Blob(['sound']) };
   });
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:ben3');
-  loadRecordings(['本', '女', '本', '你好']);
+  load('本', '女', '本', '你好');
   await vi.advanceTimersByTimeAsync(0);
   expect(asked).toEqual(['audio/ben3.mp3', 'audio/nv3.mp3']);
   // The next round asks again for the one that did not come.
-  loadRecordings(['本', '女']);
+  load('本', '女');
   expect(asked).toEqual(['audio/ben3.mp3', 'audio/nv3.mp3', 'audio/nv3.mp3']);
   void speak('本');
   void speak('女');

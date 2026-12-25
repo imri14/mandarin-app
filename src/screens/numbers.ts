@@ -57,6 +57,9 @@ const SECTIONS: { title: string; groups: DrillGroup[]; rules: Rule[] }[] = [
   },
 ];
 
+/** The questions above. Each has a sound file, like all others. */
+export const EXAMPLES = SECTIONS.flatMap((s) => s.rules.flatMap(([, ...ids]) => ids));
+
 const recent = (kind: DrillKind): boolean[] => [drillProgressId(kind), earProgressId(kind)].flatMap((id) => state.progress[id]?.recent ?? []);
 const share = (answers: boolean[]): string => (answers.length ? `${Math.round((100 * answers.filter(Boolean).length) / answers.length)}% right` : 'New');
 

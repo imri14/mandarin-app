@@ -1,4 +1,4 @@
-import { playRecording, recordingOf, recordingsWork, stopRecording } from './recordings';
+import { hasSounds, playSounds, soundsOf, soundsWork, stopSounds } from './recordings';
 
 let voice: SpeechSynthesisVoice | null = null;
 const listeners = new Set<() => void>();
@@ -28,23 +28,35 @@ if ('speechSynthesis' in globalThis) {
   globalThis.document?.addEventListener('click', () => speechSynthesis.speaking || speechSynthesis.speak(new SpeechSynthesisUtterance('')), { once: true });
 }
 
-/** Is there a Chinese voice on this phone? Sentences and numbers need it. */
-export const canSpeak = (): boolean => voice !== null;
-export const canSay = (text: string): boolean => canSpeak() || recordingOf(text) !== null;
+/** Can the app say Chinese here? The phone's own voice says what has no sound file. */
+export const canSpeak = (): boolean => voice !== null || hasSounds();
+export const canSay = (text: string, who?: number): boolean => voice !== null || soundsOf(text, who).length > 0;
 export const onVoiceChange = (f: () => void): void => void listeners.add(f);
 
-/** A real person says a word that is recorded, and the phone's voice says the rest. Ends when the sound does. */
-export async function speak(text: string, { rate = 0.8, pitch = 1 }: { rate?: number | undefined; pitch?: number } = {}): Promise<void> {
+/** The speed of the sound files, on the scale of the phone's voice. */
+const NORMAL = 0.8;
+/** With only one voice on the phone, the woman in a dialogue is a little higher and the man lower. */
+const PITCH = [1.15, 0.8];
+
+interface How {
+  rate?: number | undefined;
+  /** A person in a dialogue. */
+  who?: number | undefined;
+}
+/**
+ * Plays the sound files of a text, or lets the phone's voice say it. Ends when the sound does.
+ * An iPhone in silent mode plays sound files, but its voice is silent then, and no page can notice that.
+ */
+export async function speak(text: string, { rate = NORMAL, who }: How = {}): Promise<void> {
   hush();
-  // The two speakers of a dialogue are the phone's voice, higher and lower, so they keep it for every line.
-  const recording = pitch === 1 && recordingsWork() ? recordingOf(text) : null;
-  if (recording && (await playRecording(recording))) return;
+  const sounds = soundsWork() ? soundsOf(text, who) : [];
+  if (sounds.length && (await playSounds(sounds, rate / NORMAL))) return;
   if (!voice) return;
   const said = new SpeechSynthesisUtterance(text);
   said.voice = voice;
   said.lang = 'zh-CN';
   said.rate = rate;
-  said.pitch = pitch;
+  said.pitch = who === undefined ? 1 : PITCH[who]!;
   return new Promise((done) => {
     said.onend = said.onerror = () => done();
     // Phones sometimes forget to say that the voice has stopped.
@@ -54,7 +66,7 @@ export async function speak(text: string, { rate = 0.8, pitch = 1 }: { rate?: nu
 }
 
 export function hush(): void {
-  stopRecording();
+  stopSounds();
   // Some browsers drop the next word if this is called while nothing is playing.
   if (voice && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
 }

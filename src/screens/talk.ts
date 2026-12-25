@@ -11,7 +11,7 @@ import { player, take } from './take';
 
 const SECONDS = 60;
 /** Tone 1 next to tone 4, then tone 2 next to tone 3. */
-const PAIRS = ['书/shū 树/shù', '八/bā 爸/bà', '家/jiā 价/jià', '新/xīn 信/xìn', '分/fēn 份/fèn', '十/shí 使/shǐ', '没/méi 美/měi', '白/bái 百/bǎi', '鱼/yú 雨/yǔ', '国/guó 果/guǒ'];
+export const PAIRS = ['书/shū 树/shù', '八/bā 爸/bà', '家/jiā 价/jià', '新/xīn 信/xìn', '分/fēn 份/fèn', '十/shí 使/shǐ', '没/méi 美/měi', '白/bái 百/bǎi', '鱼/yú 雨/yǔ', '国/guó 果/guǒ'];
 const talkId = (unit: Unit) => `talk-${UNITS.indexOf(unit)}`;
 export const meId = (month: number) => `me-${month}`;
 

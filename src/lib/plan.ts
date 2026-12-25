@@ -42,7 +42,7 @@ export interface Unit {
 }
 export const UNITS = unitsJson as Unit[];
 
-const FIRST_DAY = '2026-12-28';
+export const FIRST_DAY = '2026-12-28';
 export const MONTH_DAYS = 31;
 /** The day counts from here on, whatever was done in it. */
 export const DAY_MINUTES = 15;

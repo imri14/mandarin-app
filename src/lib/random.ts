@@ -19,4 +19,22 @@ export function pickWeighted<T>(items: T[], weight: (item: T) => number, count: 
   return out;
 }
 
+/** A number for a text. The same text always gives the same one. */
+export function hash(text: string): number {
+  let n = 0x811c9dc5;
+  for (const c of text) n = Math.imul(n ^ c.codePointAt(0)!, 0x01000193);
+  // The last steps spread the difference between two short texts over the whole number.
+  n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d);
+  n = Math.imul(n ^ (n >>> 12), 0x297a2d39);
+  return (n ^ (n >>> 15)) >>> 0;
+}
+
+/** The first `size` different values of a draw, always the same ones. Each of them has a sound file. */
+export function fixedSet(name: string, size: number, draw: (random: Random) => string): string[] {
+  const values = new Set<string>();
+  const most = 60 * size;
+  for (let i = 0, step = 0; values.size < size && i < most; i++) values.add(draw(() => hash(`${name} ${step++}`) / 2 ** 32));
+  return [...values];
+}
+
 export const shuffle = <T>(items: T[], random: Random = Math.random): T[] => pickWeighted(items, () => 1, items.length, random);

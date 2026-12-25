@@ -5,21 +5,21 @@ import { shuffle } from '../lib/random';
 import { dialogueToday, type Dialogue } from '../lib/goals';
 import { readLine } from '../lib/plan';
 import { stayAwake } from '../lib/recorder';
+import { loadSounds, soundsOf, SPEAKERS } from '../lib/recordings';
 import { canSpeak, hush, speak } from '../lib/speech';
 import { state } from '../lib/store';
 import { paint } from '../look';
 import { slideIn, stage } from '../stage';
 import { askToStop, button, h, icon, ICONS, py, speakerButton, zh } from '../ui';
 
-/** A woman and a man, by the pitch of their voices. The questions call them A and B. */
-const PITCH: Record<string, number> = { A: 1.15, B: 0.8 };
+/** A woman and a man. The questions call them A and B. */
 const FACES: Record<string, string> = { A: '👩', B: '👨' };
 const face = (who: string) => h('span', { class: 'picture', 'aria-hidden': 'true' }, FACES[who]!);
 const NORMAL = 0.75;
 const SLOW = 0.55;
 const lines = (d: Dialogue) => d.lines.map((l) => ({ who: l[0]!, ...readLine(l.slice(2)) }));
 type Said = ReturnType<typeof lines>[number];
-const say = (l: Said, rate: number) => speak(l.hanzi, { rate, pitch: PITCH[l.who]! });
+const say = (l: Said, rate: number) => speak(l.hanzi, { rate, who: SPEAKERS[l.who]! });
 /** How long a right answer stays on the screen. */
 const PAUSE = 900;
 /** Time to look at the screen before the talking starts. */
@@ -31,6 +31,7 @@ const bubble = (l: Said) =>
 /** First only by ear, then with the text, then out loud, line by line. */
 function play(d: Dialogue): HTMLElement {
   const all = lines(d);
+  loadSounds(all.flatMap((l) => soundsOf(l.hanzi, SPEAKERS[l.who])));
   let rate = NORMAL;
   /** Questions, the reading and lines that are done. */
   let done = 0;
@@ -131,7 +132,7 @@ function play(d: Dialogue): HTMLElement {
         big(l.hanzi),
         py(l.pinyin, 'under'),
         h('p', { class: 'muted' }, l.english),
-        speakerButton(l.hanzi, 'large', rate, PITCH[l.who])),
+        speakerButton(l.hanzi, 'large', rate, SPEAKERS[l.who])),
       i + 1 === all.length ? button('Done', () => finish('dialogue', `You understand “${d.title}”.`), 'primary next') : button('Next line', () => copy(i + 1), 'primary next')));
     void say(l, rate);
   }

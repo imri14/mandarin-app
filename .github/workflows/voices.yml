@@ -1,0 +1,42 @@
+name: Make sound files
+# Makes a sound file for every new line that the app says, puts it on main and publishes the app again.
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'voices/**', '.github/workflows/voices.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: voices
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The newest version, also if this run had to wait for another one.
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: npm install
+      - run: pip install lameenc==1.9.0 numpy==2.5.3 onnx==1.24.0 onnxruntime==1.29.0
+      - run: node voices/list.mjs lines.json
+      - run: python voices/say.py lines.json
+      - name: Put new files on main
+        run: |
+          git add public/audio/said src/data/said.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -m "Add sound files for $(git diff --cached --name-only --diff-filter=A -- public | wc -l) lines"
+          git pull --rebase
+          git push
+          gh workflow run deploy.yml
+        env:
+          GH_TOKEN: ${{ github.token }}

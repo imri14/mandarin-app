@@ -107,9 +107,9 @@ export function askToStop(text: string, stop: () => void): void {
 export const SPEAKER = 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11';
 
 /** Null when neither a recording nor the phone can say it, so the button is simply not there. */
-export function speakerButton(text: string, cls = '', rate?: number, pitch?: number): HTMLButtonElement | null {
-  if (!canSay(text)) return null;
-  return h('button', { type: 'button', class: `speaker ${cls}`.trim(), 'aria-label': `Play ${text}`, onclick: () => void speak(text, { rate, pitch }) }, icon(SPEAKER));
+export function speakerButton(text: string, cls = '', rate?: number, who?: number): HTMLButtonElement | null {
+  if (!canSay(text, who)) return null;
+  return h('button', { type: 'button', class: `speaker ${cls}`.trim(), 'aria-label': `Play ${text}`, onclick: () => void speak(text, { rate, who }) }, icon(SPEAKER));
 }
 
 /** Characters, pinyin and English, with the sound. */
