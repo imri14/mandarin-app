@@ -1,6 +1,6 @@
 import { go, leave } from '../app';
 import { big, readyToDraw } from '../characters';
-import { finish, todayText } from '../flow';
+import { finish, noPaperButton, todayText } from '../flow';
 import { fromMemory, saveWritten, wordsToWrite } from '../lib/paper';
 import type { CharacterResult } from '../lib/reader/match';
 import { save, state } from '../lib/store';
@@ -88,7 +88,7 @@ export function paperScreen(): HTMLElement {
     if (at) keep(at);
     if (!word) return askForPhoto();
     const memory = fromMemory(state, word) && !looked.has(word.id);
-    page(at, memory ? memoryCard(word, () => looked.add(word.id)) : card(word, 'Write it on paper, on a new line'), button('Next', () => open(at + 1), 'primary next'));
+    page(at, memory ? memoryCard(word, () => looked.add(word.id)) : card(word, 'Write it on paper, on a new line'), h('div', { class: 'onward' }, button('Next', () => open(at + 1), 'primary next'), noPaperButton()));
   }
 
   /** The phone asks whether to take a new photo or to choose one. */

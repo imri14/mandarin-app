@@ -8,7 +8,7 @@ It is a static site with no accounts and no server. Words, progress and recordin
 
 The app takes you through one month, from Monday 28 December 2026 to 27 January 2027, with a warm-up before it and a look back after it. Whoever opens it later starts on that day.
 
-**Today** shows the steps of the day and one button. The app decides what comes next, so nobody has to choose. For another order, tap a step in the list, or **Do another first** to put one off when it does not fit now, such as talking on a bus. It moves to the end of the list. Words come first, and get most of the time:
+**Today** shows the steps of the day and one button. The app decides what comes next, so nobody has to choose. For another order, tap a step in the list, or **Do another first** to put one off when it does not fit now, such as talking on a bus. It moves to the end of the list. A step for paper has **I have no paper now** instead, which also moves the part of the homework that is written by hand. When everything that is left has to wait, the app names other practice, the most useful first. Words come first, and get most of the time:
 
 | Step | Minutes | What |
 |---|---|---|

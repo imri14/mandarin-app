@@ -1,7 +1,7 @@
 import dialoguesJson from '../data/dialogues.json';
 import { CONVERSATIONS, conversationOf, conversationToday, isHeld, levelsOf, lookAt, roundNow } from './conversations';
 import { addDays, weekStart } from './dates';
-import { homeworkToday, partsToday } from './homework';
+import { homeworkToday, nextPart, partsToday, type HomeworkPart } from './homework';
 import { lessonToday } from './lessons';
 import { sureWords } from './meter';
 import { canTakePhoto, fromMemory, LEAST, paperTakes, wordsToWrite } from './paper';
@@ -9,7 +9,7 @@ import { dayRecord, daysDone, daysToStart, drillsToday, MONTH_DAYS, MONTH_GOAL, 
 import { CHECK_FROM, daysToSave, dueCount, isFresh, newWords, roomForNew, streak } from './scheduler';
 import { openSpeaking, speakFrom } from './speaking';
 import { TONES_PROGRESS } from './tones';
-import type { Mode, Part, PlanRecord, Round, State, Word } from './types';
+import type { Day, Mode, Part, PlanRecord, Round, State, Word } from './types';
 import { weakestKind, weakToday } from './weak';
 import { closeCheck, weeklyMinutes, weeklySize, wordsToProve } from './weekly';
 import { activeWords } from './words';
@@ -51,18 +51,21 @@ export interface Step {
   /** How often it belongs to the day, such as the three takes of a talk. */
   need: number;
   have: number;
+  /** It cannot be done without paper. */
+  paper?: boolean;
 }
 
 export const stepMinutes = (s: Step): number => s.minutes * s.need;
 export const stepDone = (s: Step): boolean => s.have >= s.need;
 /**
  * The first step that is open. After one part of a step, the rest of it comes first, also when it was done out of turn.
- * The lesson has its own time of day, so nothing waits for it.
+ * The lesson has its own time of day, so nothing waits for it. There is none if everything that is left has to wait now.
  */
-export function nextStep(steps: Step[], after?: Part): Step | null {
-  const open = steps.filter((s) => s.part !== 'lesson' && !stepDone(s));
+export function nextStep(steps: Step[], after?: Part, day?: Day): Step | null {
+  const open = openSteps(steps).filter((s) => !(s.paper && day?.noPaper) && !day?.waiting?.includes(s.part));
   return open.find((s) => s.part === after) ?? open[0] ?? null;
 }
+export const openSteps = (steps: Step[]): Step[] => steps.filter((s) => s.part !== 'lesson' && !stepDone(s));
 
 /** What was put off goes to the end, but not behind the lesson. Once it is done, it has its place again. */
 export function inOrder(steps: Step[], later: Part[] = []): Step[] {
@@ -70,10 +73,18 @@ export function inOrder(steps: Step[], later: Part[] = []): Step[] {
   // Not a subtraction, because the lesson has no number.
   return [...steps].sort((a, b) => (place(a) === place(b) ? 0 : place(a) < place(b) ? -1 : 1));
 }
-/** Something else first. When everything was put off, the one that waited longest comes back. */
+/** Something else first. When everything that is left was put off, the day waits, and there is other practice until then. */
 export function putOff(state: State, part: Part, today: string): void {
   const day = dayRecord(state, today);
-  day.later = [...(day.later ?? []).filter((p) => p !== part), part];
+  const last = (list: Part[] = []): Part[] => [...list.filter((p) => p !== part), part];
+  day.later = last(day.later);
+  day.waiting = last(day.waiting);
+}
+/** Goes on with the steps that were waiting. */
+export function backToSteps(state: State, today: string): void {
+  const day = dayRecord(state, today);
+  delete day.waiting;
+  delete day.noPaper;
 }
 
 export const uncheckedCount = (state: State, today: string): number => wordsToCheck(state, today).length;
@@ -183,6 +194,8 @@ function conversationText(state: State, today: string, rounds: number): string {
   return open.length < all.length ? `${conversation.title}: ${open.length} of ${all.length} questions are open` : conversation.title;
 }
 
+const HOMEWORK_PARTS: Record<HomeworkPart, string> = { copy: 'Words to write on paper', questions: 'Questions', read: 'Reading out loud', talk: 'Answering out loud' };
+
 /** What is on the page for writing by hand. */
 function paperText(state: State, page: Word[]): string {
   if (!page.length) return 'Checked on your photo';
@@ -209,7 +222,8 @@ export function stepsFor(state: State, today: string, canListen: boolean, canPho
   // It happens outside the app, so it is ticked by hand.
   const lesson = plan.lessonDays.includes(weekday(today)) ? [step('lesson', 'Lesson with your tutor', speaking ? 'Begin with the talk you practised.' : 'Read the book lesson before it.', 50)] : [];
   const given = homeworkToday(state, today);
-  const homework = given ? [step('homework', 'Homework', given.title, PART_MINUTES.homework, partsToday(state, given, today))] : [];
+  const part = given && nextPart(state, given, today);
+  const homework = given ? [{ ...step('homework', 'Homework', part ? `${given.title}. ${HOMEWORK_PARTS[part]}` : given.title, PART_MINUTES.homework, partsToday(state, given, today)), ...(part === 'copy' && { paper: true }) }] : [];
   /** Homework takes the place of steps like it, so that the day does not get longer. One that is done already stays. */
   const unlessHomework = (s: Step): Step[] => (given && !s.have ? [] : [s]);
   const sentences = step('write', 'Sentences', lessonToday(state, today), PART_MINUTES.write);
@@ -224,7 +238,7 @@ export function stepsFor(state: State, today: string, canListen: boolean, canPho
     ? step('recall', 'Read the characters', 'Words without pinyin', partMinutes(state, 'recall'))
     : step('recall', 'Today’s words again', 'The new ones and the hard ones, from memory', partMinutes(state, 'recall'));
   const page = canPhoto && !done.paper ? wordsToWrite(state, today) : [];
-  const paper = done.paper || page.length >= LEAST ? step('paper', 'Write by hand', paperText(state, page), PART_MINUTES.paper) : null;
+  const paper = done.paper || page.length >= LEAST ? { ...step('paper', 'Write by hand', paperText(state, page), PART_MINUTES.paper), paper: true } : null;
   /** On some days the page takes the place of a short step. One that is done already stays. Homework may have taken it before. */
   const orPaper = (s: Step): Step[] => (paper && paperTakes(today) === s.part ? [...(s.have ? [s] : []), paper] : unlessHomework(s));
   /** What all the words are for. */

@@ -179,6 +179,10 @@ export interface Day {
   conversation?: { id: string; done: Round[]; now?: Round };
   /** Steps that were put off, in the order they come back in. */
   later?: Part[];
+  /** Those that were put off since the last finished one. Once these are all that is left, the day waits. */
+  waiting?: Part[];
+  /** There is no paper at hand, so what needs it waits. */
+  noPaper?: boolean;
   /** How often each thing was done on top of the day. */
   more?: Partial<Record<Part, number>>;
 }
@@ -213,6 +217,8 @@ export interface PlanRecord {
   reached: string[];
   /** By homework, the day on which each of its parts was finished. */
   homework?: Record<string, string[]>;
+  /** The parts that belong to those days. Missing if they were done in the usual order. */
+  homeworkParts?: Record<string, string[]>;
   /** By word, how writing it by hand went. */
   written?: Record<string, Written>;
   /** By sentence lesson, the day on which it was finished. */

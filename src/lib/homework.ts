@@ -27,15 +27,26 @@ export interface Homework {
 }
 export const HOMEWORK = homeworkJson as Homework[];
 
-/** The parts in the order they are done. Reading out loud comes before the talk, because it helps with it. */
+/** The parts in the usual order. Reading out loud comes before the talk, because it helps with it. */
 const PARTS = ['copy', 'questions', 'read', 'talk'] as const;
 export type HomeworkPart = (typeof PARTS)[number];
 export const partsOf = (homework: Homework): HomeworkPart[] => PARTS.filter((part) => homework[part]);
 
 /** The day on which each finished part was finished. */
 const finished = (state: State, { id }: Homework): string[] => state.plan?.homework?.[id] ?? [];
-export const nextPart = (state: State, homework: Homework): HomeworkPart | undefined => partsOf(homework)[finished(state, homework).length];
+function finishedParts(state: State, homework: Homework): string[] {
+  const count = finished(state, homework).length;
+  const parts = state.plan?.homeworkParts?.[homework.id];
+  return parts?.length === count ? parts : partsOf(homework).slice(0, count);
+}
+/** The first part that is open. On a day without paper, copying words comes after everything else. */
+export function nextPart(state: State, homework: Homework, today?: string): HomeworkPart | undefined {
+  const done = finishedParts(state, homework);
+  const open = partsOf(homework).filter((part) => !done.includes(part));
+  return (today && state.days[today]?.noPaper && open.find((part) => part !== 'copy')) || open[0];
+}
 export const lastDay = (state: State, homework: Homework): string | undefined => finished(state, homework).at(-1);
+export const partsLeft = (state: State, homework: Homework): number => partsOf(homework).length - finished(state, homework).length;
 /** How many parts there were to do when the day began. */
 export const partsToday = (state: State, homework: Homework, today: string): number =>
   partsOf(homework).length - finished(state, homework).filter((day) => day !== today).length;
@@ -46,7 +57,11 @@ export const homeworkToday = (state: State, today: string): Homework | undefined
   homeworkOfWeek(state).find((x) => nextPart(state, x) || lastDay(state, x) === today);
 
 export function finishHomeworkPart(state: State, homework: Homework, today: string): void {
-  state.plan!.homework = { ...state.plan!.homework, [homework.id]: [...finished(state, homework), today] };
+  const part = nextPart(state, homework, today);
+  if (!part) return;
+  const plan = state.plan!;
+  plan.homeworkParts = { ...plan.homeworkParts, [homework.id]: [...finishedParts(state, homework), part] };
+  plan.homework = { ...plan.homework, [homework.id]: [...finished(state, homework), today] };
 }
 
 export const homeworkPicks = (homework: Homework, random: Random = Math.random): Pick[] =>

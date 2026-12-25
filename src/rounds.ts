@@ -1,4 +1,4 @@
-import { homeworkToday } from './lib/homework';
+import { homeworkToday, nextPart } from './lib/homework';
 import type { Pick } from './lib/scheduler';
 import { state } from './lib/store';
 import type { Part } from './lib/types';
@@ -17,15 +17,18 @@ export interface Rest {
 /** Kept for one day, next to the saved progress and not in it. Only homework goes on where it was on another day. */
 const KEY = 'mandarin-app-rounds';
 type Rounds = Record<string, Rest>;
-/** Homework has its id with it, because other homework may have taken its place. */
-const nameOf = (part: Part, today: string): string => (part === 'homework' ? `homework ${homeworkToday(state, today)?.id}` : part);
+/** Homework has its id with it, because other homework may have taken its place. Each of its parts can be left in the middle. */
+function nameOf(part: Part, today: string): string {
+  if (part !== 'homework') return part;
+  const homework = homeworkToday(state, today);
+  return homework ? `homework ${homework.id} ${nextPart(state, homework, today)}` : part;
+}
 
 function read(today: string): Rounds {
   try {
     const { day, rounds = {} } = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { day?: string; rounds?: Rounds };
     if (day === today) return rounds;
-    const homework = nameOf('homework', today);
-    return rounds[homework] ? { [homework]: rounds[homework] } : {};
+    return Object.fromEntries(Object.entries(rounds).filter(([name]) => name.startsWith(`homework ${homeworkToday(state, today)?.id} `)));
   } catch {
     return {};
   }

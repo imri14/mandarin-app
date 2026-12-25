@@ -31,7 +31,7 @@ const isPlan = (x: unknown): x is PlanRecord =>
   isTextList(x.reached) &&
   Array.isArray(x.lessonDays) && x.lessonDays.every(isNumber) &&
   Array.isArray(x.sentences) && x.sentences.every((s) => isObject(s) && isText(s.day) && isText(s.text)) &&
-  (x.homework === undefined || (isObject(x.homework) && Object.values(x.homework).every(isTextList))) &&
+  [x.homework, x.homeworkParts].every((list) => list === undefined || (isObject(list) && Object.values(list).every(isTextList))) &&
   (x.lessons === undefined || (isObject(x.lessons) && Object.values(x.lessons).every(isText))) &&
   (x.written === undefined || (isObject(x.written) && Object.values(x.written).every((w) => isObject(w) && isText(w.day) && isNumber(w.run)))) &&
   (x.checks === undefined || (isObject(x.checks) && Object.values(x.checks).every((c) => isObject(c) && isNumber(c.asked) && isNumber(c.back)))) &&

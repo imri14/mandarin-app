@@ -2,7 +2,7 @@ import { app, go, leave, startSession } from './app';
 import { buildNumbers } from './lib/byEar';
 import { conversationToday, conversationWords, lookAt, roundNow } from './lib/conversations';
 import { dayOf } from './lib/dates';
-import { inOrder, newMilestones, nextStep, putOff, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
+import { backToSteps, inOrder, newMilestones, nextStep, openSteps, putOff, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
 import { finishHomeworkPart, homeworkPicks, homeworkToday, nextPart } from './lib/homework';
 import { buildLesson, lessonWords } from './lib/lessons';
 import { buildListening } from './lib/listening';
@@ -81,7 +81,7 @@ export function startPart(part: Part, more = false): void {
   const homework = part === 'homework' && homeworkToday(state, today);
   // The questions of the homework are a round like any other. The rest of it has a screen of its own.
   if (part === 'weak') return startWeak(today);
-  const round = homework && nextPart(state, homework) === 'questions' ? () => homeworkPicks(homework) : ROUNDS[part];
+  const round = homework && nextPart(state, homework, today) === 'questions' ? () => homeworkPicks(homework) : ROUNDS[part];
   if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'record', 'weak', 'paper'].includes(part) ? part : 'today');
   const rest = restOf(part, today);
   startSession(rest ? [] : round(today, canSpeak()), part, lookOf(part, today).colour, rest);
@@ -91,8 +91,13 @@ export function startPart(part: Part, more = false): void {
 export function credit(part: Part, times = 1): void {
   const today = todayText();
   const homework = part === 'homework' && times > 0 && homeworkToday(state, today);
+  const day = dayRecord(state, today);
+  const { conversation } = day;
+  // Whoever wrote on paper has some.
+  if (part === 'paper' || (homework && nextPart(state, homework, today) === 'copy')) delete day.noPaper;
   if (homework) finishHomeworkPart(state, homework, today);
-  const { conversation } = dayRecord(state, today);
+  // Time goes on, so what did not fit before may fit now. Other practice in between changes nothing.
+  if (part !== app.more && part !== 'extra' && part !== 'cards' && part !== 'study') delete day.waiting;
   if (part === 'talk' && times > 0 && conversation?.now) {
     conversation.done.push(conversation.now);
     delete conversation.now;
@@ -100,7 +105,7 @@ export function credit(part: Part, times = 1): void {
   finishPart(state, part, today, times);
   if (part === 'weekly') closeCheck(state, today);
   if (part === app.more) noteMore(state, part, today);
-  dayRecord(state, today).known = sureWords(state).length;
+  day.known = sureWords(state).length;
   save();
 }
 
@@ -113,24 +118,56 @@ export function finish(part: Part, line?: string, times = 1): void {
 
 interface DayView {
   steps: Step[];
+  /** Nothing comes next when the day is done, and also when everything that is left has to wait. */
   next: Step | null;
+  waiting: Step[];
 }
 export function dayView(today: string, after?: Part): DayView {
-  const steps = inOrder(stepsFor(state, today, canSpeak()), state.days[today]?.later);
-  return { steps, next: nextStep(steps, after) };
+  const day = state.days[today];
+  const steps = inOrder(stepsFor(state, today, canSpeak()), day?.later);
+  const next = nextStep(steps, after, day);
+  return { steps, next, waiting: next ? [] : openSteps(steps) };
 }
 
 /** For when this step cannot be done now, such as talking on the bus. It moves to the end of the list. */
-export function doLater(step: Step): void {
+function doLater(step: Step): void {
   putOff(state, step.part, todayText());
   save();
 }
-/** Nothing else can come first when only one step is left. */
-export const canWait = (steps: Step[]): boolean => steps.filter((s) => s.part !== 'lesson' && !stepDone(s)).length > 1;
-export const ANOTHER_FIRST = 'Do another first';
+/** Without paper, everything that needs it waits, also a part of the homework. */
+function withoutPaper(): void {
+  const today = todayText();
+  dayRecord(state, today).noPaper = true;
+  for (const s of dayView(today).steps) if (s.paper && !stepDone(s)) putOff(state, s.part, today);
+  save();
+}
+/** The second button of a step, for when it cannot be done now. */
+export const notNow = (step: Step, then: () => void, cls: string): HTMLButtonElement =>
+  step.paper
+    ? button('I have no paper now', () => {
+        withoutPaper();
+        then();
+      }, cls)
+    : button('Do another first', () => {
+        doLater(step);
+        then();
+      }, cls);
+/** The same on a screen where something is written on paper. Today shows what to do instead. */
+export const noPaperButton = (): HTMLButtonElement =>
+  button('I have no paper now', () => {
+    withoutPaper();
+    leave();
+  }, 'quiet');
+/** For when the steps that waited can be done after all. */
+export const goBack = (then: () => void, cls: string): HTMLButtonElement =>
+  button(dayRecord(state, todayText()).noPaper ? 'I have paper now' : 'Back to my steps', () => {
+    backToSteps(state, todayText());
+    save();
+    then();
+  }, cls);
 
 /** What to do with more time. */
-export const moreNow = (today: string): More => moreToday(state, today, canSpeak());
+export const moreNow = (today: string): More => moreToday(state, today, canSpeak(), undefined, dayView(today).waiting.map((s) => s.part));
 
 /** Which of these steps makes the day count, by the minutes of each and those that are done already. */
 export function flowerAfter(minutes: number[], done = 0): number {
@@ -173,11 +210,11 @@ const COURAGE = ['加油！', 'Jiāyóu!', 'Keep going!'] as const;
 export function closing(part: Part, result: string, more: Child[] = [], hard = false, own: HTMLElement[] = []): HTMLElement {
   const today = todayText();
   const plan = state.plan!;
-  const { steps, next } = dayView(today, part);
+  const now = dayView(today, part);
   const day = dayRecord(state, today);
   // On top of the day, there is nothing more to celebrate.
   const extra = part === 'extra' || part === 'cards' || part === 'study' || part === app.more;
-  const complete = !next && !extra;
+  const complete = !now.next && !now.waiting.length && !extra;
   const counts = dayCounts(day);
   // Celebrated at the moment it happens, not after every step.
   const starts = counts && !app.counted;
@@ -213,10 +250,7 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
       place.replaceChildren(
         upNext({ ...next, minutes: minutesLeft(next) }, again ? next.what : 'Next', button('Continue', () => startPart(next.part), 'primary next')),
         h('div', { class: 'row halves' },
-          canWait(steps) && button(ANOTHER_FIRST, () => {
-            doLater(next);
-            ahead(dayView(today));
-          }, 'quiet'),
+          notNow(next, () => ahead(dayView(today)), 'quiet'),
           button('Stop for now', () => go('today'), 'quiet')));
       return;
     }
@@ -227,7 +261,7 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
   };
   if (own.length) place.append(...own);
   else if (part === 'extra') place.append(button('Done', leave, 'primary next'));
-  else ahead({ steps, next });
+  else ahead(now);
   const run = streak(state, today);
   const stars = complete && run > 1 && !cheers.length ? [`${run} days in a row`] : cheers;
 

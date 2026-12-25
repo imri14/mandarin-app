@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { inOrder, nextStep, putOff, stepsFor } from '../src/lib/goals';
-import { HOMEWORK, partsOf } from '../src/lib/homework';
+import { backToSteps, inOrder, nextStep, putOff, stepsFor } from '../src/lib/goals';
+import { finishHomeworkPart, HOMEWORK, homeworkToday, nextPart, partsOf } from '../src/lib/homework';
 import { moreToday, noteMore } from '../src/lib/more';
-import { finishPart, newPlan } from '../src/lib/plan';
+import { dayRecord, finishPart, newPlan } from '../src/lib/plan';
 import { updateProgress } from '../src/lib/scheduler';
+import { parseState } from '../src/lib/store';
 import type { Part, State } from '../src/lib/types';
 import { stateWith, TODAY } from './helpers';
 
@@ -105,5 +106,75 @@ describe('what to do with more time', () => {
     };
     expect(all(false)).not.toContain('paper');
     expect(all(true)).toContain('paper');
+  });
+});
+
+describe('when nothing that is left can be done now', () => {
+  const FRIDAY = '2027-01-01';
+  /** A day with a page to write, as after some days with the app. */
+  function begun(): State {
+    const state = known();
+    state.plan!.homework = {};
+    return state;
+  }
+  const steps = (state: State, day: string) => inOrder(stepsFor(state, day, true, true), state.days[day]?.later);
+  const next = (state: State, day: string) => nextStep(steps(state, day), undefined, state.days[day])?.part;
+  const finishOthers = (state: State, day: string, left: Part[]) => {
+    for (const s of steps(state, day)) if (!left.includes(s.part)) finishPart(state, s.part, day, s.need);
+  };
+  it('names other practice once every step that is left was put off, and brings the steps back', () => {
+    const state = begun();
+    finishOthers(state, MONDAY, ['numbers', 'write', 'paper', 'homework']);
+    const left = steps(state, MONDAY).filter((s) => s.have < s.need).map((s) => s.part);
+    expect(left.length).toBeGreaterThan(1);
+    for (const part of left) {
+      expect(next(state, MONDAY)).toBe(part);
+      putOff(state, part, MONDAY);
+    }
+    expect(next(state, MONDAY)).toBeUndefined();
+    expect(left).not.toContain(moreToday(state, MONDAY, true, true, left).part);
+    backToSteps(state, MONDAY);
+    expect(next(state, MONDAY)).toBe(left[0]);
+  });
+  it('goes on with the homework that needs no paper', () => {
+    const state = begun();
+    const homework = homeworkToday(state, MONDAY)!;
+    dayRecord(state, MONDAY).noPaper = true;
+    expect(nextPart(state, homework, MONDAY)).toBe('questions');
+    // Only this day is without paper.
+    expect(nextPart(state, homework, '2026-12-29')).toBe('copy');
+    expect(steps(state, MONDAY).find((s) => s.part === 'homework')!.paper).toBeUndefined();
+    for (const part of ['questions', 'read', 'talk']) {
+      expect(nextPart(state, homework, MONDAY)).toBe(part);
+      finishHomeworkPart(state, homework, MONDAY);
+    }
+    expect(nextPart(state, homework, MONDAY)).toBe('copy');
+    finishOthers(state, MONDAY, ['homework', 'paper']);
+    expect(steps(state, MONDAY).find((s) => s.part === 'homework')!.paper).toBe(true);
+    expect(next(state, MONDAY)).toBeUndefined();
+    expect(moreToday(state, MONDAY, true, true, ['homework', 'paper']).part).not.toBe('paper');
+    // The next day it is there again, and it is all that is left.
+    expect(nextPart(state, homework, '2026-12-29')).toBe('copy');
+    finishHomeworkPart(state, homework, '2026-12-29');
+    expect(nextPart(state, homework, '2026-12-29')).toBeUndefined();
+    expect(state.plan!.homeworkParts).toEqual({ [homework.id]: ['questions', 'read', 'talk', 'copy'] });
+    expect(parseState(JSON.stringify(state)).plan).toEqual(state.plan);
+  });
+  it('knows the parts of homework that was begun before they could be in any order', () => {
+    const state = begun();
+    const homework = homeworkToday(state, MONDAY)!;
+    state.plan!.homework = { [homework.id]: [TODAY] };
+    dayRecord(state, MONDAY).noPaper = true;
+    expect(nextPart(state, homework, MONDAY)).toBe('questions');
+    finishHomeworkPart(state, homework, MONDAY);
+    expect(nextPart(state, homework)).toBe('read');
+  });
+  it('keeps the page for later without paper', () => {
+    const state = known();
+    expect(steps(state, FRIDAY).map((s) => s.part)).toContain('paper');
+    finishOthers(state, FRIDAY, ['paper']);
+    expect(next(state, FRIDAY)).toBe('paper');
+    dayRecord(state, FRIDAY).noPaper = true;
+    expect(next(state, FRIDAY)).toBeUndefined();
   });
 });

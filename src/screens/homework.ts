@@ -1,8 +1,8 @@
 import { app, go, leave, startSession } from '../app';
 import { big, readyToDraw } from '../characters';
-import { credit, finish, todayText } from '../flow';
+import { credit, finish, noPaperButton, todayText } from '../flow';
 import { dayOf, shortDate } from '../lib/dates';
-import { HOMEWORK, homeworkPicks, homeworkToday, lastDay, linesToRead, nextPart, partsOf, talkAnswers, talkQuestions, wordsToCopy, type Homework } from '../lib/homework';
+import { HOMEWORK, homeworkPicks, homeworkToday, lastDay, linesToRead, nextPart, partsLeft, partsOf, talkAnswers, talkQuestions, wordsToCopy, type Homework } from '../lib/homework';
 import type { Line } from '../lib/plan';
 import { loadRecording, saveRecording } from '../lib/recorder';
 import { speak } from '../lib/speech';
@@ -20,7 +20,7 @@ import { lineList, shareButton } from './talk';
 const TALK_SECONDS = 45;
 
 /** One card after the other. After the last one, this part of the homework is done. */
-function cards(list: (() => Child[])[], line: string): HTMLElement {
+function cards(list: (() => Child[])[], line: string, other?: () => HTMLElement): HTMLElement {
   const today = todayText();
   const total = list.length;
   const { view, progress, show } = stage(leave);
@@ -33,7 +33,7 @@ function cards(list: (() => Child[])[], line: string): HTMLElement {
     progress(at, total);
     // Left in the middle, it goes on from here.
     if (at) keepRest('homework', today, { queue: [], total, finished: at, results: [], taught: [] });
-    show(h('div', { class: 'tap' }, ...make(), button(at + 1 < total ? 'Next' : 'Done', () => open(at + 1), 'primary next')));
+    show(h('div', { class: 'tap' }, ...make(), h('div', { class: 'onward' }, button(at + 1 < total ? 'Next' : 'Done', () => open(at + 1), 'primary next'), other?.())));
   };
   open(restOf('homework', today)?.finished ?? 0);
   return view;
@@ -108,20 +108,20 @@ export function homeworkScreen(): HTMLElement {
   const today = todayText();
   const homework = HOMEWORK.find((x) => x.id === app.homework) ?? homeworkToday(state, today);
   app.homework = null;
-  const part = homework ? nextPart(state, homework) ?? 'talk' : 'questions';
+  const part = homework ? nextPart(state, homework, today) ?? 'talk' : 'questions';
   if (!homework || part === 'questions') {
     queueMicrotask(() => go('today'));
     return h('div');
   }
   paint(lookOf('homework', today).colour);
   const parts = partsOf(homework);
-  const at = parts.indexOf(part) + 1;
+  const at = parts.length - partsLeft(state, homework) + 1;
   const line = at < parts.length ? `Part ${at} of ${parts.length} is done.` : 'All of your homework is done.';
   if (part === 'talk') return talk(homework, line);
   if (part === 'copy') {
     const words = wordsToCopy(state, homework);
     void readyToDraw(words.map((w) => w.hanzi));
-    return cards(words.map((w) => () => copyCard(w)), line);
+    return cards(words.map((w) => () => copyCard(w)), line, noPaperButton);
   }
   const { readAlso } = homework;
   return cards([

@@ -1,5 +1,5 @@
 import { app, go } from '../app';
-import { ANOTHER_FIRST, begun, canWait, credit, dayName, dayView, doLater, flowerAfter, minutesLeft, moreNow, startPart, todayText } from '../flow';
+import { begun, credit, dayName, dayView, flowerAfter, goBack, minutesLeft, moreNow, notNow, startPart, todayText } from '../flow';
 import { cardsNow, MINUTES, SET } from '../lib/cards';
 import { toDate } from '../lib/dates';
 import { startsIn, stepDone, stepMinutes, type Step } from '../lib/goals';
@@ -36,7 +36,7 @@ interface Now {
   picture: SVGElement;
   button: HTMLButtonElement;
   /** For a step that cannot be done now. */
-  other?: HTMLButtonElement | false;
+  other?: HTMLButtonElement;
 }
 
 /** Shown when the last backup is old, because the progress is nowhere else. */
@@ -70,25 +70,23 @@ export function todayScreen(): HTMLElement {
 
   const draw = () => {
     const over = phase(plan, today) === 'over';
-    const { steps, next } = dayView(today);
+    const { steps, next, waiting } = dayView(today);
     const day = dayRecord(state, today);
     const counts = dayCounts(day);
     app.counted = counts;
 
-    /** One useful thing, for when everything is done. */
+    /** One useful thing, for when everything is done or has to wait. */
     const onTop = (): Now => {
       const { part, title, why, minutes } = moreNow(today);
+      if (waiting.length) return { title, line: `${why}.`, picture: glyph(lookOf(part, today).char), button: button(`Start · ${minutes} min`, () => startPart(part, true)), other: goBack(draw, 'other') };
       return { title: `${dayName(today)} done`, line: `More time? ${why}.`, picture: flower(), button: button(`${title} · ${minutes} min`, () => startPart(part, true)) };
     };
     const now: Now = over
       ? { title: 'Your month is over', line: 'See how it went. Then the next one starts.', picture: glyph('月'), button: button('Look back', () => go('lookback')) }
       : next
-        ? { title: next.title, line: next.what, picture: glyph(lookOf(next.part, today).char), button: button(`${begun(next) ? 'Go on' : 'Start'} · ${minutesLeft(next)} min`, () => startPart(next.part)), other: canWait(steps) && button(ANOTHER_FIRST, () => {
-          doLater(next);
-          draw();
-        }, 'other') }
+        ? { title: next.title, line: next.what, picture: glyph(lookOf(next.part, today).char), button: button(`${begun(next) ? 'Go on' : 'Start'} · ${minutesLeft(next)} min`, () => startPart(next.part)), other: notNow(next, draw, 'other') }
         : onTop();
-    paint(next && !over ? lookOf(next.part, today).colour : 'red', true);
+    paint(over || !(next || waiting.length) ? 'red' : lookOf(next?.part ?? moreNow(today).part, today).colour, true);
 
     const own = steps.filter((s) => s.part !== 'lesson');
     const left = own.filter((s) => !stepDone(s));
@@ -136,7 +134,7 @@ export function todayScreen(): HTMLElement {
         now.other),
       h('div', { class: 'sheet' },
         ...cardLines(today),
-        !over && open && h('h2', { class: 'length' }, `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : ''}${left.length > 1 ? ', in any order' : ''}${lesson ? '' : `, ${minutes} min`}`),
+        !over && open && h('h2', { class: 'length' }, waiting.length ? `${plural(waiting.length, 'step')} ${waiting.length > 1 ? 'wait' : 'waits'}${waiting.every((s) => s.paper) ? ' until you have paper' : ' for later'}` : `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : ''}${left.length > 1 ? ', in any order' : ''}${lesson ? '' : `, ${minutes} min`}`),
         !over && h('ol', { class: 'path', 'aria-label': 'Today' }, ...list),
         walkLine(),
         meterLine(),

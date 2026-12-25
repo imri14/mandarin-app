@@ -54,10 +54,15 @@ function helpful(state: State, today: string, canListen: boolean, canPhoto: bool
   return more;
 }
 
-/** The one thing to do with more time. What was done least on top of today comes first, so that it is not always the same. */
-export function moreToday(state: State, today: string, canListen: boolean, canPhoto = canTakePhoto()): More {
-  const { more = {} } = state.days[today] ?? {};
-  return helpful(state, today, canListen, canPhoto).reduce((best, x) => ((more[x.part] ?? 0) < (more[best.part] ?? 0) ? x : best));
+/**
+ * The one thing to do with more time. What was done least on top of today comes first, so that it is not always the same.
+ * Steps of the day that wait are left out, because they cannot be done now.
+ */
+export function moreToday(state: State, today: string, canListen: boolean, canPhoto = canTakePhoto(), waiting: Part[] = []): More {
+  const { more = {}, noPaper } = state.days[today] ?? {};
+  const all = helpful(state, today, canListen, canPhoto && !noPaper);
+  const now = all.filter(({ part }) => !waiting.includes(part));
+  return (now.length ? now : all).reduce((best, x) => ((more[x.part] ?? 0) < (more[best.part] ?? 0) ? x : best));
 }
 
 export function noteMore(state: State, part: Part, today: string): void {
