@@ -121,11 +121,11 @@ const ROOM = [[60, 15], [90, 10], [120, 5]] as const;
 /** So many of them fit in one round. */
 const ROUND_NEW = 8;
 
-/** How many new words still fit into the day. */
-export function roomForNew(state: State, today: string): number {
+/** How many new words still fit into the day, or how many with some on top of them. */
+export function roomForNew(state: State, today: string, onTop = 0): number {
   const due = dueCount(state, today);
   const most = ROOM.find(([below]) => due < below)?.[1] ?? 0;
-  return Math.max(0, most - (state.days[today]?.taught ?? 0));
+  return Math.max(0, most + onTop - (state.days[today]?.taught ?? 0));
 }
 
 /** From here on a day has its own round of the word check. */

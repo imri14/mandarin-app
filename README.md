@@ -33,6 +33,11 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 - The weeks follow the lessons of the HSK 1 book. After seven days the next one starts if you have learned at least 80% of the words, and else there is one more week.
 - After 31 days you look back and hear your recordings. The next month has an hour a day, half an hour or 20 minutes of only words, by how many days you did.
 
+**Learn new words**, right below the colour field, is always there and belongs to no step: five flashcards for two minutes. One side has the characters, the pinyin and the sound, and a tap turns the card to its meaning and a sentence. **Got it** or a swipe to the right puts it away. **Not yet** or a swipe to the left brings it back a few cards later, until all five are done.
+
+- The cards take the next new words of the plan, so the step New words gets shorter by them. A word that you learned with a card is asked in the rounds from the same day on. It still has to be written from English before it counts as known.
+- You can learn ten words more than the day has room for. After that the cards go over the words you learned last, which changes nothing in your progress.
+
 Below the list are two **meters**, and a tap shows more:
 
 - **Words** counts the words you know and wrote from memory. The light part of the bar are words that the weekly check still has to test, such as those you only tapped in the word check.

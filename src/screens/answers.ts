@@ -13,7 +13,7 @@ import { button, h, icon, only, py, rightLine, speakerButton, zh, type Child } f
 
 const PICTURES: Record<string, string> = picturesJson;
 /** Half of the words can be seen. The others have none, because a picture that has to be guessed is no help. */
-const picture = (word: Word): HTMLElement | null =>
+export const picture = (word: Word): HTMLElement | null =>
   PICTURES[word.hanzi] ? h('span', { class: 'picture', 'aria-hidden': 'true' }, PICTURES[word.hanzi]!) : null;
 
 /** Everything about one word, with its sound. The characters are written stroke by stroke. */

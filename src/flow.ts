@@ -1,5 +1,6 @@
 import { app, go, leave, startSession } from './app';
 import { buildNumbers } from './lib/byEar';
+import { cardsNow } from './lib/cards';
 import { conversationToday, conversationWords, lookAt, roundNow } from './lib/conversations';
 import { dayOf } from './lib/dates';
 import { inOrder, newMilestones, nextStep, putOff, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
@@ -175,7 +176,7 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
   const { steps, next } = dayView(today, part);
   const day = dayRecord(state, today);
   // On top of the day, there is nothing more to celebrate.
-  const extra = part === 'extra' || part === app.more;
+  const extra = part === 'extra' || part === 'cards' || part === app.more;
   const complete = !next && !extra;
   const counts = dayCounts(day);
   // Celebrated at the moment it happens, not after every step.
@@ -225,6 +226,7 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
       button('Done', leave, 'primary next'));
   };
   if (part === 'extra') place.append(button('Done', leave, 'primary next'));
+  else if (part === 'cards') place.append(button(`${cardsNow(state, today).words.length} more cards`, () => go('cards'), 'primary next'), button('Done', leave, 'quiet'));
   else ahead({ steps, next });
   const run = streak(state, today);
   const stars = complete && run > 1 && !cheers.length ? [`${run} days in a row`] : cheers;

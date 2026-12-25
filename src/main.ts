@@ -7,6 +7,7 @@ import { onOtherTab, prepare, save, saveProblem, state } from './lib/store';
 import { matchBar, paint } from './look';
 import { closeMeaning, watchWords } from './meaning';
 import { addLessonScreen } from './screens/addLesson';
+import { cardsScreen } from './screens/cards';
 import { conversationScreen } from './screens/conversation';
 import { doneScreen } from './screens/done';
 import { homeworkScreen } from './screens/homework';
@@ -35,6 +36,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   backup: settingsScreen,
   check: wordCheckScreen,
   weak: weakScreen,
+  cards: cardsScreen,
   quiz: quizScreen,
   homework: homeworkScreen,
   paper: paperScreen,
@@ -46,7 +48,7 @@ const SCREENS: Record<string, () => HTMLElement> = {
   lookback: lookBackScreen,
 };
 /** Screens in the middle of something, so they are not drawn again. */
-const ASKING = ['quiz', 'weak', 'homework', 'paper', 'check', 'listen', 'conversation', 'talk', 'record', 'done'];
+const ASKING = ['quiz', 'cards', 'weak', 'homework', 'paper', 'check', 'listen', 'conversation', 'talk', 'record', 'done'];
 
 const root = document.querySelector<HTMLElement>('#app')!;
 const current = (): string => {

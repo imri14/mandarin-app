@@ -122,6 +122,11 @@ export function quizScreen(): HTMLElement {
       loadAll();
       return next();
     }
+    // A new word that was learned with the flashcards in the meantime needs no card any more.
+    if (item.pick.mode === 'new' && !isFresh(state.progress[item.pick.itemId])) {
+      finished += sizeOf(item.pick);
+      return next();
+    }
     keep([item, ...queue]);
     void drawAhead();
     const q = makeQuestion(state, item.pick);

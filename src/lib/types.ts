@@ -138,6 +138,8 @@ export type Part =
   | 'record'
   | 'lesson'
   | 'review'
+  /** Flashcards with new words, whenever there is time. */
+  | 'cards'
   | 'extra';
 
 /** The last time a word was written by hand and checked on a photo, and how often in a row it could be read. */

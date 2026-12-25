@@ -182,7 +182,7 @@ export function moveOn(state: State, unit: number, today: string, now: Date): vo
 
 /** Minutes for finishing a part once. The word checks count their own, because their length differs. Homework has several parts. */
 export const PART_MINUTES: Record<Part, number> = {
-  check: 0, weekly: 0, known: 10, session: 10, weak: 10, homework: 4, listening: 5, recall: 10, dialogue: 10, numbers: 5, talk: 5, write: 5, paper: 5, record: 5, lesson: 50, review: 15, extra: 5,
+  check: 0, weekly: 0, known: 10, session: 10, weak: 10, homework: 4, listening: 5, recall: 10, dialogue: 10, numbers: 5, talk: 5, write: 5, paper: 5, record: 5, lesson: 50, review: 15, cards: 2, extra: 5,
 };
 
 /** Conversations and recordings of yourself wait until there are enough words. lib/speaking.ts decides when. */

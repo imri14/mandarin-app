@@ -1,5 +1,6 @@
 import { app, go } from '../app';
 import { ANOTHER_FIRST, begun, canWait, credit, dayName, dayView, doLater, flowerAfter, minutesLeft, moreNow, startPart, todayText } from '../flow';
+import { cardsNow, MINUTES } from '../lib/cards';
 import { toDate } from '../lib/dates';
 import { startsIn, stepDone, stepMinutes, type Step } from '../lib/goals';
 import { dayCounts, dayRecord, flowersSoFar, MONTH_DAYS, phase, weekday } from '../lib/plan';
@@ -41,6 +42,17 @@ function backupLine(today: string): HTMLElement | null {
   const since = state.lastExport ?? Object.keys(state.days).sort()[0];
   if (!since || toDate(today).getTime() - toDate(since).getTime() < 14 * 86_400_000) return null;
   return h('p', { class: 'aside' }, h('span', {}, 'No backup for two weeks.'), button('Save one', () => go('settings'), 'small'));
+}
+
+/** Always one tap away, for a few minutes at any time of the day. */
+function cardsLine(today: string): HTMLElement | null {
+  const { words, fresh } = cardsNow(state, today);
+  if (!words.length) return null;
+  const { colour } = lookOf('cards', today);
+  return h('button', { type: 'button', class: `quick hue ${colour}`, onclick: () => go('cards') },
+    tile(lookOf('cards', today)),
+    h('span', {}, h('strong', {}, fresh ? 'Learn new words' : 'Go over your words'), h('span', { class: 'muted' }, `${words.length} flashcards, ${MINUTES} min`)),
+    icon(ICONS.next));
 }
 
 /** The day as a list. The app knows what comes next, so one button is enough. Whoever wants another step first taps it, or puts this one off. */
@@ -117,6 +129,7 @@ export function todayScreen(): HTMLElement {
         now.button,
         now.other),
       h('div', { class: 'sheet' },
+        cardsLine(today),
         !over && open && h('h2', { class: 'length' }, `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : ''}${left.length > 1 ? ', in any order' : ''}${lesson ? '' : `, ${minutes} min`}`),
         !over && h('ol', { class: 'path', 'aria-label': 'Today' }, ...list),
         meterLine(),
