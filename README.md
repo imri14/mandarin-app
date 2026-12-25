@@ -14,14 +14,15 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 |---|---|---|
 | 词 New words | 10 | New words with their cards, and the ones that are due |
 | 弱 Weak words | 10 | Ten words that go wrong most, see below |
-| 音 Tones and listening | 5 | Hear a tone or a word, then answer |
+| 音 Tones and listening | 5 | Hear a tone or a word, then catch one thing in a whole sentence: the time, the day, the price, or a word |
 | 数 Numbers | 5 | The kind of the week, by ear and in writing, then in sentences |
 | 中 Today’s words again | 10 | The new ones and those that went wrong today, from memory. On Friday the characters are read instead |
 | 句 Sentences | 5 | A short lesson on how to build a sentence, with a small conversation at the end |
 | 听 Dialogue | 10 | Listen, read along, say each line |
-| 说 Conversation | 5 | Someone asks and you answer out loud, first with help and later only by ear. On Saturday it takes the place of the dialogue too, with a minute on your own |
+| 说 Conversation | 5 | Someone asks and you answer out loud, first with help and later only by ear. Then you hear your own answer and a good one. On Saturday it takes the place of the dialogue too, with a minute on your own |
 
 - **Weak words** are the ones you got wrong lately: a mistake counts half as much after a week, and less after every right answer. If there are fewer than ten, words come along that you have never written from memory, first those for the next conversation. Before the round the app names them and says what goes wrong: the tones, the pinyin, the meaning, the sound, or finding the word. Each word is asked first in that way, and later in the round from English. After four right answers in a row, a word is not weak any more.
+- **Sounds you mix up** come at the start of that round, up to three pairs such as běn and bǎn. The app finds them in the slips of the last two weeks, typed or by ear. One of the two is said, and you tap which one it was. After a mistake you hear both. A pair goes away after four right answers in a row, until you mix it up again.
 - The **weekly word check** (会) comes on Sunday, in the place of the weak words. It asks every known word from its English, except those you wrote from memory during the week, because they have proved themselves already. A word that does not come, or only with help, is not known any more and goes back to practice. The check asks at most 70 words a day and the rest on the next day, and a missed Sunday is made up for during the week.
 - Homework from the tutor is a step of its own (作) in the week of its lesson, until it is done. It takes the place of steps like it, so the day does not get longer. You can do it in parts, also on different days.
 - Fifteen minutes give the day a red flower, like the ones children in China get for good work. The list shows after which step that is. Sunday is only words.
@@ -60,6 +61,8 @@ Separate several meanings with a slash, not a comma. Text in brackets is a hint.
 
 The word check shows the words you have not practised yet, forty at a time, in characters only, with four meanings to choose from. A word you know at once comes back after one to three weeks. The others are taught as new words.
 
+**Pinyin steps back.** A known word is shown in characters only: when the app asks what it means, in dialogues and conversations, and on the words of a sentence that you put together. A word that is not known keeps its pinyin, right below it. **Show pinyin**, or a tap on the line, brings all of it back. A word that you needed it for does not move up.
+
 ## Numbers, times and dates
 
 These questions are made up at random, so they never run out: numbers from 11 to 99,999,999, clock times, days, dates, years, phone numbers, prices and things to count. The kinds you miss come up more often. On a phone you answer with character keys, and **Keyboard** switches to typing. The rules and your results are behind the flower, under **The whole plan > How numbers, times and dates work**.
@@ -83,6 +86,10 @@ Two real people say most words, and the syllables in the tone questions. A compu
 The recordings are in `public/audio`, named after their pinyin, and `src/data/recordings.json` lists them. They are from [Audio-CMN](https://github.com/hugolpz/audio-cmn) by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez (2015). They are under the licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Only the names of the files were changed.
 
 The other sounds are in `public/audio/said`. They are made with [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) under the licence [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). When something new has to be said, the action **Make sound files** adds its file by itself. `voices/README.md` tells how.
+
+The syllables in `public/audio/syllables`, for the sounds that you mix up, are from Audio-CMN too, all said by Chen Wang. The action loads them.
+
+What you say in a conversation is recorded so that you can compare it. It is not kept, and it never leaves the phone.
 
 ## Put it on your phone
 
@@ -118,6 +125,7 @@ npm run build
 - Leaving tones out is accepted, except by ear and in the tone changes quiz.
 - **I can't listen now** changes the rest of a round to writing, for words and numbers, without the voice, and nothing counts as wrong.
 - In a sentence lesson every order that people use is right. Some other words with the same meaning are right too, and then the usual sentence is shown below. A sentence only moves up when it is typed, because the other exercises have most of the answer on the screen.
+- In a whole sentence by ear you tap one of four answers. When eight of the last ten were right, the sentences are said faster.
 - Numbers by ear are right or wrong. Commas and spaces do not matter, and 8:05, 805 and 20:05 are the same time. An answer that is not finished, such as a date without the day, gets a hint and is not judged yet.
 - Words come back after 0, 1, 3, 7, 14, 30, 60, 120 or 240 days. A wrong answer moves a word back two steps.
 - A new word is never asked before it was taught: first its card, then you hear it, find it in a sentence and say it, then it joins the rounds.

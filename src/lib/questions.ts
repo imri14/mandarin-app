@@ -4,6 +4,8 @@ import { earProgressId, progressIdOf, readDrill, spoken, type Drill, type KeySet
 import { matchEnglish } from './english';
 import { exampleOf, gapOf } from './examples';
 import { chatOf, lessonOf, lessonSentence, saidIn as saidInLesson, waitCard, type Card, type Chat, type LessonSentence, type SentenceLesson } from './lessons';
+import { CATCH_PROGRESS, catchIsFast, readCatch, type Catch } from './listening';
+import { difference, markName, mixupProgressId } from './mixups';
 import { readNumber } from './numerals';
 import {
   checkAnyPinyin, checkPinyin, editDistance, hanOnly, hasHan, pinyinKey, readPinyin, splitPinyin,
@@ -14,7 +16,7 @@ import type { Outcome, Pick, SkillResults } from './scheduler';
 import { readSentence, SENTENCE_PROGRESS, type Sentence } from './sentences';
 import { readTones, TONES_PROGRESS, type Tones } from './tones';
 import type { Answer, Mistake, Skill, State, Word } from './types';
-import { choicesFor } from './wordCheck';
+import { choicesFor, levelOf } from './wordCheck';
 import { activeWords, shareMeaning, showMeanings } from './words';
 
 export interface Question extends Pick {
@@ -22,6 +24,8 @@ export interface Question extends Pick {
   /** Large Chinese text. */
   hanzi?: string;
   pinyin?: string;
+  /** The pinyin of a word that is known. It is only shown when it is asked for. */
+  hidden?: string;
   /** Large text that is not Chinese. */
   text?: string;
   english?: string;
@@ -40,6 +44,8 @@ export interface Question extends Pick {
   example?: string;
   /** Where the progress is kept, if not under the item itself. */
   progressId?: string;
+  /** The sentence that is said, and the thing to catch in it. */
+  caught?: Catch;
   /** The words to build a sentence from. */
   sentence?: Sentence;
   /** The same for a sentence of a lesson, which is shown in blocks. */
@@ -79,6 +85,8 @@ export interface Feedback {
   amount?: string;
   why?: string;
   say: string;
+  /** Said after a wrong answer instead, to compare the right one with the other. */
+  compare?: string;
   skills: SkillResults;
   mistake?: Pick_<Mistake, 'skill' | 'detail'>;
   /** Free text is hard to judge, so the learner can overrule these. */
@@ -144,6 +152,15 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     const { hanzi, choices } = readTones(pick.itemId);
     return { ...pick, input: 'tones', ask: 'Which tone do you hear?', tones: choices, sayFirst: hanzi, progressId: TONES_PROGRESS };
   }
+  if (pick.mode === 'mixup') {
+    const [said, other] = pick.itemId.split('/').map(markName) as [string, string];
+    // Always in the same order, so that their places give nothing away.
+    return { ...pick, input: 'options', ask: 'You mix these up. Which one do you hear?', options: [said, other].sort((a, b) => a.localeCompare(b)), sayFirst: said, progressId: mixupProgressId(pick.itemId.split('/')) };
+  }
+  if (pick.mode === 'catch') {
+    const caught = readCatch(state, pick.itemId);
+    return caught && { ...pick, input: 'options', ask: 'Listen to the whole sentence', english: caught.ask, options: caught.options, sayFirst: caught.line.hanzi, fast: catchIsFast(state), caught, progressId: CATCH_PROGRESS };
+  }
   if (pick.mode === 'build') {
     const sentence = readSentence(pick.itemId);
     return sentence ? { ...pick, input: 'tiles', ask: 'Put the sentence together', text: sentence.english, sentence, progressId: SENTENCE_PROGRESS } : null;
@@ -192,7 +209,7 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     case 'meaning': {
       // Tapped, not typed, because this asks for the Chinese and not for the English spelling.
       const tapped = { ...pick, input: 'options' as const, sayFirst: w.hanzi, options: choicesFor(w, activeWords(state)).map(showMeanings), word: w };
-      return pick.mode === 'hear' ? { ...tapped, ask: 'What do you hear?', easy: true } : { ...tapped, ask: 'What does it mean?', hanzi: w.hanzi, pinyin: w.pinyin };
+      return pick.mode === 'hear' ? { ...tapped, ask: 'What do you hear?', easy: true } : { ...tapped, ask: 'What does it mean?', hanzi: w.hanzi, ...(levelOf(state.progress[w.id]) === 'known' ? { hidden: w.pinyin } : { pinyin: w.pinyin }) };
     }
     case 'toPinyin':
       return { ...typed, ask: 'Type the pinyin', hanzi: w.hanzi };
@@ -457,7 +474,23 @@ function gradeTone(input: string, { hanzi, choices, tone }: Tones): Feedback {
   const pinyin = choices[tone - 1]!;
   const answer = { hanzi, pinyin };
   if (input === pinyin) return { outcome: 'correct', answer, say: hanzi, skills: { tone: true } };
-  return wrong('tone', answer, hanzi, `You tapped tone ${choices.indexOf(input) + 1}. This is tone ${tone}.`);
+  const graded = wrong('tone', answer, hanzi, `You tapped tone ${choices.indexOf(input) + 1}. This is tone ${tone}.`);
+  return { ...graded, mistake: { skill: 'tone', detail: `${pinyin} heard as ${input}` } };
+}
+
+/** One of two syllables that are easy to mix up. Both are said after a mistake. */
+function gradeMixup(input: string, itemId: string): Feedback {
+  const names = itemId.split('/') as [string, string];
+  const [pinyin, other] = names.map(markName) as [string, string];
+  const answer = { pinyin };
+  if (input === pinyin) return { outcome: 'correct', answer, say: pinyin, skills: { listening: true } };
+  return { ...wrong('listening', answer, pinyin), compare: `${pinyin}, ${other}`, yours: { hanzi: '', pinyin: other, say: other }, why: difference(...names) };
+}
+
+/** One thing in a whole sentence. The sentence is the answer, to read along when it is said again. */
+function gradeCatch(input: string, { line, right }: Catch): Feedback {
+  if (input === right) return { outcome: 'correct', answer: line, say: line.hanzi, skills: { listening: true } };
+  return { ...wrong('listening', line, line.hanzi, `You chose “${input}”. It is “${right}”.`) };
 }
 
 export function grade(state: State, q: Question, input: string): Feedback {
@@ -471,6 +504,10 @@ export function grade(state: State, q: Question, input: string): Feedback {
       return gradeTyped(input, q.line!);
     case 'tones':
       return gradeTone(input, readTones(q.itemId));
+    case 'mixup':
+      return gradeMixup(input, q.itemId);
+    case 'catch':
+      return gradeCatch(input, q.caught!);
     case 'blank': {
       const g = find(grammar, q.itemId)!;
       const right = g.answers.includes(input);
@@ -526,6 +563,7 @@ export function grade(state: State, q: Question, input: string): Feedback {
 export function saidIn(state: State, pick: Pick): string[] {
   const lesson = saidInLesson(state, pick);
   if (lesson.length) return lesson;
+  if (pick.mode === 'mixup') return pick.itemId.split('/').map(markName);
   const q = makeQuestion(state, pick);
   return q && q.input !== 'learn' ? [q.sayFirst ?? grade(state, q, '?').say] : [];
 }

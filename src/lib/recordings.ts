@@ -1,7 +1,8 @@
 import files from '../data/recordings.json';
 import said from '../data/said.json';
 import clearer from '../data/voices.json';
-import { pinyinKey } from './pinyin';
+import { hasSyllable, nameOf as syllableName } from './mixups';
+import { hasHan, pinyinKey } from './pinyin';
 import { hash } from './random';
 import { state } from './store';
 import { EXTRA } from './tones';
@@ -44,6 +45,11 @@ const saidBy = (text: string, voice?: number): string | null => {
 
 /** The sound files that say a text, one after the other. Empty if some of it has none. */
 export function soundsOf(text: string, voice?: number): string[] {
+  // Single syllables are written in pinyin, one or two of them: běn, bǎn.
+  if (!hasHan(text)) {
+    const names = text.split(', ').map(syllableName);
+    return names.every((name) => hasSyllable(name)) ? names.map((name) => `audio/syllables/${name}.mp3`) : [];
+  }
   // It could be either.
   if (readingsOf(text).length > 1) return [];
   // A person in a dialogue keeps one voice for every line.
@@ -128,6 +134,19 @@ function play(address: string, speed: number): Promise<boolean> {
     sound.defaultPlaybackRate = sound.playbackRate = speed;
     start();
   });
+}
+
+/** Plays what the learner has just said, with the player that may start by itself. False if something else was said before it was over. */
+export async function playRecording(sound: Blob): Promise<boolean> {
+  const before = misses;
+  const address = URL.createObjectURL(sound);
+  const playing = playSounds([address]);
+  const mine = turn;
+  await playing;
+  URL.revokeObjectURL(address);
+  // One that does not play says nothing about the sound files.
+  misses = before;
+  return mine === turn;
 }
 
 /** Loads the sounds of a round early, so that nobody waits for the network. */

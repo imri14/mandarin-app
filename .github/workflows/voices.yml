@@ -26,11 +26,12 @@ jobs:
           python-version: '3.13'
       - run: npm install
       - run: pip install lameenc==1.9.0 numpy==2.5.3 onnx==1.24.0 onnxruntime==1.29.0
-      - run: node voices/list.mjs lines.json
+      - run: node voices/list.mjs lines.json syllables.json
       - run: python voices/say.py lines.json
+      - run: python voices/syllables.py syllables.json
       - name: Put new files on main
         run: |
-          git add public/audio/said src/data/said.json
+          git add public/audio/said src/data/said.json public/audio/syllables src/data/syllables.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

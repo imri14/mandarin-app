@@ -1,3 +1,4 @@
+import { hasHan } from './pinyin';
 import { hasSounds, playSounds, soundsOf, soundsWork, stopSounds } from './recordings';
 
 let voice: SpeechSynthesisVoice | null = null;
@@ -30,7 +31,7 @@ if ('speechSynthesis' in globalThis) {
 
 /** Can the app say Chinese here? The phone's own voice says what has no sound file. */
 export const canSpeak = (): boolean => voice !== null || hasSounds();
-export const canSay = (text: string, who?: number): boolean => voice !== null || soundsOf(text, who).length > 0;
+export const canSay = (text: string, who?: number): boolean => (voice !== null && hasHan(text)) || soundsOf(text, who).length > 0;
 export const onVoiceChange = (f: () => void): void => void listeners.add(f);
 
 /** The speed of the sound files, on the scale of the phone's voice. */
@@ -51,7 +52,8 @@ export async function speak(text: string, { rate = NORMAL, who }: How = {}): Pro
   hush();
   const sounds = soundsWork() ? soundsOf(text, who) : [];
   if (sounds.length && (await playSounds(sounds, rate / NORMAL))) return;
-  if (!voice) return;
+  // The phone would read pinyin as English.
+  if (!voice || !hasHan(text)) return;
   const said = new SpeechSynthesisUtterance(text);
   said.voice = voice;
   said.lang = 'zh-CN';

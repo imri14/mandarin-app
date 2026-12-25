@@ -40,7 +40,8 @@ function resultRow({ input, text, typed, answer: { hanzi, pinyin, english }, say
 }
 
 /** How many of the weak words went right both times. */
-function weakResult(results: Result[]): string {
+function weakResult(all: Result[]): string {
+  const results = all.filter((r) => r.mode !== 'mixup');
   const words = new Set(results.map((r) => r.itemId));
   const missed = new Set(results.filter((r) => r.outcome !== 'correct').map((r) => r.itemId));
   const right = words.size - missed.size;

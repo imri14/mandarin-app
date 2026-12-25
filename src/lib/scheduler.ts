@@ -218,12 +218,6 @@ export function buildModeSession(state: State, mode: Mode, today: string, random
   return shuffle([...first, ...rest], random).map((w) => ({ mode, itemId: w.id }));
 }
 
-/** By ear: quick tones first, then words to write down. */
-export const buildListening = (state: State, today: string, random: Random = Math.random): Pick[] => [
-  ...buildTones(state, 15, random),
-  ...buildModeSession(state, 'listening', today, random, 7),
-];
-
 /**
  * Words that passed the word check, asked in writing: from English, by ear, or from the characters.
  * Half of them are those that are wanted, from English, because that is how they are needed.

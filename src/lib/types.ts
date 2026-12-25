@@ -39,6 +39,10 @@ export type Mode =
   | 'say'
   /** Hear one syllable and tap its tone. */
   | 'tones'
+  /** Hear one of two syllables that the learner mixes up, and tap which one it is. */
+  | 'mixup'
+  /** Hear a whole sentence and catch one thing in it. */
+  | 'catch'
   /** Put a sentence together from tiles. */
   | 'build'
   /** A card of a sentence lesson. */

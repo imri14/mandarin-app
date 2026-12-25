@@ -5,10 +5,12 @@ import { dayOf } from './lib/dates';
 import { inOrder, newMilestones, nextStep, putOff, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
 import { finishHomeworkPart, homeworkPicks, homeworkToday, nextPart } from './lib/homework';
 import { buildLesson, lessonWords } from './lib/lessons';
+import { buildListening } from './lib/listening';
+import { buildMixups, type Mixup } from './lib/mixups';
 import { moreToday, noteMore, type More } from './lib/more';
 import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
 import { shuffle } from './lib/random';
-import { buildKnownSession, buildListening, buildModeSession, buildSession, isFresh, streak, type Pick } from './lib/scheduler';
+import { buildKnownSession, buildModeSession, buildSession, isFresh, streak, type Pick } from './lib/scheduler';
 import { canSpeak } from './lib/speech';
 import { save, state } from './lib/store';
 import type { Part, Word } from './lib/types';
@@ -65,8 +67,9 @@ function startWeak(today: string): void {
   else if (weakToday(state, today).length) go('weak');
   else startSession(buildSession(state, today, canSpeak()), 'weak', colour);
 }
-export function startWeakRound(words: WeakWord[]): void {
-  startSession(buildWeak(state, words, canSpeak()), 'weak', lookOf('weak', todayText()).colour);
+/** The sounds that are mixed up come first, because they are quick. */
+export function startWeakRound(words: WeakWord[], mixups: Mixup[]): void {
+  startSession([...buildMixups(mixups), ...buildWeak(state, words, canSpeak())], 'weak', lookOf('weak', todayText()).colour);
 }
 
 /** Opens whatever finishes a step of the day, or with `more` the same on top of it. A round that was stopped goes on where it was. */

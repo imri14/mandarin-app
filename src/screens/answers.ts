@@ -6,6 +6,7 @@ import { speak } from '../lib/speech';
 import type { Answer, Word } from '../lib/types';
 import { choicesFor, type CheckResult } from '../lib/wordCheck';
 import { showMeanings } from '../lib/words';
+import { tilePinyin } from '../reading';
 import { linger } from '../stage';
 import { button, h, icon, only, py, rightLine, speakerButton, zh, type Child } from '../ui';
 
@@ -127,7 +128,8 @@ export function tileBoard(q: Question, submit: (hanzi: string) => void): HTMLEle
   const line = h('div', { class: 'line', 'aria-live': 'polite' });
   const bank = h('div', { class: 'tiles' });
   const check = button('Check', () => submit(chosen.map((t) => t.hanzi).join('')), 'primary');
-  const tile = (t: Answer, tap: () => void) => h('button', { type: 'button', onclick: tap }, zh(t.hanzi), py(t.pinyin));
+  const pinyin = tilePinyin();
+  const tile = (t: Answer, tap: () => void) => h('button', { type: 'button', onclick: tap }, zh(t.hanzi), pinyin.of(t));
   // These stay in their places, so that fast taps on several of them all count.
   const free = tiles.map((t) => tile(t, () => {
     chosen.push(t);
@@ -151,7 +153,7 @@ export function tileBoard(q: Question, submit: (hanzi: string) => void): HTMLEle
   };
   draw();
   const start = h('p', { class: 'muted center' }, q.chat ? 'Say it out loud first.' : 'Say the whole sentence out loud first.');
-  const answers = [line, bank, h('div', { class: 'row halves send' }, button('I don’t know', () => submit('?'), 'quiet'), check)];
-  view.append(start, button('I’ve said it', () => view.replaceChildren(...answers), 'primary'));
+  const answers = [line, bank, pinyin.button(), h('div', { class: 'row halves send' }, button('I don’t know', () => submit('?'), 'quiet'), check)];
+  view.append(start, button('I’ve said it', () => view.replaceChildren(...only(answers)), 'primary'));
   return view;
 }

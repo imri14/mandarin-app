@@ -227,6 +227,7 @@ main.weak { display: flex; }
 .reasons .sheet section + section { margin-top: 0.9rem; }
 .reasons .chips > * { background: var(--tint); padding: 0.5rem 0.9rem; }
 .reasons .chips .zh { font-size: 1.4rem; }
+.reasons .chips .sounds .py { font-size: 1.2rem; color: inherit; }
 
 /* The end of a step */
 .strip { display: flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0.15rem 0 1.2rem; }
@@ -370,8 +371,10 @@ main:is(.quiz, .homework, .check, .listen, .conversation, .talk, .record, .write
 .options button { margin: 0; line-height: 1.25; font-weight: 600; }
 .options .quiet { color: var(--muted); }
 .options .note { display: block; margin-top: 0.15rem; font-weight: 500; font-size: 0.92rem; }
+.pinyin-help { display: flex; justify-content: center; margin-top: 0.6rem; }
 .pairs { grid-template-columns: 1fr 1fr; }
 .pairs button:last-child:nth-child(odd) { grid-column: span 2; }
+.sounds button { min-height: 6rem; font-size: 1.9rem; }
 .choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.6rem; }
 .choices button { margin: 0; min-height: 6rem; padding: 0.5rem; display: grid; place-items: center; align-content: center; }
 .choices .zh { font-size: 1.7rem; line-height: 1.3; font-weight: 500; }
@@ -511,12 +514,18 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--si
 .face b { position: absolute; right: -0.1rem; bottom: -0.1rem; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--field); color: var(--on); border: 2px solid var(--bg); font-size: 0.94rem; font-weight: 800; }
 .face.now { transform: scale(1.18); box-shadow: 0 0 0 4px var(--field); }
 .bubble .zh { font-size: 1.4rem; }
+.to-read { display: grid; }
+ruby { ruby-position: under; }
+rt { font-family: Onest, system-ui, sans-serif; font-size: 0.72em; line-height: 1.35; font-weight: 500; letter-spacing: 0; padding-inline: 0.15em; }
 .cover { margin: 0.8rem 0 1.2rem; padding: 0; list-style: none; display: grid; gap: 0.55rem; font-size: 1.08rem; font-weight: 600; counter-reset: ask; }
 .cover li { display: flex; align-items: center; gap: 0.8rem; line-height: 1.3; counter-increment: ask; }
 .cover li::before { content: counter(ask); display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--tint); color: var(--deep); font-weight: 800; }
 .notes { background: var(--card); border-radius: 1.1rem; padding: 0.75rem 1rem; white-space: pre-line; }
 .live { display: flex; justify-content: center; align-items: center; gap: 0.35rem; }
 .live .icon { color: var(--bad); }
+.halves > .live { flex: 1; margin: 0; }
+.halves > .with-icon { justify-content: center; }
+.bubble.mine { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
 .take { flex: 1; display: flex; flex-direction: column; }
 .ring { position: relative; width: min(13rem, 28dvh); aspect-ratio: 1; margin: auto; display: grid; place-items: center; }
 .ring > svg { position: absolute; inset: 0; transform: rotate(-90deg); }

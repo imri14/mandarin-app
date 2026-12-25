@@ -5,6 +5,7 @@ import { characterKeys, isDigits } from '../keys';
 import { sandhi } from '../lib/content';
 import type { KeySet } from '../lib/drills';
 import { exampleOf } from '../lib/examples';
+import { catchInWriting } from '../lib/listening';
 import { afterWords, finishLesson, LESSON_SIZE } from '../lib/lessons';
 import { phrases } from '../lib/phrases';
 import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
@@ -42,11 +43,13 @@ const PATIENCE = 400;
 const NUMBERS = [...'零一二两三四五六七八九十百千万点半分刻年月号星期天'];
 /** What to ask instead of a question by ear, for a learner who cannot listen right now. */
 const IN_WRITING: Partial<Record<Mode, Mode>> = { numberEar: 'drill', listening: 'fromEnglish', hear: 'meaning' };
+/** Those that are said when they come up. */
+const byEar = (mode: Mode): boolean => mode in IN_WRITING || mode === 'mixup' || mode === 'catch';
 /** How many questions come of it. */
 const sizeOf = ({ mode }: Pick): number => (mode === 'new' ? 1 + AFTER_CARD.length : mode === 'lesson' ? LESSON_SIZE : 1);
 const charactersOf = ({ mode, itemId }: Pick): string | string[] =>
   [...state.words, ...sandhi].find((w) => w.id === itemId)?.hanzi ?? (mode === 'drill' || mode === 'numberEar' ? NUMBERS : []);
-const inWriting = ({ mode, itemId }: Pick): Pick => ({ mode: IN_WRITING[mode] ?? mode, itemId });
+const inWriting = ({ mode, itemId }: Pick): Pick => (mode === 'catch' ? catchInWriting(itemId) : { mode: IN_WRITING[mode] ?? mode, itemId });
 const rateOf = (q: Question): number | undefined => (q.fast ? 1 : undefined);
 
 /** Enough to look at the whole answer once. The voice may take longer. */
@@ -193,16 +196,16 @@ export function quizScreen(): HTMLElement {
       }));
     }
     const answerArea = h('div', { class: 'answer' });
+    /** Set once they have seen how the answer begins, or the pinyin of a word that they know. */
+    let helped = false;
     // Things to tap are at the bottom, near the thumb. A field to type in stays above the phone's keyboard.
     const typed = ['chinese', 'digits'].includes(q.input);
-    const top = prompt(q);
+    const top = prompt(q, () => (helped = true));
     const body = h('div', { class: typed ? 'typing' : 'tap' }, top, answerArea);
     /** Set once the question is answered. Goes on without waiting. */
     let hurry: (() => void) | null = null;
 
     const hint = h('p', { class: 'muted center', role: 'status' });
-    /** Set once they have seen how the answer begins. */
-    let helped = false;
     const submit = (typed: string) => {
       if (hurry) return hurry();
       if (!typed.trim()) return;
@@ -219,7 +222,7 @@ export function quizScreen(): HTMLElement {
         finished++;
       }
       // A right answer by ear was heard already.
-      const heard = q.mode === 'tones' || q.mode in IN_WRITING;
+      const heard = q.mode === 'tones' || (byEar(q.mode) && q.mode !== 'catch');
       // It goes on by itself, unless there is something to learn from it.
       const good = feedback.outcome === 'correct' && !feedback.message;
       const queued =
@@ -231,7 +234,7 @@ export function quizScreen(): HTMLElement {
       if (good) return solve(feedback, heard ? undefined : tell(feedback.say));
 
       // Heard once more, now that the answer is there to read along.
-      void tell(feedback.say);
+      void tell(feedback.compare ?? feedback.say);
       const overrule = () => {
         const right: Feedback = { ...feedback, outcome: 'correct', skills: Object.fromEntries(Object.keys(feedback.skills).map((k) => [k, true])) };
         delete right.mistake;
@@ -300,10 +303,12 @@ export function quizScreen(): HTMLElement {
     /** The rest of the round is in writing then, and nothing counts as wrong. */
     const quiet = () => {
       silent = true;
-      for (const item of queue) item.pick = inWriting(item.pick);
+      // Two sounds to tell apart are nothing to write.
+      queue.splice(0, queue.length, ...queue.filter(({ pick }) => pick.mode !== 'mixup').map((item) => ({ ...item, pick: inWriting(item.pick) })));
+      if (q.mode === 'mixup') return next();
       ask(makeQuestion(state, inWriting(q))!, retry);
     };
-    const byEar = q.mode in IN_WRITING;
+    const spoken = byEar(q.mode);
     // First a little help, because a word that is found in the end is remembered better than one that is only read.
     const dontKnow = button('I don’t know', () => {
       if (!q.clue || helped) return submit('?');
@@ -311,9 +316,9 @@ export function quizScreen(): HTMLElement {
       hint.textContent = `It begins like this: ${q.clue}`;
       dontKnow.textContent = 'Show it to me';
     }, 'quiet');
-    const cantListen = byEar && button('I can’t listen now', quiet, 'quiet');
-    if (byEar) void speak(q.sayFirst!, { rate: rateOf(q) });
-    if (q.input === 'options') return answerWith(h('div', { class: `options ${byEar ? 'pairs' : ''}` }, ...q.options!.map((o) => choice(o, o))), h('div', { class: 'row halves' }, dontKnow, cantListen));
+    const cantListen = spoken && button('I can’t listen now', quiet, 'quiet');
+    if (spoken) void speak(q.sayFirst!, { rate: rateOf(q) });
+    if (q.input === 'options') return answerWith(h('div', { class: `options ${spoken ? 'pairs' : ''} ${q.mode === 'mixup' ? 'sounds' : ''}` }, ...q.options!.map((o) => choice(o, o))), h('div', { class: 'row halves' }, dontKnow, cantListen));
 
     const digits = q.input === 'digits';
     const label = digits ? 'Digits' : q.mode === 'toPinyin' || q.mode === 'sandhi' ? 'Pinyin' : 'Pinyin or characters';
@@ -420,8 +425,17 @@ function withBlank(el: HTMLElement, text: string): HTMLElement {
   return el;
 }
 
-function prompt(q: Question): HTMLElement {
-  const listening = q.mode in IN_WRITING || q.mode === 'tones';
+/** The pinyin of a known word, once it is asked for. */
+function hiddenPinyin(pinyin: string, helped: () => void): HTMLElement {
+  const view = h('div', { class: 'pinyin-help' }, button('Show pinyin', () => {
+    helped();
+    view.replaceWith(py(pinyin, 'under'));
+  }, 'small'));
+  return view;
+}
+
+function prompt(q: Question, helped: () => void): HTMLElement {
+  const listening = byEar(q.mode) || q.mode === 'tones';
   return h(
     'section',
     { class: 'prompt' },
@@ -429,8 +443,9 @@ function prompt(q: Question): HTMLElement {
     q.chat && talk(q),
     q.hanzi && (q.hanzi.includes('＿') ? withBlank(zh('', 'huge long'), q.hanzi) : big(q.hanzi)),
     q.pinyin && withBlank(py('', 'under'), q.pinyin),
+    q.hidden && hiddenPinyin(q.hidden, helped),
     q.text && h('p', { class: q.text.length > 24 ? 'text long' : 'text' }, q.text),
-    q.english && h('p', { class: 'muted' }, q.english),
+    q.english && h('p', { class: q.caught ? 'text' : 'muted' }, q.english),
     q.sayFirst && speakerButton(q.sayFirst, listening ? 'large main' : '', rateOf(q)),
     q.fast && h('p', { class: 'muted fast' }, 'Normal speed'),
     listening && !canSpeak() && h('p', { class: 'muted' }, 'No Chinese voice is available.'),
@@ -505,7 +520,8 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
 
 /** What was written, to compare it with the right answer. */
 function theirs(typed: string, q: Question, { yours, amount, extra, syllables }: Feedback): Child[] {
-  const label = h('span', { class: 'muted' }, `You ${ANSWERED[q.input] ?? 'wrote'} ${(yours?.say ? typed : amount) ?? ''}`);
+  const label = h('span', { class: 'muted' }, `You ${ANSWERED[q.input] ?? 'wrote'} ${(yours?.say && yours.hanzi ? typed : amount) ?? ''}`);
+  if (yours && !yours.hanzi) return [label, py(yours.pinyin!)];
   const hanzi = yours?.hanzi ?? (hasHan(typed) && typed);
   if (!hanzi) return [label, syllables?.some((s) => s.status === 'ok') ? markedTyping(typed, syllables) : py(typed)];
   return [label, extra?.length === hanzi.length ? markedCharacters(hanzi, extra) : zh(hanzi), yours?.pinyin && py(yours.pinyin)];

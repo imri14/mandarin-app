@@ -2,12 +2,15 @@ import { leave } from '../app';
 import { finish, todayText } from '../flow';
 import { conversationToday, isHeld, levelsOf, lookAt, noteTurn, reader } from '../lib/conversations';
 import { readLine, type Line } from '../lib/plan';
+import { record } from '../lib/recorder';
+import { playRecording } from '../lib/recordings';
 import { hush, speak } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { paint } from '../look';
-import { stage } from '../stage';
-import { askToStop, button, h, icon, plural, py, SPEAKER, zh } from '../ui';
+import { lineToRead } from '../reading';
+import { stage, wait } from '../stage';
+import { askToStop, button, h, icon, ICONS, plural, py, SPEAKER, zh } from '../ui';
 import { lineList } from './talk';
 
 /** The two people to talk to: their pictures and names. */
@@ -17,12 +20,18 @@ const PEOPLE = [
 ];
 /** Words that open the next questions, on the first screen. */
 const NEXT_WORDS = 6;
+/** The longest answer, in seconds. */
+const LONGEST = 30;
+/** After a recording, a phone needs a moment before it plays sound as loud as before. */
+const SWITCH = 250;
+/** Without a microphone, or if it may not be used, the answers are not recorded. */
+let noMic = false;
 
 const chips = (words: Word[]): HTMLElement =>
   h('div', { class: 'chips' }, ...words.map((w) => h('span', {}, zh(w.hanzi), py(w.pinyin), h('small', {}, w.meanings[0]!))));
 
 /**
- * Someone says something, and the learner answers out loud, then compares. The first round shows the words
+ * Someone says something, and the learner answers out loud, then hears the own answer and a good one. The first round shows the words
  * and what to say. The second one is only by ear, as in real life. Only questions with known words are asked.
  */
 export function conversationScreen(): HTMLElement {
@@ -47,17 +56,19 @@ export function conversationScreen(): HTMLElement {
     for (const { hanzi } of lines) if (mine === turn && view.isConnected) await speak(hanzi, { rate: 0.75, who });
   };
   const picture = () => h('span', { class: 'picture', 'aria-hidden': 'true' }, face);
-  /** A tap says it again and shows the English. */
+  /** A tap says it again, and shows the English and all of the pinyin. */
   const bubble = (line: Line): HTMLElement => {
     const english = h('span', { class: 'muted', hidden: true }, line.english);
+    const text = lineToRead(line);
     return h('button', { type: 'button', class: 'said', onclick: () => {
       english.hidden = false;
+      text.whole();
       void say([line]);
-    } }, h('div', { class: 'bubble' }, picture(), zh(line.hanzi), py(line.pinyin), english));
+    } }, h('div', { class: 'bubble' }, picture(), text.view, english));
   };
 
   function start(): void {
-    const task = byEar ? `Listen to ${name}, without reading. Answer out loud.` : `Listen to ${name}, and answer out loud. Then you see what you could say.`;
+    const task = byEar ? `Listen to ${name}, without reading. Answer out loud.` : `Listen to ${name}, and answer out loud. Then compare your answer with a good one.`;
     show(h('div', { class: 'tap' },
       h('section', { class: 'prompt' },
         h('span', { class: 'face' }, picture()),
@@ -99,17 +110,56 @@ export function conversationScreen(): HTMLElement {
     const hints = h('div');
     if (helped) read();
     else if (heard.length) said.append(h('button', { type: 'button', class: 'speaker large main', 'aria-label': 'Hear it again', onclick: () => void say(heard) }, icon(SPEAKER)));
+    const buttons = h('div', { class: 'row halves' });
+    const ready = () => buttons.replaceChildren(help, noMic
+      ? button('I’ve said it', () => compare(at, again, helped, null), 'primary')
+      : h('button', { type: 'button', class: 'primary with-icon', onclick: () => void answer() }, icon(ICONS.mic), 'Answer'));
+    /** Records until they are done. */
+    async function answer(): Promise<void> {
+      hush();
+      turn++;
+      buttons.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      const recording = await record();
+      if (!recording) {
+        noMic = true;
+        return ready();
+      }
+      if (!buttons.isConnected) return void recording.stop();
+      const from = Date.now();
+      let over = false;
+      const stop = async () => {
+        if (over) return;
+        over = true;
+        clearInterval(timer);
+        const sound = await recording.stop();
+        if (buttons.isConnected) compare(at, again, helped, sound);
+      };
+      // The microphone goes off when the screen is left, too.
+      const timer = setInterval(() => (!buttons.isConnected || Date.now() - from > LONGEST * 1000) && void stop(), 250);
+      buttons.replaceChildren(h('p', { class: 'muted live' }, icon(ICONS.mic), 'Recording'), button('Done', () => void stop(), 'primary'));
+    }
+    ready();
     show(h('div', { class: 'tap' },
       h('section', { class: 'prompt' }, h('p', { class: 'ask' }, again ? 'Once more' : heard.length ? `${name} says` : 'Now you ask'), said, task),
       hints,
-      h('div', { class: 'row halves' }, help, button('I’ve said it', () => compare(at, again, helped), 'primary'))));
+      buttons));
     void say(heard);
   }
 
-  function compare(at: number, again: boolean, helped: boolean): void {
+  function compare(at: number, again: boolean, helped: boolean, sound: Blob | null): void {
     const { says, answers, then } = turns[at]!;
     const lines = answers.map(readLine);
+    /** Theirs, and then a good one right after it. */
+    const both = async () => {
+      const mine = ++turn;
+      if (sound) {
+        await wait(SWITCH);
+        if (mine !== turn || !view.isConnected || !(await playRecording(sound))) return;
+      }
+      if (mine === turn && view.isConnected) await speak(lines[0]!.hanzi);
+    };
     const answer = (right: boolean) => {
+      turn++;
       const best = levels[at]!;
       levels[at] = right ? Math.max(best, helped || again ? 1 : 2) : Math.min(best, byEar ? 1 : 0);
       noteTurn(state, conversation, at, levels[at]!, today);
@@ -123,12 +173,14 @@ export function conversationScreen(): HTMLElement {
     };
     show(h('div', { class: 'tap' },
       h('section', { class: 'prompt' },
-        h('p', { class: 'ask' }, 'You could say'),
-        byEar && says && h('div', { class: 'talked' }, bubble(readLine(says))),
+        h('p', { class: 'ask' }, sound ? 'Your answer, then a good one' : 'You could say'),
+        (sound || (byEar && says)) && h('div', { class: 'talked' },
+          byEar && says && bubble(readLine(says)),
+          sound && h('button', { type: 'button', class: 'said', onclick: () => void both() }, h('div', { class: 'bubble other mine' }, icon(SPEAKER), 'Hear both again'))),
         lineList(lines)),
       h('p', { class: 'muted center' }, 'Did you say something like this?'),
       h('div', { class: 'row halves' }, button('Not yet', () => answer(false)), button('Yes', () => answer(true), 'primary'))));
-    void speak(lines[0]!.hanzi);
+    void both();
   }
 
   function goodbye(line: Line): void {

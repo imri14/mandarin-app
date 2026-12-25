@@ -9,8 +9,9 @@ import { loadSounds, soundsOf, SPEAKERS } from '../lib/recordings';
 import { canSpeak, hush, speak } from '../lib/speech';
 import { state } from '../lib/store';
 import { paint } from '../look';
+import { lineToRead } from '../reading';
 import { slideIn, stage } from '../stage';
-import { askToStop, button, h, icon, ICONS, py, speakerButton, zh } from '../ui';
+import { askToStop, button, h, icon, ICONS, py, speakerButton } from '../ui';
 
 /** A woman and a man. The questions call them A and B. */
 const FACES: Record<string, string> = { A: '👩', B: '👨' };
@@ -25,8 +26,8 @@ const PAUSE = 900;
 /** Time to look at the screen before the talking starts. */
 const BREATH = 700;
 
-const bubble = (l: Said) =>
-  h('div', { class: `bubble ${l.who === 'B' ? 'other' : ''}` }, face(l.who), zh(l.hanzi), py(l.pinyin), h('span', { class: 'muted', hidden: true }, l.english));
+const bubble = (l: Said, text: HTMLElement) =>
+  h('div', { class: `bubble ${l.who === 'B' ? 'other' : ''}` }, face(l.who), text, h('span', { class: 'muted', hidden: true }, l.english));
 
 /** First only by ear, then with the text, then out loud, line by line. */
 function play(d: Dialogue): HTMLElement {
@@ -108,16 +109,20 @@ function play(d: Dialogue): HTMLElement {
   }
 
   function read(): void {
-    const rows = all.map((l, i) => h('button', { type: 'button', class: 'said', onclick: () => {
-      turn++;
-      mark(i);
-      rows[i]!.querySelector<HTMLElement>('.muted')!.hidden = false;
-      void say(l, rate);
-    } }, bubble(l)));
+    const rows = all.map((l, i) => {
+      const text = lineToRead(l);
+      return h('button', { type: 'button', class: 'said', onclick: () => {
+        turn++;
+        mark(i);
+        text.whole();
+        rows[i]!.querySelector<HTMLElement>('.muted')!.hidden = false;
+        void say(l, rate);
+      } }, bubble(l, text.view));
+    });
     const mark = (now: number) => rows.forEach((r, i) => r.classList.toggle('now', i === now));
     open(d.ask.length, h('div', { class: 'tap' },
       h('h1', {}, canSpeak() ? 'Now read and listen' : 'Read it out loud'),
-      h('p', { class: 'muted' }, canSpeak() ? 'Tap a line to hear it and see the English.' : 'Tap a line to see the English.'),
+      h('p', { class: 'muted' }, canSpeak() ? 'Tap a line to hear it and see its pinyin and English.' : 'Tap a line to see its pinyin and English.'),
       canSpeak() && controls('Play it all', mark),
       h('div', { class: 'talked' }, ...rows),
       h('div', { class: 'onward' }, button('Next: say each line', () => copy(0), 'primary next'))));

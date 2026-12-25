@@ -5,6 +5,7 @@ import { written } from '../lib/sentences';
 import { speak } from '../lib/speech';
 import type { Answer } from '../lib/types';
 import type { Colour } from '../look';
+import { lineToRead } from '../reading';
 import { button, h, icon, ICONS, py, speakerButton, wordRow, zh, type Child } from '../ui';
 
 /** Small words have none. */
@@ -90,10 +91,12 @@ export function gapBoard(q: Question, choice: (sentence: string, ...inside: Chil
 /** One line of the conversation. A tap says it again and shows its English. */
 function bubble({ hanzi, pinyin, english }: Partial<Answer> & { english?: string }, mine = false): HTMLElement {
   const meaning = english ? h('span', { class: 'muted', hidden: true }, english) : null;
+  const text = pinyin ? lineToRead({ hanzi: hanzi!, pinyin }) : null;
   return h('button', { type: 'button', class: 'said', onclick: () => {
     if (meaning) meaning.hidden = false;
+    text?.whole();
     void speak(hanzi!);
-  } }, h('div', { class: `bubble ${mine ? 'other' : ''}` }, !mine && h('span', { class: 'picture', 'aria-hidden': 'true' }, '🧑'), zh(hanzi!), pinyin && py(pinyin), meaning));
+  } }, h('div', { class: `bubble ${mine ? 'other' : ''}` }, !mine && h('span', { class: 'picture', 'aria-hidden': 'true' }, '🧑'), text?.view ?? zh(hanzi!), meaning));
 }
 
 /** The conversation so far, or all of it. `mine` is what the learner has just said. */

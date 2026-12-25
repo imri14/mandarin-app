@@ -69,6 +69,16 @@ const versions = (pattern: Pattern): string[] =>
 /** Every sentence that can come up, as ids for `readSentence`. */
 export const allSentences = (): string[] => PATTERNS.flatMap(versions);
 
+/** One of the versions of each sentence whose words are taught by this week of the plan. */
+export const sentencesFor = (unit: number, random: Random): string[] => PATTERNS.filter((p) => p.unit <= unit).map((p) => oneOf(versions(p), random));
+/** The numbers, times and dates in a sentence, with their kinds. Empty if the pattern is gone. */
+export function gapValues(itemId: string): [kind: string, value: string][] {
+  const at = itemId.indexOf(':');
+  const pattern = PATTERNS.find((p) => p.id === itemId.slice(0, at));
+  const values = itemId.slice(at + 1).split('|');
+  return pattern ? gapsOf(pattern.zh).map(([kind], i) => [kind, values[i]!]) : [];
+}
+
 /** What a value looks like in English and in Chinese. */
 function read(kind: string, value: string): Ways & { text: string } {
   if (kind === 'yuan') return { ...priceWays(Number(value), 0), text: `${value} yuan` };
