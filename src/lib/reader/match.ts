@@ -117,6 +117,21 @@ export function matchWords(words: string[], lines: Glyph[][]): (Match | null)[] 
   return matches;
 }
 
+/**
+ * How well a column is cut: the characters of the words that are in their place, where a line counts for only one word.
+ * Of two that are equal, the one that was read more surely is better.
+ */
+export function fitOf(words: string[], lines: Glyph[][]): number {
+  const best = lines.map(() => 0);
+  matchWords(words, lines).forEach((match, w) => {
+    if (!match) return;
+    const read = match.glyphs.map((g) => (g === null ? null : lines[match.line]![g]!));
+    const fit = [...words[w]!].reduce((sum, char, i) => sum + (read[i] && isLike(char, read[i].char) ? 1 + read[i].sure / 100 : 0), 0);
+    best[match.line] = Math.max(best[match.line]!, fit);
+  });
+  return best.reduce((sum, fit) => sum + fit, 0);
+}
+
 /** `unsure` is for one that cannot be read well enough to say anything. */
 export type Verdict = 'right' | 'wrong' | 'unsure';
 export interface CharacterResult {

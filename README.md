@@ -138,7 +138,7 @@ npm run build
 
 The step **Write by hand** names six words, one after the other. They are written on paper, and then the app reads a photo of the page. A word that could be read comes from memory the next time, after 2, 5, 12, 30 and 60 days. One that could not is shown again the next day.
 
-The photo stays on the phone. Two small models in `public/audio/reader` read it, with [ONNX Runtime Web](https://onnxruntime.ai): one finds the lines, the other reads each of them. `src/reader.ts` runs them, and `src/lib/reader` has the parts that can be tested without a photo. A character is only called wrong if it looks like another one twice, once in its word and once alone. If the reader is not sure, the app says so.
+The photo stays on the phone. Two small models in `public/audio/reader` read it, with [ONNX Runtime Web](https://onnxruntime.ai): one finds the lines, the other reads each of them. `src/reader.ts` runs them, and `src/lib/reader` has the parts that can be tested without a photo. Single characters under each other look like one line from top to bottom to the finder, so the app cuts such a column into as many lines as fit the words best. A character is only called wrong if it looks like another one twice, once in its word and once alone. If the reader is not sure, the app says so.
 
 It answers whether somebody could read the character, and not whether every stroke is there. In a test with drawn characters, two of three with a missing stroke could still be read. That is why the right character is always shown next to the written one.
 

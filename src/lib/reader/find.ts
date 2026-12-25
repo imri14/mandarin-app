@@ -127,3 +127,37 @@ export function findLines(map: Float32Array, width: number, height: number): Fou
   });
   return { angle, boxes: join(boxes) };
 }
+
+/**
+ * Characters under each other look like one line from top to bottom to the finder. Whether a box may be one of those.
+ * Even a single character that is a little higher than wide is not.
+ */
+export const isColumn = ({ left, top, right, bottom }: Box): boolean => bottom - top > (right - left) * 1.2;
+
+/**
+ * Cuts a column into so many lines, where there is the least ink near an even cut. It gets the ink of each row, and gives
+ * the first row of each line and the one after its last. Null if there is a line without ink.
+ */
+export function cutColumn(ink: number[], count: number): [from: number, to: number][] | null {
+  const least = Math.max(...ink) * 0.03;
+  const trim = (from: number, to: number): [number, number] => {
+    while (from < to && ink[from]! <= least) from++;
+    while (to > from && ink[to - 1]! <= least) to--;
+    return [from, to];
+  };
+  const [first, last] = trim(0, ink.length);
+  const step = (last - first) / count;
+  const cuts = [first];
+  for (let i = 1; i < count; i++) {
+    const even = first + i * step;
+    let best = { row: Math.round(even), cost: Infinity };
+    for (let row = Math.ceil(even - step * 0.35); row <= even + step * 0.35; row++) {
+      const around = (ink[row - 1] ?? 0) + (ink[row] ?? 0) + (ink[row + 1] ?? 0);
+      const cost = around + (least * Math.abs(row - even)) / step;
+      if (cost < best.cost) best = { row, cost };
+    }
+    cuts.push(best.row);
+  }
+  const rows = cuts.map((from, i) => trim(from, cuts[i + 1] ?? last));
+  return rows.every(([from, to]) => to > from) ? rows : null;
+}

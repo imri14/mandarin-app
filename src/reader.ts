@@ -1,6 +1,6 @@
 import type { InferenceSession, Tensor } from 'onnxruntime-web/wasm';
-import { findLines, type Box } from './lib/reader/find';
-import { judge, matchWords, readLine, secondLook, verdictOf, type CharacterResult, type Line, type Verdict } from './lib/reader/match';
+import { cutColumn, findLines, isColumn, type Box } from './lib/reader/find';
+import { fitOf, judge, matchWords, readLine, secondLook, verdictOf, type CharacterResult, type Line, type Verdict } from './lib/reader/match';
 
 /**
  * Reads handwriting on a photo. Everything happens on the phone, and the photo goes nowhere.
@@ -76,6 +76,9 @@ const READ_SIZE = 2400;
 /** The height of a line for the reader, and the least width. */
 const LINE = 48;
 const LINE_WIDTH = 320;
+/** A column is cut at one of so many rows. Ink is darker than its row by more than this. */
+const ROWS = 480;
+const DARK = 30;
 
 /** A phone turns a photo by itself when it is drawn. */
 async function open(photo: Blob): Promise<HTMLCanvasElement> {
@@ -106,6 +109,19 @@ function cut(page: HTMLCanvasElement, angle: number, { left, top, right, bottom 
   return brush;
 }
 
+/** How much ink each row of a box has. A line of the paper goes through the whole row and does not count. */
+function inkOf(page: HTMLCanvasElement, angle: number, box: Box): number[] {
+  const more = (box.right - box.left) / 2;
+  const brush = cut(page, angle, { ...box, left: box.left - more, right: box.right + more }, ROWS);
+  const { width } = brush.canvas;
+  const { data } = brush.getImageData(0, 0, width, ROWS);
+  return Array.from({ length: ROWS }, (_, y) => {
+    const row = Array.from({ length: width }, (_, x) => data[(y * width + x) * 4 + 1]!);
+    const paper = [...row].sort((a, b) => a - b)[row.length >> 1]!;
+    return row.reduce((sum, v) => sum + (paper - v > DARK ? 1 : 0), 0);
+  });
+}
+
 export interface WordResult {
   word: string;
   /** `missing` if the word is not on the photo. */
@@ -128,7 +144,7 @@ export async function checkPhoto(photo: Blob, words: string[]): Promise<WordResu
   const { angle, boxes } = findLines(map.data as Float32Array, small.width, small.height);
   // The sides were rounded a little differently, which does not matter for such small angles.
   const [sx, sy] = [page.width / small.width, page.height / small.height];
-  const lines = boxes.map((b): Box => ({ left: b.left * sx, right: b.right * sx, top: b.top * sy, bottom: b.bottom * sy }));
+  const found = boxes.map((b): Box => ({ left: b.left * sx, right: b.right * sx, top: b.top * sy, bottom: b.bottom * sy }));
 
   const readBox = async (box: Box): Promise<Line> => {
     const line = cut(page, angle, box, LINE);
@@ -139,8 +155,28 @@ export async function checkPhoto(photo: Blob, words: string[]): Promise<WordResu
     const share = width / line.canvas.width;
     return { glyphs: reading.glyphs.map((g) => ({ ...g, at: g.at * share })), odds: (char, at) => reading.odds(char, at / share) };
   };
-  const all: Line[] = [];
-  for (const box of lines) all.push(await readBox(box));
+  /** The lines of a column. How many there are is what fits the words best. */
+  const readColumn = async (box: Box): Promise<[Box, Line][]> => {
+    const height = box.bottom - box.top;
+    const ink = inkOf(page, angle, box);
+    let best = { lines: [[box, await readBox(box)]] as [Box, Line][], worth: 0 };
+    for (let count = 2; count <= words.length + 1; count++) {
+      const lines: [Box, Line][] = [];
+      for (const [from, to] of cutColumn(ink, count) ?? []) {
+        const more = (to - from) * 0.12;
+        const part = { ...box, top: box.top + ((from - more) / ROWS) * height, bottom: box.top + ((to + more) / ROWS) * height };
+        lines.push([part, await readBox(part)]);
+      }
+      const worth = fitOf(words, lines.map(([, line]) => line.glyphs));
+      if (worth > best.worth) best = { lines, worth };
+      if (worth >= words.join('').length) break;
+    }
+    return best.lines;
+  };
+  const parts: [Box, Line][] = [];
+  for (const box of found) parts.push(...(isColumn(box) ? await readColumn(box) : [[box, await readBox(box)] as [Box, Line]]));
+  const lines = parts.map(([box]) => box);
+  const all = parts.map(([, line]) => line);
 
   const matches = matchWords(words, all.map((l) => l.glyphs));
   const results: WordResult[] = [];

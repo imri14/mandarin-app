@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findLines, join } from '../src/lib/reader/find';
-import { judge, locate, matchWords, readLine, secondLook, verdictOf, type Glyph, type Line } from '../src/lib/reader/match';
+import { cutColumn, findLines, isColumn, join } from '../src/lib/reader/find';
+import { fitOf, judge, locate, matchWords, readLine, secondLook, verdictOf, type Glyph, type Line } from '../src/lib/reader/match';
 
 const glyphs = (text: string, sure = 0.95): Glyph[] => [...text].map((char, i, all) => ({ char, sure, at: (i + 0.5) / all.length }));
 const lines = (...texts: string[]) => texts.map((t) => glyphs(t));
@@ -38,6 +38,30 @@ describe('finding the lines on a photo', () => {
   it('joins the parts of one line, but not two lines', () => {
     const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
     expect(join([box(0, 0, 50, 20), box(70, 2, 90, 22), box(0, 30, 50, 50)])).toEqual([box(0, 0, 90, 22), box(0, 30, 50, 50)]);
+  });
+});
+
+describe('characters under each other', () => {
+  it('are a column, and a line or a single character is not', () => {
+    const box = (right: number, bottom: number) => ({ left: 0, top: 0, right, bottom });
+    expect([box(100, 300), box(100, 110), box(300, 100)].map(isColumn)).toEqual([true, false, false]);
+  });
+  const ink = (...rows: [length: number, ink: number][]) => rows.flatMap(([length, n]) => Array.from({ length }, () => n));
+  it('are cut where there is no ink, also when they are not even', () => {
+    expect(cutColumn(ink([5, 0], [20, 9], [4, 0], [28, 9], [6, 0], [18, 9], [9, 0]), 3)).toEqual([[5, 25], [29, 57], [63, 81]]);
+  });
+  it('are not cut in a gap inside a character, if the cuts are even without it', () => {
+    expect(cutColumn(ink([8, 9], [4, 0], [8, 9], [6, 0], [20, 9]), 2)).toEqual([[0, 20], [26, 46]]);
+  });
+  it('are not cut when there is no ink', () => {
+    expect(cutColumn(ink([30, 0]), 2)).toBeNull();
+  });
+  it('are as many as fit the words best', () => {
+    const words = ['书', '茶', '人'];
+    expect(fitOf(words, lines('书', '茶', '大'))).toBeCloseTo(2, 1);
+    expect(fitOf(words, lines('书', '茶', '人'))).toBeGreaterThan(fitOf(words, lines('书', '人')));
+    expect(fitOf(words, lines('书', '茶', '人'))).toBeGreaterThan(fitOf(words, lines('书茶', '人')));
+    expect(fitOf(words, [])).toBe(0);
   });
 });
 
