@@ -135,7 +135,7 @@ function play(d: Dialogue): HTMLElement {
         h('p', { class: 'ask' }, canSpeak() ? 'Repeat it twice, out loud' : 'Say it out loud, twice'),
         face(l.who),
         big(l.hanzi),
-        py(l.pinyin, 'under'),
+        py(l.pinyin, 'under', l.hanzi),
         h('p', { class: 'muted' }, l.english),
         speakerButton(l.hanzi, 'large', rate, SPEAKERS[l.who])),
       i + 1 === all.length ? button('Done', () => finish('dialogue', `You understand “${d.title}”.`), 'primary next') : button('Next line', () => copy(i + 1), 'primary next')));

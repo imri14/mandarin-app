@@ -22,7 +22,7 @@ import { paint } from '../look';
 import { LOOKED_UP } from '../meaning';
 import { dropRest, keepRest, type Rest } from '../rounds';
 import { linger, stage, wait } from '../stage';
-import { askToStop, button, fitted, h, icon, ICONS, inWords, mixed, only, pinyinField, py, rightLine, speakerButton, zh, type Child } from '../ui';
+import { askToStop, button, fitted, h, icon, ICONS, inWords, mixed, only, pinyinField, pinyinInWords, py, rightLine, speakerButton, zh, type Child } from '../ui';
 import { exampleRow, newWord, sayIt, tileBoard, toneButtons } from './answers';
 import { blockRow, gapBoard, talk, teach } from './lesson';
 import { ANSWERED, summaryView, type Result } from './summary';
@@ -428,9 +428,9 @@ function count(right: boolean): void {
 }
 
 /** Shows ＿ as an underlined gap. */
-function withBlank(el: HTMLElement, text: string, draw: (part: string) => Child[] = (part) => [part]): HTMLElement {
+function withBlank(el: HTMLElement, text: string, draw: (part: string, i: number) => Child[]): HTMLElement {
   const [before, after] = text.split('＿');
-  el.replaceChildren(...only([...draw(before!), ...(after === undefined ? [] : [h('span', { class: 'gap', role: 'img', 'aria-label': 'blank' }), ...draw(after)])]));
+  el.replaceChildren(...only([...draw(before!, 0), ...(after === undefined ? [] : [h('span', { class: 'gap', role: 'img', 'aria-label': 'blank' }), ...draw(after, 1)])]));
   return el;
 }
 
@@ -451,7 +451,7 @@ function prompt(q: Question, helped: () => void): HTMLElement {
     h('p', { class: 'ask' }, q.ask),
     q.chat && talk(q),
     q.hanzi && (q.hanzi.includes('＿') ? withBlank(zh('', 'huge long'), q.hanzi, (part) => inWords(part, { alone: true })) : big(q.hanzi)),
-    q.pinyin && withBlank(py('', 'under'), q.pinyin),
+    q.pinyin && withBlank(py('', 'under'), q.pinyin, (part, i) => pinyinInWords(part, q.hanzi?.split('＿')[i] ?? '', { alone: q.hanzi?.includes('＿') })),
     q.hidden && hiddenPinyin(q.hidden, helped),
     q.text && h('p', { class: q.text.length > 24 ? 'text long' : 'text' }, q.text),
     q.english && h('p', { class: q.caught ? 'text' : 'muted' }, q.english),
@@ -475,7 +475,7 @@ function solution(q: Question, { answer: { hanzi = '', pinyin = '', english = q.
   return [
     rightLine(toneless ? 'Right. Look at the tones:' : undefined),
     word ? zh(hanzi, 'huge long', { marked: (at) => at >= before.length && at < before.length + word.length }) : hanzi && big(hanzi),
-    pinyin && py(pinyin, 'under'),
+    pinyin && py(pinyin, 'under', hanzi),
     english && h('p', { class: asked ? 'text long' : 'muted' }, english),
     why && q.mode === 'blank' && h('p', { class: 'muted' }, ...mixed(why)),
   ];
@@ -512,8 +512,8 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
           { class: 'solution' },
           // What the question says already is not said again.
           asked && h('strong', { class: 'text long' }, english),
-          hanzi && hanzi !== q.hanzi && fitted(f.missing && outcome !== 'shown' ? markedCharacters(hanzi, f.missing) : zh(hanzi)),
-          pinyin && pinyin !== q.pinyin && (f.syllables && marked && outcome !== 'shown' ? markedPinyin(pinyin, f) : py(pinyin)),
+          hanzi && hanzi !== q.hanzi && fitted(f.missing && outcome !== 'shown' ? markedCharacters(hanzi, f.missing) : zh(hanzi, '', { alone: true })),
+          pinyin && pinyin !== q.pinyin && (f.syllables && marked && outcome !== 'shown' ? markedPinyin(pinyin, hanzi, f) : py(pinyin, '', hanzi, { alone: true })),
           !asked && english && english !== q.english && english !== q.text && h('span', { class: 'muted' }, english),
         ),
         speakerButton(f.say),
@@ -533,12 +533,12 @@ function theirs(typed: string, q: Question, { yours, amount, extra, syllables }:
   if (yours && !yours.hanzi) return [label, py(yours.pinyin!)];
   const hanzi = yours?.hanzi ?? (hasHan(typed) && typed);
   if (!hanzi) return [label, syllables?.some((s) => s.status === 'ok') ? markedTyping(typed, syllables) : py(typed)];
-  return [label, extra?.length === hanzi.length ? markedCharacters(hanzi, extra) : zh(hanzi), yours?.pinyin && py(yours.pinyin)];
+  return [label, extra?.length === hanzi.length ? markedCharacters(hanzi, extra) : zh(hanzi, '', { alone: true }), yours?.pinyin && py(yours.pinyin, '', hanzi, { alone: true })];
 }
 
 /** Characters with some of them underlined: the missing ones of the right answer, or the wrong ones of theirs. */
 function markedCharacters(hanzi: string, missing: boolean[]): HTMLElement {
-  return zh(hanzi, '', { marked: (at) => !!missing[at] });
+  return zh(hanzi, '', { marked: (at) => !!missing[at], alone: true });
 }
 
 /** The pinyin that was typed, with the wrong syllables underlined. */
@@ -555,16 +555,16 @@ function markedTyping(typed: string, syllables: SyllableCheck[]): HTMLElement {
 }
 
 /** The correct pinyin with the missed syllables underlined. */
-function markedPinyin(pinyin: string, f: Feedback): HTMLElement {
-  const out = py('');
-  let rest = pinyin;
+function markedPinyin(pinyin: string, hanzi: string | undefined, f: Feedback): HTMLElement {
+  const text = pinyin.normalize('NFC');
+  const wrong = new Set<number>();
+  let at = 0;
   for (const s of f.syllables!) {
-    const at = rest.toLowerCase().indexOf(s.want);
-    if (at < 0) return py(pinyin);
-    out.append(rest.slice(0, at), s.status === 'ok' ? rest.slice(at, at + s.want.length) : h('mark', {}, rest.slice(at, at + s.want.length)));
-    rest = rest.slice(at + s.want.length);
+    const from = text.toLowerCase().indexOf(s.want, at);
+    if (from < 0) return py(pinyin, '', hanzi, { alone: true });
+    at = from + s.want.length;
+    if (s.status !== 'ok') for (let i = from; i < at; i++) wrong.add(i);
   }
-  out.append(rest);
-  return out;
+  return py(text, '', hanzi, { marked: (i) => wrong.has(i), alone: true });
 }
 

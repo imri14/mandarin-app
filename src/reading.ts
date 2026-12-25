@@ -64,7 +64,7 @@ const isRead = (word: Answer): boolean => !!partsOf(word)?.every((p) => !p.pinyi
  */
 export function lineToRead(line: Answer): { view: HTMLElement; whole: () => void } {
   const parts = partsOf(line);
-  const all = () => [zh(line.hanzi), py(line.pinyin)];
+  const all = () => [zh(line.hanzi), py(line.pinyin, '', line.hanzi)];
   if (!parts || parts.every((p) => p.pinyin || !p.hanzi)) return { view: h('span', { class: 'to-read' }, ...all()), whole: () => {} };
   let end = 0;
   const words = cut(state, line.hanzi).map(({ text, isWord }) => ({ text, isWord, from: end, to: (end += text.length) }));

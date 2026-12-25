@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { grade, makeQuestion } from '../src/lib/questions';
 import type { Mode } from '../src/lib/types';
-import { stateWith } from './helpers';
+import { expert, stateWith } from './helpers';
 
 const state = stateWith(
   '学生 xuésheng,student\n本 běn,measure word for books\n他 tā,he / him\n她 tā,she / her\n半 bàn,half\n两 liǎng,two (before a measure word)\n二 èr,two (in numbers and after 第)\n几 jǐ,how many\n多少 duōshao,how many\n面条儿 miàntiáor,noodles\n哪儿 nǎr,where\n哪 nǎ,which',
@@ -131,6 +131,26 @@ describe('exercises', () => {
     // 明天我有课 is right too, so only 两 is wrong.
     expect(underlined('translation', 't13', '明天我有两课')).toEqual(['', '两']);
     expect(item('translation', 't13', 'mingtian wo you ka')).toMatchObject({ answer: { hanzi: '明天我有课。' }, message: 'Syllable 5 is ke, not ka.' });
+  });
+  it('compares a wrong one with an answer that the learner can read', () => {
+    const learner = expert();
+    const day = (typed: string) => grade(learner, makeQuestion(learner, { mode: 'translation', itemId: 't16' })!, typed);
+    // 周 is on no list, so nobody has to know it.
+    expect(day('jintian shenma hao').answer.hanzi).not.toMatch(/周|礼拜/);
+    expect(day('今天什么号').answer.hanzi).not.toMatch(/周|礼拜/);
+    // Also for someone who does not know 星期 yet.
+    const beginner = expert();
+    beginner.progress = {};
+    expect(grade(beginner, makeQuestion(beginner, { mode: 'translation', itemId: 't16' })!, 'jintian shenma hao').answer.hanzi).not.toMatch(/周|礼拜/);
+    // Whoever writes it gets it back, right or with a slip.
+    expect(day('jintian shi zhou ji')).toMatchObject({ outcome: 'correct', answer: { hanzi: '今天是周几？' } });
+    expect(day('jintian shi zhuo ji')).toMatchObject({ outcome: 'wrong', answer: { hanzi: '今天是周几？' }, message: 'Syllable 4 is zhou, not zhuo.' });
+  });
+  it('gives no letters as the reason when a whole other word stands there', () => {
+    const learner = expert();
+    const graded = grade(learner, makeQuestion(learner, { mode: 'translation', itemId: 't16' })!, 'jintian shenma hao');
+    expect(graded.outcome).toBe('wrong');
+    expect(graded.message).toBeUndefined();
   });
   it('underlines the word that is in the wrong place', () => {
     expect(item('build', 'b4:3|18:30', '我下午六点半星期三下班').message).toBe('The right words, in another order.');

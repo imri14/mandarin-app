@@ -31,7 +31,7 @@ function resultRow({ input, text, typed, answer: { hanzi, pinyin, english }, say
       'div',
       {},
       hanzi && zh(hanzi),
-      pinyin && py(pinyin),
+      pinyin && py(pinyin, '', hanzi),
       h('span', { class: 'muted' }, english ?? text ?? ''),
       h('span', { class: 'note bad' }, typed === '?' ? 'You skipped it' : `You ${ANSWERED[input] ?? 'wrote'}: ${typed}`),
     ),

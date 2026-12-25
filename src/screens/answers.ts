@@ -39,7 +39,7 @@ export function exampleRow(word: Word): HTMLElement | null {
   const from = line.hanzi.indexOf(word.hanzi);
   const marked = (at: number) => at >= from && at < from + word.hanzi.length;
   return h('div', { class: 'example' },
-    h('div', {}, zh(line.hanzi, '', { marked }), py(line.pinyin), h('span', { class: 'muted' }, line.english)),
+    h('div', {}, zh(line.hanzi, '', { marked }), py(line.pinyin, '', line.hanzi), h('span', { class: 'muted' }, line.english)),
     speakerButton(line.hanzi));
 }
 

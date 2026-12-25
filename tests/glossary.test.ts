@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import examplesJson from '../src/data/examples.json';
 import { grammar, sandhi, translations } from '../src/lib/content';
 import { exampleFor, exampleOf } from '../src/lib/examples';
-import { canRead, cut, meaningsOf } from '../src/lib/glossary';
+import { canRead, cut, cutPinyin, meaningsOf } from '../src/lib/glossary';
+import { DIALOGUES } from '../src/lib/goals';
 import { hanOnly, hasHan, splitPinyin } from '../src/lib/pinyin';
+import { readLine } from '../src/lib/plan';
 import { emptyState } from '../src/lib/store';
 import { checkedProgress } from '../src/lib/wordCheck';
 import { PAIRS } from '../src/screens/talk';
@@ -46,6 +49,28 @@ describe('the words of a sentence', () => {
       }
     }
     expect([...unknown]).toEqual([]);
+  });
+});
+
+describe('the words of a line in pinyin', () => {
+  const inPinyin = (hanzi: string, pinyin: string) => cutPinyin(emptyState(), hanzi, pinyin)?.map((p) => (p.word ? `${p.text}=${p.word}` : `(${p.text})`)).join('');
+  it('are those of the characters', () => {
+    expect(inPinyin('今天是周几？', 'Jīntiān shì zhōu jǐ?')).toBe('Jīntiān=今天( )shì=是( )zhōu=周( )jǐ=几(?)');
+    expect(inPinyin('小美，明天见！', 'Xiǎoměi, míngtiān jiàn!')).toBe('Xiǎoměi=小美(, )míngtiān=明天( )jiàn=见(!)');
+    expect(inPinyin('女儿喝一点儿水。', 'Nǚ’ér hē yìdiǎnr shuǐ.')).toMatch(/^Nǚ’ér=女儿\( \)hē=喝\( \)yìdiǎnr=.*shuǐ=水/);
+    // They do not belong together.
+    expect(inPinyin('我很好。', 'Wǒ hǎo.')).toBeUndefined();
+    expect(inPinyin('', 'jintian')).toBeUndefined();
+  });
+  it('are found in every sentence of the app', () => {
+    const state = emptyState();
+    const examples = (Object.values(examplesJson) as string[]).map(readLine);
+    const all = [...translations.flatMap((t) => t.answers), ...examples, ...DIALOGUES.flatMap((d) => d.lines.map((l) => l.split('|')).map(([, hanzi, pinyin]) => ({ hanzi: hanzi!, pinyin: pinyin! })))];
+    expect(all.length).toBeGreaterThan(300);
+    expect(all.filter(({ hanzi, pinyin }) => {
+      const pieces = cutPinyin(state, hanzi, pinyin);
+      return pieces?.map((p) => p.text).join('') !== pinyin.normalize('NFC') || pieces.flatMap((p) => p.word ?? []).join() !== cut(state, hanzi).filter((p) => p.isWord).map((p) => p.text).join();
+    }).map((l) => `${l.hanzi} ${l.pinyin}`)).toEqual([]);
   });
 });
 

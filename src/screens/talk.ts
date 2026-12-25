@@ -26,7 +26,7 @@ function talkUnit(today: string): Unit {
 }
 
 const modelLine = (l: Line): HTMLElement =>
-  h('li', { class: 'word sentence' }, h('div', {}, zh(l.hanzi), py(l.pinyin), h('span', { class: 'muted' }, l.english)), speakerButton(l.hanzi));
+  h('li', { class: 'word sentence' }, h('div', {}, zh(l.hanzi), py(l.pinyin, '', l.hanzi), h('span', { class: 'muted' }, l.english)), speakerButton(l.hanzi));
 export const lineList = (lines: Line[]): HTMLElement => h('ul', { class: 'words' }, ...lines.map(modelLine));
 const models = (lines: string[]) => lineList(lines.map(readLine));
 const questions = (cover: string[]) => h('ol', { class: 'cover' }, ...cover.map((c) => h('li', {}, c)));

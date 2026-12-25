@@ -20,7 +20,7 @@ import { buildWeak, weakToday, type WeakWord } from './lib/weak';
 import { buildWeekly, closeCheck } from './lib/weekly';
 import { flower, lookOf, paint, tile } from './look';
 import { restOf } from './rounds';
-import { button, confetti, h, icon, ICONS, plural, py, type Child } from './ui';
+import { button, confetti, h, icon, ICONS, inWords, plural, py, type Child } from './ui';
 
 export const todayText = (): string => dayOf(new Date());
 
@@ -234,7 +234,7 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
       ? [h('h1', {}, `${dayName(today)} done`), h('p', {}, secondsOf(day) >= 60 ? `You practised ${sayTime(secondsOf(day))} today. See you tomorrow!` : 'That was everything for today. See you tomorrow!')]
       : starts
         ? [h('h1', {}, 'Today’s flower!'), h('p', {}, bloom)]
-        : [h('h1', { lang: 'zh-CN' }, hanzi), h('p', {}, py(pinyin), ` ${english}`)]),
+        : [h('h1', { lang: 'zh-CN' }, ...inWords(hanzi)), h('p', {}, py(pinyin, '', hanzi), ` ${english}`)]),
     !complete && h('p', { class: 'result' }, result));
 
   const upNext = (what: Omit<More, 'why'>, over: string, ...inside: Child[]) => h('section', { class: `upnext hue ${lookOf(what.part, today).colour}` },

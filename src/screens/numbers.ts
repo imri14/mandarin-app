@@ -66,7 +66,7 @@ const share = (answers: boolean[]): string => (answers.length ? `${Math.round((1
 function example(itemId: string): HTMLElement {
   const drill = readDrill(itemId)!;
   const { hanzi, pinyin } = drill.answers[0]!;
-  return h('li', { class: 'word' }, h('div', {}, h('span', { class: 'muted' }, drill.text), zh(hanzi), py(pinyin)), speakerButton(spoken(drill)));
+  return h('li', { class: 'word' }, h('div', {}, h('span', { class: 'muted' }, drill.text), zh(hanzi), py(pinyin, '', hanzi)), speakerButton(spoken(drill)));
 }
 
 /** The rules, to look something up. The numbers themselves are practised in the day. */

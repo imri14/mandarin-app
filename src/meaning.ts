@@ -48,11 +48,60 @@ function openMeaning(word: HTMLElement): void {
 function wordAt(target: Element): HTMLElement | null {
   const word = target.closest<HTMLElement>('[data-word]') ?? target.closest('ruby')?.querySelector<HTMLElement>('[data-word]');
   const button = word?.closest('button');
-  return word && (!button || button.classList.contains('said')) ? word : null;
+  return word && (!button || button.classList.contains('said')) ? charactersOf(word) : null;
+}
+
+/** The characters of a word that was tapped in the pinyin below them, so that they are the ones that light up. */
+function charactersOf(word: HTMLElement): HTMLElement {
+  const line = word.closest('.py');
+  if (!line) return word;
+  const all = [...line.parentElement!.querySelectorAll<HTMLElement>(':is(.zh, .cells, h1) [data-word]')].filter((x) => x.offsetParent && x.dataset.word === word.dataset.word);
+  // The same word can be there twice.
+  const before = [...line.querySelectorAll<HTMLElement>('[data-word]')].filter((x) => x.dataset.word === word.dataset.word).indexOf(word);
+  return all[before] ?? all[0] ?? word;
+}
+
+/** A finger that stays on a word for this long does not have to be lifted first. */
+const HOLD = 450;
+/** Opens the note for a long press too. The click that may come after it does nothing. */
+function watchHold(): void {
+  let timer = 0;
+  let from = { x: 0, y: 0 };
+  let held = false;
+  const stop = () => clearTimeout(timer);
+  document.addEventListener('pointerdown', (e) => {
+    stop();
+    held = false;
+    const word = wordAt(e.target as Element);
+    if (!word || word === asked) return;
+    from = { x: e.clientX, y: e.clientY };
+    timer = window.setTimeout(() => {
+      if (!word.isConnected) return;
+      held = true;
+      lookUp(word);
+      openMeaning(word);
+    }, HOLD);
+  }, true);
+  document.addEventListener('pointermove', (e) => Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10 && stop(), true);
+  for (const event of ['pointerup', 'pointercancel']) document.addEventListener(event, stop, true);
+  document.addEventListener('click', (e) => {
+    if (!held) return;
+    held = false;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }, true);
+}
+
+function lookUp(word: HTMLElement): void {
+  const hanzi = word.dataset.word!;
+  lookedUp(state, hanzi, todayText());
+  save();
+  word.dispatchEvent(new CustomEvent(LOOKED_UP, { bubbles: true, detail: hanzi }));
 }
 
 /** Every Chinese word that ui.ts draws can be tapped, on every screen. */
 export function watchWords(): void {
+  watchHold();
   document.addEventListener('click', (e) => {
     const target = e.target as Element;
     if (note?.contains(target)) return void (target.closest('button') || closeMeaning());
@@ -63,9 +112,7 @@ export function watchWords(): void {
       return;
     }
     const hanzi = word.dataset.word!;
-    lookedUp(state, hanzi, todayText());
-    save();
-    word.dispatchEvent(new CustomEvent(LOOKED_UP, { bubbles: true, detail: hanzi }));
+    lookUp(word);
     const said = word.closest('.said');
     // The first tap on a line also says it and shows its English. That can draw the line again.
     if (!said?.querySelector('.muted[hidden]')) {
@@ -75,7 +122,7 @@ export function watchWords(): void {
     setTimeout(() => {
       const far = (x: Element) => Math.hypot(x.getBoundingClientRect().x - e.clientX, x.getBoundingClientRect().y - e.clientY);
       const same = [...said.querySelectorAll<HTMLElement>('[data-word]')].filter((x) => x.dataset.word!.includes(hanzi)).sort((a, b) => far(a) - far(b))[0];
-      if (same) openMeaning(same);
+      if (same) openMeaning(charactersOf(same));
     });
   }, true);
   // The phone's keyboard stays open while a word of the question is looked up.

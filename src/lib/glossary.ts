@@ -1,7 +1,7 @@
 import { starterLessons } from './content';
 import { numberWays, readNumber } from './numerals';
 import { parseLine, type ParsedWord } from './parseVocab';
-import { hasHan, pinyinKey } from './pinyin';
+import { hanOnly, hasHan, pinyinKey, readPinyin, splitPinyin } from './pinyin';
 import { UNITS } from './plan';
 import type { State, Word } from './types';
 import { showMeanings } from './words';
@@ -105,6 +105,43 @@ export function cut(state: State, text: string): Piece[] {
   return pieces;
 }
 
+/** A part of a line in pinyin, with the characters of its word. Between words there are none. */
+export interface PinyinPiece {
+  text: string;
+  word?: string;
+}
+/** The pinyin of a text in the same words as its characters. Null if the two do not fit together. */
+export function cutPinyin(state: State, hanzi: string, pinyin: string): PinyinPiece[] | null {
+  const sizes = splitPinyin(pinyin, hanzi).syllables.map((s) => s.letters.length);
+  // In 点儿 the 儿 is only the last letter of diǎnr.
+  const together = sizes.length < hanOnly(hanzi).length;
+  const sounds = (text: string) => hanOnly(together ? text.replace(/(?<=\p{Script=Han})儿/gu, '') : text).length;
+  if (sizes.length !== sounds(hanzi)) return null;
+  const text = pinyin.normalize('NFC');
+  /** Where each letter stands in the text. */
+  const letters = [...text].flatMap((c, i) => (readPinyin(c).letters ? [i] : []));
+  if (letters.length !== sizes.reduce((a, b) => a + b, 0)) return null;
+  const pieces: PinyinPiece[] = [];
+  let at = 0;
+  let letter = 0;
+  let before = '';
+  for (const { text: characters, isWord } of cut(state, hanzi)) {
+    // 儿 may come after another word.
+    const count = sounds(before + characters) - sounds(before);
+    before += characters;
+    const size = sizes.splice(0, count).reduce((a, b) => a + b, 0);
+    if (!size) continue;
+    const from = letters[letter]!;
+    const to = letters[(letter += size) - 1]! + 1;
+    if (!isWord) continue;
+    if (from > at) pieces.push({ text: text.slice(at, from) });
+    pieces.push({ text: text.slice(from, to), word: characters });
+    at = to;
+  }
+  if (at < text.length) pieces.push({ text: text.slice(at) });
+  return pieces;
+}
+
 /** Right again after a day or more. Before that, a word in a sentence may be a riddle. */
 const isUnderstood = (state: State, word: Word): boolean => (state.progress[word.id]?.box ?? 0) >= 2;
 /** Who knows both words knows these. */
@@ -118,6 +155,12 @@ export function canRead(state: State, text: string, except = ''): boolean {
   const known = new Set([except, ...NAMES, ...Object.keys(CITIES), ...state.words.filter((w) => isUnderstood(state, w)).map((w) => w.hanzi)]);
   const isKnown = (word: string): boolean => known.has(word) || NUMERALS.test(word) || !!PAIRS[word]?.every(isKnown);
   return cut(state, text).every((p) => (p.isWord ? isKnown(p.text) : !hasHan(p.text)));
+}
+
+/** Every word of this text is on the learner's list, known or not. */
+export function isListed(state: State, text: string): boolean {
+  const own = new Set([...NAMES, ...Object.keys(CITIES), ...state.words.map((w) => w.hanzi)]);
+  return cut(state, text).every((p) => (p.isWord ? own.has(p.text) || NUMERALS.test(p.text) : !hasHan(p.text)));
 }
 
 /** Someone who looks a word up does not know it well. So it is asked again soon, or taught first if it is new. */

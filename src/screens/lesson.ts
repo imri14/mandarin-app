@@ -11,7 +11,7 @@ import { button, h, icon, ICONS, mixed, py, speakerButton, wordRow, zh, type Chi
 /** Small words have none. */
 const COLOURS: Partial<Record<Role, Colour>> = { who: 'blue', when: 'amber', where: 'violet', with: 'pink', does: 'coral', what: 'green', how: 'green', many: 'teal' };
 const block = ({ hanzi, pinyin, role, gloss }: Block): HTMLElement =>
-  h('span', { class: `block ${COLOURS[role] ? `hue ${COLOURS[role]}` : ''}`.trim() }, zh(hanzi, '', { alone: !gloss }), py(pinyin), gloss && h('small', {}, gloss));
+  h('span', { class: `block ${COLOURS[role] ? `hue ${COLOURS[role]}` : ''}`.trim() }, zh(hanzi, '', { alone: !gloss }), py(pinyin, '', hanzi, { alone: !gloss }), gloss && h('small', {}, gloss));
 
 /** A sentence in blocks. A colour always does the same job, so the order of the colours is the pattern. */
 export const blockRow = (blocks: Block[]): HTMLElement => h('div', { class: 'blocks' }, ...blocks.map(block));

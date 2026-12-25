@@ -3,6 +3,7 @@ import { earKind, isFast, judgeByEar } from './byEar';
 import { earProgressId, progressIdOf, readDrill, spoken, type Drill, type KeySet } from './drills';
 import { matchEnglish } from './english';
 import { exampleFor, gapOf } from './examples';
+import { canRead, isListed } from './glossary';
 import { chatOf, lessonOf, lessonSentence, saidIn as saidInLesson, waitCard, type Card, type Chat, type LessonSentence, type SentenceLesson } from './lessons';
 import { CATCH_PROGRESS, catchIsFast, readCatch, type Catch } from './listening';
 import { difference, markName, mixupProgressId } from './mixups';
@@ -224,11 +225,12 @@ const TONE_NAMES = ['neutral tone', 'tone 1', 'tone 2', 'tone 3', 'tone 4'];
 const toneName = (syllable: string) => TONE_NAMES[readPinyin(syllable).tones[0]?.tone ?? 0]!;
 const plain = (syllable: string) => syllable.normalize('NFD').replace(/[\u0300\u0301\u0304\u030c]/g, '').normalize('NFC');
 
-/** Explains the first syllable that is off, unless all of them are. */
+/** Explains the first syllable that is off. Not if most of them are, or if a whole other word stands there: then it is no slip, and the two lines below each other say more. */
 function explain(r: PinyinResult): { message?: string; detail?: string } {
-  if (r.verdict === 'spelling' && r.syllables.length > 1 && r.syllables.every((s) => s.status === 'spelling')) return {};
   const i = r.syllables.findIndex((s) => s.status !== 'ok');
   const s = r.syllables[i]!;
+  const off = r.syllables.filter((x) => x.status === 'spelling').length;
+  if (off > 1 && (off > r.syllables.length / 2 || editDistance(s.got, plain(s.want)) > plain(s.want).length / 2)) return {};
   const where = r.syllables.length > 1 ? `Syllable ${i + 1}` : 'It';
   if (r.verdict === 'tone') {
     if (s.status === 'missing-tone') return { message: `Type the tones too. ${where} is ${s.want}.`, detail: 'tone left out' };
@@ -268,25 +270,36 @@ const wrong = (skill: Skill, answer: Feedback['answer'], say: string, message?: 
   ...(message ? { message } : {}),
 });
 
-/** Grades characters or pinyin against several stored answers. */
-function gradeChinese(input: string, answers: Answer[], skill: Skill): Feedback {
+/** The right answers that a learner can read. If there are none, those with words of their list, and else the usual one. */
+function answersFor(state: State, answers: Answer[]): Answer[] {
+  const readable = answers.filter((a) => canRead(state, a.hanzi));
+  const listed = readable.length ? readable : answers.filter((a) => isListed(state, a.hanzi));
+  return listed.length ? listed : answers.slice(0, 1);
+}
+
+/** Grades characters or pinyin against several stored answers. A wrong one is compared with those that fit the learner. */
+function gradeChinese(input: string, answers: Answer[], skill: Skill, state?: State): Feedback {
+  const readable = state ? answersFor(state, answers) : [];
   if (hasHan(input)) {
     const typed = hanOnly(input);
     const match = answers.find((a) => hanOnly(a.hanzi) === typed);
     if (match) return { outcome: 'correct', answer: match, say: match.hanzi, skills: { [skill]: true } };
-    const near = nearest(typed, answers, (a) => hanOnly(a.hanzi));
+    const near = nearest(typed, answers, (a) => hanOnly(a.hanzi), readable);
     return { ...wrong(skill, near, near.hanzi), ...differences(input, near.hanzi) };
   }
   const letters = (text: string) => readPinyin(text).letters;
   const r = checkAnyPinyin(input, answers);
   if (r.verdict !== 'spelling') return gradePinyin(r, skill, answers[r.index]!, answers[r.index]!.hanzi);
-  const near = nearest(letters(input), answers, (a) => letters(a.pinyin));
+  const near = nearest(letters(input), answers, (a) => letters(a.pinyin), readable);
   return gradePinyin(checkPinyin(input, near.pinyin, { hanzi: near.hanzi }), skill, near, near.hanzi);
 }
 
 /** The right answer that is nearest to what was typed, or the usual one if none of them is near. So 二十五日 is not marked down for not being 二十五号. */
-function nearest(typed: string, answers: Answer[], plain: (a: Answer) => string): Answer {
-  const [near, distance] = answers.map((a): [Answer, number] => [a, editDistance(typed, plain(a))]).sort((a, b) => a[1] - b[1])[0]!;
+function nearest(typed: string, answers: Answer[], plain: (a: Answer) => string, readable: Answer[] = []): Answer {
+  const first = (list: Answer[]) => list.map((a): [Answer, number] => [a, editDistance(typed, plain(a))]).sort((a, b) => a[1] - b[1])[0]!;
+  const [near, distance] = first(answers);
+  // One with other words is only right for someone who nearly had it.
+  if (readable.length && distance > plain(near).length / 4) return nearest(typed, readable, plain);
   return distance > plain(near).length / 2 ? answers[0]! : near;
 }
 
@@ -536,7 +549,7 @@ export function grade(state: State, q: Question, input: string): Feedback {
       return gradeByEar(input, q.itemId);
     case 'translation': {
       const t = find(translations, q.itemId)!;
-      const graded = gradeChinese(input, t.answers, 'grammar');
+      const graded = gradeChinese(input, t.answers, 'grammar', state);
       return graded.outcome === 'wrong' ? { ...graded, canOverrule: true } : graded;
     }
     case 'sandhi': {

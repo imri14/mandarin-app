@@ -67,7 +67,7 @@ Words of the book that people rarely say are **kept for later**: nothing asks fo
 
 A new word is met several times: its card with a sentence from daily life, its sound with four meanings, the same sentence with a gap, and then you say it. A word is **known** when it came back right after a few days, and it only gets there once you wrote it from English. Reading or hearing it is not enough. One that you tapped right in the word check counts as known too, until the weekly check tests it. It is **known well** once you wrote it from English without help. The conversations only ask questions whose words you know, and those you need to say have to be written from English first. The words that open the next question are asked first, and a question that you answered once stays open.
 
-**Tap any word** in a Chinese sentence to see its pinyin and what it means, on every screen. If the question is about that word, the answer counts as one with help. A word that you looked up is asked again soon, and one that is new to you is taught first.
+**Tap any word** in a Chinese sentence, or in the pinyin below it, to see what it means, on every screen. A long press does the same. If the question is about that word, the answer counts as one with help. A word that you looked up is asked again soon, and one that is new to you is taught first.
 
 Sentences in exercises only use words that you know, the small ones too. A word whose own sentence has others in it borrows a sentence that fits, or has none yet.
 

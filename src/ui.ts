@@ -1,4 +1,4 @@
-import { cut } from './lib/glossary';
+import { cut, cutPinyin } from './lib/glossary';
 import { phrases } from './lib/phrases';
 import { hasHan, numbersToMarks, toneBefore, type Tone } from './lib/pinyin';
 import { canSay, speak } from './lib/speech';
@@ -62,7 +62,26 @@ export function fitted(line: HTMLElement): HTMLElement {
   line.style.setProperty('--count', String([...line.textContent!].length));
   return line;
 }
-export const py = (text: string, cls = ''): HTMLElement => h('span', { lang: 'zh-Latn-pinyin', class: `py ${cls}`.trim() }, text);
+/** Pinyin in the words of its characters, so that a tap on it says what they mean too. */
+export function pinyinInWords(text: string, hanzi: string, { marked = () => false, alone = false }: Drawn = {}): Child[] {
+  const pieces = cutPinyin(state, hanzi, text) ?? [{ text: text.normalize('NFC') }];
+  const tappable = alone || pieces.filter((p) => p.word).length > 1;
+  let at = 0;
+  return pieces.flatMap(({ text: part, word }) => {
+    const inside: { text: string; mark: boolean }[] = [];
+    for (const c of part) {
+      const mark = marked(at++);
+      const last = inside.at(-1);
+      if (last?.mark === mark) last.text += c;
+      else inside.push({ text: c, mark });
+    }
+    const drawn = inside.map((x) => (x.mark ? h('mark', {}, x.text) : x.text));
+    return word && tappable ? [h('span', { 'data-word': word }, ...drawn)] : drawn;
+  });
+}
+/** Next to its characters, pinyin gets them as `hanzi`. Then its words can be tapped as well. */
+export const py = (text: string, cls = '', hanzi = '', drawn: Drawn = {}): HTMLElement =>
+  h('span', { lang: 'zh-Latn-pinyin', class: `py ${cls}`.trim() }, ...(hanzi || drawn.marked ? pinyinInWords(text, hanzi, drawn) : [text]));
 
 export function button(label: string, onclick: () => void, cls = '', props: Props = {}): HTMLButtonElement {
   return h('button', { type: 'button', class: cls, onclick, ...props }, label);
@@ -149,7 +168,7 @@ export function speakerButton(text: string, cls = '', rate?: number, who?: numbe
 
 /** Characters, pinyin and English, with the sound. */
 export const wordRow = (hanzi: string, pinyin: string, english: string, cls = ''): HTMLElement =>
-  h('li', { class: `word ${cls}`.trim() }, h('div', {}, zh(hanzi), py(pinyin), h('span', { class: 'muted' }, english)), speakerButton(hanzi));
+  h('li', { class: `word ${cls}`.trim() }, h('div', {}, zh(hanzi), py(pinyin, '', hanzi), h('span', { class: 'muted' }, english)), speakerButton(hanzi));
 
 /** A second tap confirms, instead of a pop-up. */
 export function confirmButton(label: string, sure: string, action: () => void, cls = 'quiet danger'): HTMLButtonElement {

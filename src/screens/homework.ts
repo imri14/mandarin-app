@@ -49,7 +49,7 @@ function readCard({ hanzi, pinyin, english }: Line): Child[] {
   return [h('section', { class: 'prompt card' },
     h('p', { class: 'ask' }, 'Read it out loud three times'),
     big(hanzi),
-    py(pinyin, 'under'),
+    py(pinyin, 'under', hanzi),
     h('p', { class: 'muted' }, english),
     speakerButton(hanzi, 'large'))];
 }
@@ -77,7 +77,7 @@ function talk(homework: Homework, line: string): HTMLElement {
     onward('I’m ready', record));
   const record = () => page(1,
     h('p', { class: 'muted' }, 'All answers in one go, in 30 to 45 seconds.'),
-    h('ol', { class: 'cover' }, ...questions.map((l) => h('li', {}, h('div', {}, zh(l.hanzi), ' ', py(l.pinyin, 'muted'))))),
+    h('ol', { class: 'cover' }, ...questions.map((l) => h('li', {}, h('div', {}, zh(l.hanzi), ' ', py(l.pinyin, 'muted', l.hanzi))))),
     take(TALK_SECONDS, 'Start recording', heard, 'Short pauses are fine.'));
   const compare = (sound: Blob | null, day: string) => page(over ? 3 : 2,
     h('h1', {}, sound ? 'Listen and compare' : 'Compare your answers'),
