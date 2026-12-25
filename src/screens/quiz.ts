@@ -5,6 +5,7 @@ import { characterKeys, isDigits } from '../keys';
 import { sandhi } from '../lib/content';
 import type { KeySet } from '../lib/drills';
 import { exampleOf } from '../lib/examples';
+import { afterWords, finishLesson, LESSON_SIZE, saidIn } from '../lib/lessons';
 import { phrases } from '../lib/phrases';
 import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
@@ -21,6 +22,7 @@ import { dropRest, keepRest, type Rest } from '../rounds';
 import { linger, stage, wait } from '../stage';
 import { askToStop, button, fitted, h, icon, ICONS, only, pinyinField, py, rightLine, speakerButton, zh, type Child } from '../ui';
 import { exampleRow, newWord, sayIt, tileBoard, toneButtons } from './answers';
+import { blockRow, gapBoard, talk, teach } from './lesson';
 import { ANSWERED, summaryView, type Result } from './summary';
 
 /** A missed question comes back this many questions later. */
@@ -28,8 +30,6 @@ const RETRY_AFTER = 4;
 const MAX_RETRIES = 2;
 /** What is asked about a new word after its card, and this many questions later. */
 const AFTER_CARD: [Mode, number][] = [['hear', 2], ['gap', 5], ['say', 9]];
-/** Four choices, so soon after the card, do not show that a word is known. */
-const EASY: Mode[] = ['hear', 'gap'];
 /** This much of a round has to be done for the step of the day. */
 const ENOUGH = 0.7;
 /** How long a right tone stays on the screen. */
@@ -41,6 +41,8 @@ const PATIENCE = 400;
 const NUMBERS = [...'零一二两三四五六七八九十百千万点半分刻年月号星期天'];
 /** What to ask instead of a question by ear, for a learner who cannot listen right now. */
 const IN_WRITING: Partial<Record<Mode, Mode>> = { numberEar: 'drill', listening: 'fromEnglish', hear: 'meaning' };
+/** How many questions come of it. */
+const sizeOf = ({ mode }: Pick): number => (mode === 'new' ? 1 + AFTER_CARD.length : mode === 'lesson' ? LESSON_SIZE : 1);
 const charactersOf = ({ mode, itemId }: Pick): string | string[] =>
   [...state.words, ...sandhi].find((w) => w.id === itemId)?.hanzi ?? (mode === 'drill' || mode === 'numberEar' ? NUMBERS : []);
 const inWriting = ({ mode, itemId }: Pick): Pick => ({ mode: IN_WRITING[mode] ?? mode, itemId });
@@ -62,13 +64,16 @@ export function quizScreen(): HTMLElement {
   const queue: Rest['queue'] = rest?.queue ?? session.picks.map((pick) => ({ pick, retry: 0 }));
   const later = (pick: Pick, after: number, retry = 0) => {
     const item = { pick, retry };
-    queue.splice(Math.min(after, queue.length), 0, item);
+    // A lesson begins when its words are done, and nothing comes between the lines of a conversation.
+    const end = queue.findIndex((x) => x.pick.mode === 'lesson' || x.pick.mode === 'reply');
+    queue.splice(Math.min(after, end < 0 ? queue.length : end), 0, item);
     return item;
   };
-  // The other items are sentences and numbers, which have no recording.
-  loadRecordings(queue.map(({ pick: { itemId } }) => state.words.find((w) => w.id === itemId)?.hanzi ?? itemId.split('/')[0]!));
-  /** Questions to come, with those after the card of a new word. */
-  const left = () => queue.reduce((n, { pick }) => n + (pick.mode === 'new' ? 1 + AFTER_CARD.length : 1), 0);
+  // The other items are numbers, which have no recording.
+  const loadSounds = () => loadRecordings(queue.flatMap(({ pick }) => [state.words.find((w) => w.id === pick.itemId)?.hanzi ?? pick.itemId.split('/')[0]!, ...saidIn(state, pick)]));
+  loadSounds();
+  /** Questions to come. */
+  const left = () => queue.reduce((n, { pick }) => n + sizeOf(pick), 0);
   const total = rest?.total ?? left();
   const results: Result[] = rest?.results ?? [];
   const taught: Word[] = state.words.filter((w) => rest?.taught.includes(w.id));
@@ -87,9 +92,9 @@ export function quizScreen(): HTMLElement {
     scrollTo(0, 0);
   }
 
-  /** The round goes on from here later today, so leaving needs no question until most of it is done. Homework is done when all of it is. */
+  /** The round goes on from here later today, so leaving needs no question until most of it is done. Homework and lessons are done when all of them is. */
   function stop(): void {
-    if (part !== 'homework' && finished >= total * ENOUGH) askToStop('You have done most of this round, so it counts.', finish);
+    if (part !== 'homework' && part !== 'write' && finished >= total * ENOUGH) askToStop('You have done most of this round, so it counts.', finish);
     else leave();
   }
 
@@ -105,6 +110,11 @@ export function quizScreen(): HTMLElement {
     progress(finished, finished + left());
     const item = queue.shift();
     if (!item) return finish();
+    if (item.pick.mode === 'lesson') {
+      queue.unshift(...afterWords(state, item.pick.itemId, todayText()).map((pick) => ({ pick, retry: 0 })));
+      loadSounds();
+      return next();
+    }
     keep([item, ...queue]);
     void drawAhead();
     const q = makeQuestion(state, item.pick);
@@ -167,6 +177,17 @@ export function quizScreen(): HTMLElement {
     if (q.input === 'new') return show(meet(q.word!, q.failed!));
     if (retry) q.ask = `Once more. ${q.ask}`;
     if (q.input === 'say') return show(say(q, retry));
+    if (q.chat) q.said = results.filter((r) => r.mode === 'reply' && r.itemId === `${q.lesson!.id}/0`).at(-1)?.answer;
+    if (q.input === 'learn') {
+      if (q.chat) {
+        finishLesson(state, q.lesson!, todayText());
+        save();
+      }
+      return show(teach(q, () => {
+        finished++;
+        next();
+      }));
+    }
     const answerArea = h('div', { class: 'answer' });
     // Things to tap are at the bottom, near the thumb. A field to type in stays above the phone's keyboard.
     const typed = ['chinese', 'digits'].includes(q.input);
@@ -197,7 +218,7 @@ export function quizScreen(): HTMLElement {
       // It goes on by itself, unless there is something to learn from it.
       const good = feedback.outcome === 'correct' && !feedback.message;
       const queued =
-        feedback.outcome === 'wrong' && retry < MAX_RETRIES && q.input !== 'tones'
+        feedback.outcome === 'wrong' && retry < MAX_RETRIES && !['tones', 'reply'].includes(q.mode)
           ? later({ mode: q.mode, itemId: q.itemId }, RETRY_AFTER, retry + 1)
           : null;
       progress(finished, finished + left());
@@ -260,7 +281,11 @@ export function quizScreen(): HTMLElement {
     };
 
     if (q.input === 'tones') return answerWith(toneButtons(q, choice));
-    if (q.input === 'tiles') return answerWith(tileBoard(q, submit));
+    if (q.input === 'place') return answerWith(gapBoard(q, choice));
+    if (q.input === 'tiles') {
+      if (q.chat && !q.said) void tell(q.chat.them.hanzi);
+      return answerWith(tileBoard(q, submit));
+    }
     if (q.input === 'choice') return answerWith(h('div', { class: 'choices' }, ...q.choices!.map((c) => choice(c.hanzi, zh(c.hanzi), py(c.pinyin)))));
 
     /** The rest of the round is in writing then, and nothing counts as wrong. */
@@ -352,7 +377,7 @@ function record(q: Question, f: Feedback, typed: string, before: Progress | unde
     // Nothing was typed, so there is no slip to remember.
     ...(f.mistake.detail && !skipped ? { detail: f.mistake.detail } : {}),
   };
-  const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today, helped || EASY.includes(q.mode));
+  const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today, helped || q.easy);
   // The second try comes right after the answer, so it says nothing about other numbers of that kind.
   if (q.progressId && first) progress.recent = [...(before?.recent ?? []), f.outcome !== 'wrong'].slice(-10);
   // Another word with the same meaning is right too, but it does not show that this one is known.
@@ -382,6 +407,7 @@ function prompt(q: Question): HTMLElement {
     'section',
     { class: 'prompt' },
     h('p', { class: 'ask' }, q.ask),
+    q.chat && talk(q),
     q.hanzi && (q.hanzi.includes('＿') ? withBlank(zh('', 'huge long'), q.hanzi) : big(q.hanzi)),
     q.pinyin && withBlank(py('', 'under'), q.pinyin),
     q.text && h('p', { class: q.text.length > 24 ? 'text long' : 'text' }, q.text),
@@ -397,6 +423,9 @@ const ASKS_ENGLISH: Mode[] = ['meaning', 'hear', 'numberEar'];
 
 /** The whole answer, in the place of the question. */
 function solution(q: Question, { answer: { hanzi = '', pinyin = '', english = q.text }, toneless, why }: Feedback): Child[] {
+  if (q.chat) return [rightLine(), talk(q, { hanzi, pinyin })];
+  const line = q.line?.lines[q.line.orders.findIndex((o) => o.hanzi === hanzi)];
+  if (line) return [rightLine(toneless ? 'Right. Look at the tones:' : undefined), blockRow(line), h('p', { class: 'muted' }, english)];
   const [before = '', after] = q.hanzi?.includes('＿') ? q.hanzi.split('＿') : [];
   const word = after !== undefined && hanzi.slice(before.length, hanzi.length - after.length);
   const asked = ASKS_ENGLISH.includes(q.mode);

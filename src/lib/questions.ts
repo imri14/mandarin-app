@@ -3,6 +3,7 @@ import { earKind, isFast, judgeByEar } from './byEar';
 import { earProgressId, progressIdOf, readDrill, spoken, type Drill, type KeySet } from './drills';
 import { matchEnglish } from './english';
 import { exampleOf, gapOf } from './examples';
+import { chatOf, lessonOf, lessonSentence, waitCard, type Card, type Chat, type LessonSentence, type SentenceLesson } from './lessons';
 import { readNumber } from './numerals';
 import {
   checkAnyPinyin, checkPinyin, editDistance, hanOnly, hasHan, pinyinKey, readPinyin, splitPinyin,
@@ -28,7 +29,7 @@ export interface Question extends Pick {
   /** The same in English only. */
   options?: string[];
   /** `chinese` is typed, with the tone buttons. */
-  input: 'chinese' | 'digits' | 'choice' | 'options' | 'tiles' | 'tones' | 'new' | 'say';
+  input: 'chinese' | 'digits' | 'choice' | 'options' | 'tiles' | 'tones' | 'new' | 'say' | 'learn' | 'place';
   /** Said by the speaker button before answering. Only set when it does not give the answer away. */
   sayFirst?: string;
   /** Said at normal speed, not slowed down. */
@@ -41,6 +42,15 @@ export interface Question extends Pick {
   progressId?: string;
   /** The words to build a sentence from. */
   sentence?: Sentence;
+  /** The same for a sentence of a lesson, which is shown in blocks. */
+  line?: LessonSentence;
+  lesson?: SentenceLesson;
+  card?: Card;
+  chat?: Chat;
+  /** What the learner answered in it. */
+  said?: Partial<Answer> | undefined;
+  /** Right answers do not move it up, because most of the answer is on the screen. */
+  easy?: boolean;
   /** One syllable in four tones. */
   tones?: string[];
   word?: Word;
@@ -75,6 +85,13 @@ export interface Feedback {
   canOverrule?: boolean;
 }
 type Pick_<T, K extends keyof T> = { [P in K]: T[P] };
+
+/** The cards that every lesson has: two for the words before it, and one for the end. */
+const CARDS: Record<string, Card> = {
+  today: { text: 'First its words. If they all go well, the lesson starts right after them.' },
+  later: { text: 'Some of its words are still new to you, so they come first. The lesson follows when you know them well.' },
+  end: { text: '' },
+};
 
 const find = <T extends { id: string }>(items: T[], id: string): T | undefined => items.find((x) => x.id === id);
 
@@ -131,23 +148,51 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     const sentence = readSentence(pick.itemId);
     return sentence ? { ...pick, input: 'tiles', ask: 'Put the sentence together', text: sentence.english, sentence, progressId: SENTENCE_PROGRESS } : null;
   }
+  if (pick.mode === 'learn') {
+    const [id, n] = pick.itemId.split('/') as [string, string];
+    const lesson = lessonOf(id);
+    if (!lesson) return null;
+    if (n === 'wait') return { ...pick, input: 'learn', ask: 'Almost there', lesson, card: waitCard(state, lesson) };
+    const card = lesson.cards[Number(n)] ?? CARDS[n];
+    return card ? { ...pick, input: 'learn', ask: lesson.title, lesson, card, ...(n === 'end' ? { chat: chatOf(state, lesson) } : {}) } : null;
+  }
+  if (pick.mode === 'place' || pick.mode === 'order' || pick.mode === 'sentence') {
+    const line = lessonSentence(pick.itemId);
+    if (!line) return null;
+    const same = { ...base, text: line.english, sentence: line, line };
+    if (pick.mode === 'sentence') return { ...same, ask: 'Say it out loud, then type it' };
+    return pick.mode === 'place'
+      ? { ...same, input: 'place', ask: 'Where does it go?', easy: true }
+      : { ...same, input: 'tiles', ask: 'Put the sentence together', easy: true };
+  }
+  if (pick.mode === 'reply') {
+    const [id, n] = pick.itemId.split('/') as [string, string];
+    const lesson = lessonOf(id);
+    if (!lesson) return null;
+    const chat = chatOf(state, lesson);
+    const line = chat.turns[Number(n)]!;
+    return { ...pick, lesson, input: 'tiles', ask: line.english ? `Now ask: “${line.english}”` : 'Answer. Say something true', chat, line, sentence: line };
+  }
   const w = find(state.words, pick.itemId);
   if (!w) return null;
   const typed = { ...base, word: w, clue: firstSounds(w) };
   switch (pick.mode) {
+    // Only its place in the round counts, see quiz.ts.
+    case 'lesson':
+      return null;
     case 'new':
       return { ...pick, input: 'new', ask: 'New word', hanzi: w.hanzi, word: w, failed: !!state.progress[w.id] };
     case 'say':
       return { ...pick, input: 'say', ask: 'Say it out loud in Chinese', text: showMeanings(w), word: w };
     case 'gap': {
       const line = gapOf(w);
-      return line && { ...pick, input: 'choice', ask: 'Which word is missing?', ...line, choices: choicesFor(w, activeWords(state)), word: w };
+      return line && { ...pick, input: 'choice', ask: 'Which word is missing?', easy: true, ...line, choices: choicesFor(w, activeWords(state)), word: w };
     }
     case 'hear':
     case 'meaning': {
       // Tapped, not typed, because this asks for the Chinese and not for the English spelling.
       const tapped = { ...pick, input: 'options' as const, sayFirst: w.hanzi, options: choicesFor(w, activeWords(state)).map(showMeanings), word: w };
-      return pick.mode === 'hear' ? { ...tapped, ask: 'What do you hear?' } : { ...tapped, ask: 'What does it mean?', hanzi: w.hanzi, pinyin: w.pinyin };
+      return pick.mode === 'hear' ? { ...tapped, ask: 'What do you hear?', easy: true } : { ...tapped, ask: 'What does it mean?', hanzi: w.hanzi, pinyin: w.pinyin };
     }
     case 'toPinyin':
       return { ...typed, ask: 'Type the pinyin', hanzi: w.hanzi };
@@ -380,14 +425,28 @@ function gradeWord(state: State, q: Question, w: Word, input: string): Feedback 
   return gradePinyin(r, skill, answer, w.hanzi);
 }
 
+/** A sentence of a lesson that was typed. It may have words that the lesson does not show. */
+function gradeTyped(input: string, { typed, orders, english, why }: LessonSentence): Feedback {
+  const graded = gradeChinese(input, typed, 'grammar');
+  const answer = { ...graded.answer, english };
+  if (graded.outcome === 'wrong') return { ...graded, answer, why, canOverrule: true };
+  const shown = orders.some((o) => o.hanzi === answer.hanzi);
+  if (shown || graded.message) return { ...graded, answer };
+  return { ...graded, answer: { ...orders[0]!, english }, say: orders[0]!.hanzi, message: 'That is right too. The usual way is below.' };
+}
+
 /** The tiles in the order they were tapped, against every right order. */
-function gradeSentence(input: string, { english, orders, accepted, why }: Sentence): Feedback {
-  const near = nearest(input, orders, (a) => hanOnly(a.hanzi));
-  const want = hanOnly(near.hanzi);
-  if (accepted.has(input)) return { outcome: 'correct', answer: input === want ? { ...near, english } : { hanzi: input, english }, say: input, skills: { grammar: true } };
-  const sameWords = [...input].sort().join('') === [...want].sort().join('');
+export function gradeSentence(input: string, { english, orders, accepted, why }: Sentence): Feedback {
+  // An answer with the right words is put right with the same ones.
+  const characters = (text: string) => [...hanOnly(text)].sort().join('');
+  const same = orders.filter((o) => characters(o.hanzi) === characters(input));
+  const near = nearest(input, same.length ? same : orders, (a) => hanOnly(a.hanzi));
+  if (accepted.has(input)) {
+    const shown = hanOnly(near.hanzi) === input ? near : { hanzi: input };
+    return { outcome: 'correct', answer: { ...shown, english }, say: shown.hanzi, skills: { grammar: true } };
+  }
   return {
-    ...wrong('grammar', { ...near, english }, near.hanzi, sameWords ? 'The right words, in another order.' : undefined),
+    ...wrong('grammar', { ...near, english }, near.hanzi, same.length ? 'The right words, in another order.' : undefined),
     ...differences(input, near.hanzi),
     why,
   };
@@ -404,7 +463,12 @@ function gradeTone(input: string, { hanzi, choices, tone }: Tones): Feedback {
 export function grade(state: State, q: Question, input: string): Feedback {
   switch (q.mode) {
     case 'build':
+    case 'place':
+    case 'order':
+    case 'reply':
       return gradeSentence(input, q.sentence!);
+    case 'sentence':
+      return gradeTyped(input, q.line!);
     case 'tones':
       return gradeTone(input, readTones(q.itemId));
     case 'blank': {

@@ -95,6 +95,16 @@ describe('the session of the day', () => {
     expect(picks.some((p) => p.mode === 'meaning')).toBe(false);
     expect(picks.filter((p) => written.includes(p.itemId)).length).toBeLessThan(5);
   });
+  it('asks the known words that a lesson needs from English, before others', () => {
+    const state = reviewed(40);
+    const [study, ...needed] = state.words.slice(0, 9);
+    state.progress[study!.id]!.box = 1;
+    const picks = buildKnownSession(state, TODAY, true, seeded(), [study!, ...needed]);
+    expect(picks).toHaveLength(20);
+    for (const w of needed) expect(picks).toContainEqual({ itemId: w.id, mode: 'fromEnglish' });
+    expect(new Set(picks.map((p) => p.itemId)).size).toBe(20);
+    expect(picks.some((p) => p.itemId === study!.id)).toBe(false);
+  });
 });
 
 it('keeps a word weak until it was right four times in a row', () => {

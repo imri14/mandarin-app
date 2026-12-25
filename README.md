@@ -17,7 +17,7 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 | 音 Tones and listening | 5 | Hear a tone or a word, then answer |
 | 数 Numbers | 5 | The kind of the week, by ear and in writing, then in sentences |
 | 中 Today’s words again | 10 | The new ones and those that went wrong today, from memory. On Friday the characters are read instead |
-| 写 Write | 5 | Three sentences with the words of the week |
+| 句 Sentences | 5 | A short lesson on how to build a sentence, with a small conversation at the end |
 | 听 Dialogue | 10 | Listen, read along, say each line |
 | 说 Conversation | 5 | Someone asks and you answer out loud, first with help and later only by ear. On Saturday it takes the place of the dialogue too, with a minute on your own |
 
@@ -59,6 +59,16 @@ These questions are made up at random, so they never run out: numbers from 11 to
 
 If the phone has a Chinese voice, every second one is said instead of shown: listen, repeat it, and type the digits. A kind that goes well by ear is said at normal speed. Times with a part of the day, the 24-hour clock, full dates and things to count are only asked in writing.
 
+## Sentences
+
+Twenty short lessons show how to build the sentences of a normal conversation, from what you do and when, to why you do it and what you think. A lesson has three cards with one thing to know on each, and exercises that ask for more each time: tap the place of a word, put a sentence together, then say one from memory and type it. At the end somebody asks you something. You answer, and ask back.
+
+The words of a sentence have a colour for what they do: who, when, where, with whom, the action, the thing. The colours are the same in every lesson, so their order is the pattern.
+
+Lessons only use words that you know well. That means the app counts the word as known, and you have typed it right from English at least once. If a few of its words are missing, the step asks those first. When all of them go well the lesson begins right away. If not, the app shows which words it still waits for, and the lesson comes on another day. **Words you know** asks for the words of the next lesson first.
+
+There is one new lesson a day, and the app picks it. Its sentences come back later, to be said and typed from memory.
+
 ## Voices
 
 Most words, and the syllables in the tone questions, are said by two real people. The phone's Chinese voice says the rest: sentences, dialogues, numbers and the words that have no recording. If a recording does not start within a second, the phone says that word too.
@@ -98,6 +108,7 @@ npm run build
 - Right spelling with a wrong tone is "almost": it counts in the score, is logged as a tone mistake, and comes back tomorrow.
 - Leaving tones out is accepted, except by ear and in the tone changes quiz.
 - **I can't listen now** changes the rest of a round to writing, for words and numbers, without the voice, and nothing counts as wrong.
+- In a sentence lesson every order that people use is right. Some other words with the same meaning are right too, and then the usual sentence is shown below. A sentence only moves up when it is typed, because the other exercises have most of the answer on the screen.
 - Numbers by ear are right or wrong. Commas and spaces do not matter, and 8:05, 805 and 20:05 are the same time. An answer that is not finished, such as a date without the day, gets a hint and is not judged yet.
 - Words come back after 0, 1, 3, 7, 14, 30, 60, 120 or 240 days. A wrong answer moves a word back two steps.
 - A new word is never asked before it was taught: first its card, then you hear it, find it in a sentence and say it, then it joins the rounds.
@@ -114,6 +125,7 @@ The files are in `src/data`. Run `npm test` after an edit: it checks that the pi
 - `conversations.json`: for each turn what the other person `says`, what `you` should say, good `answers`, and what the other person says `then`. `who` is the voice.
 - `dialogues.json`: each line is speaker, characters, pinyin and English, separated by `|`. The first answer to a question is the right one.
 - `patterns.json`: sentences with gaps such as `{weekday}` for random numbers, times and dates. `or` lists other right orders.
+- `lessons.json`: the sentence lessons. A sentence is written as `字/pinyin/role/English` with spaces between its words, `|` for a space inside a word, and `*` on the word that the lesson is about. `or` lists other right orders, and `also` what is right too but not shown. `from` on a card has the place of each word in the English sentence. In `chat`, `{茶 水}` stands for any of its words. How the next lesson is chosen is in `src/lib/lessons.ts`.
 - `pictures.json`: the emoji on the card of a word.
 - `vocab.json`, `grammar.json`, `translations.json` and `sandhi.json`: the first lessons and the exercises. In a grammar item, `＿` marks the blank. An exercise with a `lesson` comes up more often in the week of that lesson.
 - `homework.json`: homework from the tutor. `questions` has the ids of exercises, and dates or numbers such as `monthDay:3-8`. `copy` has words to copy by hand, `read` translations to read out loud, and `talk` questions to answer out loud, each with right answers. `{date}`, `{day}` and `{tomorrow}` are those of the day. `readAlso` names something to read that is not in the app. Only `talk` is always there.

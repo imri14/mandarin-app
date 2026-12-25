@@ -40,7 +40,19 @@ export type Mode =
   /** Hear one syllable and tap its tone. */
   | 'tones'
   /** Put a sentence together from tiles. */
-  | 'build';
+  | 'build'
+  /** A card of a sentence lesson. */
+  | 'learn'
+  /** Tap the place of a word in a sentence. */
+  | 'place'
+  /** Put a sentence of a lesson together from tiles. */
+  | 'order'
+  /** Say a sentence of a lesson from its English, then type it. */
+  | 'sentence'
+  /** Answer a question in a small conversation, or ask one back. */
+  | 'reply'
+  /** Not a question. The lesson comes in its place, if the words before it went well. */
+  | 'lesson';
 
 export interface Mistake {
   date: string;
@@ -164,6 +176,8 @@ export interface PlanRecord {
   reached: string[];
   /** By homework, the day on which each of its parts was finished. */
   homework?: Record<string, string[]>;
+  /** By sentence lesson, the day on which it was finished. */
+  lessons?: Record<string, string>;
   /** By conversation, its last day, and for each question 1 once it was answered with help and 2 once by ear. */
   conversations?: Record<string, { day: string; turns: number[] }>;
 }

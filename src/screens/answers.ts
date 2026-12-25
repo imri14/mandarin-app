@@ -150,7 +150,7 @@ export function tileBoard(q: Question, submit: (hanzi: string) => void): HTMLEle
     check.disabled = !chosen.length;
   };
   draw();
-  const start = h('p', { class: 'muted center' }, 'Say the whole sentence out loud first.');
+  const start = h('p', { class: 'muted center' }, q.chat ? 'Say it out loud first.' : 'Say the whole sentence out loud first.');
   const answers = [line, bank, h('div', { class: 'row halves send' }, button('I don’t know', () => submit('?'), 'quiet'), check)];
   view.append(start, button('I’ve said it', () => view.replaceChildren(...answers), 'primary'));
   return view;

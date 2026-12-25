@@ -23,7 +23,7 @@ const LOOKS: Record<Part, Look> = {
   dialogue: { char: '听', colour: 'coral' },
   numbers: { char: '数', colour: 'amber' },
   talk: { char: '说', colour: 'green' },
-  write: { char: '写', colour: 'teal' },
+  write: { char: '句', colour: 'teal' },
   record: { char: '我', colour: 'green' },
   lesson: { char: '课', colour: 'blue' },
   review: { char: '月', colour: 'red' },

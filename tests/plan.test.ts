@@ -164,16 +164,16 @@ describe('the steps of a day', () => {
     const state = emptyState();
     seedStarterWords(state, NOW);
     state.plan = newPlan(TODAY);
-    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Words you know', 'Weak words', 'Homework', 'Conversation', 'Record yourself']);
+    expect(titles(state, '2026-12-24')).toEqual(['Word check', 'Words you know', 'Weak words', 'Homework', 'Sentences', 'Conversation', 'Record yourself']);
     expect(next(state, '2026-12-24')).toBe('check');
     finishPart(state, 'check', '2026-12-24');
     expect(next(state, '2026-12-24')).toBe('known');
     expect(next(state, '2026-12-25')).toBe('check');
-    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Weak words', 'Numbers', 'Conversation', 'Record yourself']);
+    expect(titles(on('2026-12-24'), '2026-12-24')).toEqual(['Words you know', 'Weak words', 'Numbers', 'Sentences', 'Conversation', 'Record yourself']);
   });
   it('is an hour on a normal day, half an hour or only words if the learner wants that, and only words on Sunday', () => {
     const state = recorded(on(MONDAY));
-    expect(titles(state, MONDAY)).toEqual(['New words', 'Weak words', 'Tones and listening', 'Numbers', 'Today’s words again', 'Write', 'Dialogue', 'Conversation']);
+    expect(titles(state, MONDAY)).toEqual(['New words', 'Weak words', 'Tones and listening', 'Numbers', 'Today’s words again', 'Sentences', 'Dialogue', 'Conversation']);
     expect(minutes(state, MONDAY)).toBe(60);
     const words = steps(state, MONDAY).filter((s) => ['session', 'weak', 'listening', 'recall'].includes(s.part));
     expect(words.reduce((n, s) => n + stepMinutes(s), 0)).toBe(35);

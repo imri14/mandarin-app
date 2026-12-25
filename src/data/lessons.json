@@ -1,0 +1,609 @@
+[
+ {
+  "id": "s1",
+  "title": "Say what you do",
+  "can": "say what you and other people do",
+  "rule": "Who comes first, then the verb, then the thing.",
+  "stray": ["是/shì", "的/de"],
+  "cards": [
+   {"en": "I drink coffee.", "zh": "我/wǒ/who/I 喝/hē/does/drink 咖啡/kāfēi/what/coffee", "text": "Who comes first, then the verb, then the thing. Every other sentence grows from this one."},
+   {"text": "The verb never changes, and there are no words for “a”, “the” or “-ing”.", "lines": ["我看书。|Wǒ kàn shū.|I’m reading a book.", "她看书。|Tā kàn shū.|She’s reading a book.", "他们看书。|Tāmen kàn shū.|They’re reading a book."]},
+   {"no": "我是喝茶。", "yes": "我喝茶。|Wǒ hē chá.|I drink tea.", "text": "是 is “to be”. It does not go in front of another verb."}
+  ],
+  "sentences": [
+   {"en": "I drink tea.", "zh": "我/wǒ/who 喝/hē/does *茶/chá/what"},
+   {"en": "He drinks water.", "zh": "他/tā/who *喝/hē/does 水/shuǐ/what"},
+   {"en": "She reads books.", "zh": "她/tā/who *看/kàn/does 书/shū/what", "also": ["她 读/dú/does 书"]},
+   {"en": "They listen to music.", "zh": "他们/tāmen/who 听/tīng/does *音乐/yīnyuè/what"},
+   {"en": "I study Chinese.", "zh": "我/wǒ/who *学习/xuéxí/does 中文/Zhōngwén/what"},
+   {"en": "My mom drinks tea.", "zh": "我/wǒ/who 妈妈/māma/who *喝/hē/does 茶/chá/what"},
+   {"en": "My dad watches movies.", "zh": "我/wǒ/who 爸爸/bàba/who 看/kàn/does *电影/diànyǐng/what"},
+   {"en": "He’s buying coffee.", "zh": "他/tā/who *买/mǎi/does 咖啡/kāfēi/what", "also": ["他 在/zài/small 买 咖啡"]},
+   {"en": "They study Chinese.", "zh": "他们/tāmen/who 学习/xuéxí/does *中文/Zhōngwén/what"},
+   {"en": "We drink coffee.", "zh": "我们/wǒmen/who *喝/hē/does 咖啡/kāfēi/what"}
+  ],
+  "chat": {
+   "them": "你喝什么？|Nǐ hē shénme?|What are you drinking?",
+   "you": ["我/wǒ/who 喝/hē/does {茶/chá/what 咖啡/kāfēi/what 水/shuǐ/what}"],
+   "back": {"en": "And you?", "zh": "你/nǐ/who 呢/ne/small"},
+   "end": "我喝水。|Wǒ hē shuǐ.|I’m having water."
+  }
+ },
+ {
+  "id": "s2",
+  "title": "Say no",
+  "can": "say what you don’t do and don’t want",
+  "rule": "不 goes right in front of the verb.",
+  "teaches": ["不"],
+  "stray": ["是/shì", "很/hěn", "的/de"],
+  "cards": [
+   {"en": "I don’t drink coffee.", "zh": "我/wǒ/who/I 不/bù/small/don’t 喝/hē/does/drink 咖啡/kāfēi/what/coffee", "text": "不 goes right in front of the verb. It is “don’t”, “doesn’t” and “not” in one word."},
+   {"text": "It is the same with 是 and with words like 忙. Before a fourth tone, 不 is said bú.", "lines": ["我不是老师。|Wǒ bú shì lǎoshī.|I’m not a teacher.", "她不忙。|Tā bù máng.|She isn’t busy.", "我不要这个。|Wǒ bú yào zhège.|I don’t want this one."]},
+   {"no": "我喝不咖啡。", "yes": "我不喝咖啡。|Wǒ bù hē kāfēi.|I don’t drink coffee.", "text": "不 comes before the verb, not after it."}
+  ],
+  "sentences": [
+   {"en": "I don’t drink tea.", "zh": "我/wǒ/who *不/bù/small 喝/hē/does 茶/chá/what"},
+   {"en": "He doesn’t watch movies.", "zh": "他/tā/who *不/bú/small 看/kàn/does 电影/diànyǐng/what"},
+   {"en": "I’m not a student.", "zh": "我/wǒ/who *不/bú/small 是/shì/does 学生/xuésheng/what"},
+   {"en": "She isn’t busy.", "zh": "她/tā/who *不/bù/small 忙/máng/how"},
+   {"en": "I’m not buying it.", "zh": "我/wǒ/who *不/bù/small 买/mǎi/does", "also": ["我 不 买 这个/zhège/what"]},
+   {"en": "I don’t want this one.", "zh": "我/wǒ/who *不/bú/small 要/yào/does 这个/zhège/what", "also": ["我 不/bù 想/xiǎng 要 这个"]},
+   {"en": "They don’t drink coffee.", "zh": "他们/tāmen/who *不/bù/small 喝/hē/does 咖啡/kāfēi/what"},
+   {"en": "I don’t have class today.", "zh": "我/wǒ/who 今天/jīntiān/when *不/bú/small 上课/shàngkè/does", "or": ["今天 我 不 上课"], "also": ["我 今天 没有/méiyǒu 课/kè", "今天 我 没有 课", "我 今天 没/méi 课", "今天 我 没 课"]},
+   {"en": "My dad doesn’t drink coffee.", "zh": "我/wǒ/who 爸爸/bàba/who *不/bù/small 喝/hē/does 咖啡/kāfēi/what"},
+   {"en": "We’re not busy today.", "zh": "我们/wǒmen/who 今天/jīntiān/when *不/bù/small 忙/máng/how", "or": ["今天 我们 不 忙"]}
+  ],
+  "chat": {
+   "them": "你喝咖啡吗？|Nǐ hē kāfēi ma?|Do you drink coffee?",
+   "you": ["我/wǒ/who 喝/hē/does 咖啡/kāfēi/what", "我 不/bù/small 喝 咖啡", "我 不 喝", "不 喝", "喝"],
+   "back": {"en": "And you?", "zh": "你/nǐ/who 呢/ne/small"},
+   "end": "我不喝咖啡，我喝茶。|Wǒ bù hē kāfēi, wǒ hē chá.|I don’t drink coffee, I drink tea."
+  }
+ },
+ {
+  "id": "s3",
+  "title": "Ask yes or no, and answer",
+  "can": "ask a yes-or-no question and answer one",
+  "rule": "吗 goes at the very end, and nothing else moves.",
+  "teaches": ["吗", "不"],
+  "stray": ["是/shì", "什么/shénme", "的/de"],
+  "cards": [
+   {"en": "Do you drink tea?", "zh": "你/nǐ/who/you 喝/hē/does/drink 茶/chá/what/tea 吗/ma/small/?", "text": "Take a normal sentence and put 吗 at the end. Nothing else moves, and there is no “do”."},
+   {"text": "There is no word for “yes”. Say the verb again, or 不 and the verb.", "lines": ["你喝茶吗？|Nǐ hē chá ma?|Do you drink tea?", "喝。|Hē.|Yes.", "不喝。|Bù hē.|No."]},
+   {"no": "你叫什么名字吗？", "yes": "你叫什么名字？|Nǐ jiào shénme míngzi?|What’s your name?", "text": "什么 already asks the question, so there is no 吗."}
+  ],
+  "sentences": [
+   {"en": "Do you drink coffee?", "zh": "你/nǐ/who 喝/hē/does 咖啡/kāfēi/what *吗/ma/small", "also": ["你 喝 不/bu 喝 咖啡"]},
+   {"en": "Are you busy?", "zh": "你/nǐ/who 忙/máng/how *吗/ma/small", "also": ["你 很/hěn 忙 吗", "你 忙 不/bu 忙"]},
+   {"en": "Is she a teacher?", "zh": "她/tā/who 是/shì/does 老师/lǎoshī/what *吗/ma/small", "also": ["她 是 不/bu 是 老师"]},
+   {"en": "Do you have time?", "zh": "你/nǐ/who 有/yǒu/does 时间/shíjiān/what *吗/ma/small", "also": ["你 有 没有/méiyǒu 时间"]},
+   {"en": "Do you like this movie?", "zh": "你/nǐ/who 喜欢/xǐhuān/does 这个/zhège/what 电影/diànyǐng/what *吗/ma/small"},
+   {"en": "Do you have class tomorrow?", "zh": "你/nǐ/who 明天/míngtiān/when 上课/shàngkè/does *吗/ma/small", "or": ["明天 你 上课 吗"], "also": ["你 明天 有/yǒu 课/kè 吗", "明天 你 有 课 吗"]},
+   {"en": "Do you want water?", "zh": "你/nǐ/who 要/yào/does 水/shuǐ/what *吗/ma/small", "also": ["你 要 喝/hē 水 吗", "你 想/xiǎng 喝 水 吗", "你 想 要 水 吗"]},
+   {"en": "Is your mom busy?", "zh": "你/nǐ/who 妈妈/māma/who 忙/máng/how *吗/ma/small", "also": ["你 妈妈 很/hěn 忙 吗"]},
+   {"en": "Do they study Chinese?", "zh": "他们/tāmen/who 学习/xuéxí/does 中文/Zhōngwén/what *吗/ma/small"}
+  ],
+  "chat": {
+   "them": "你忙吗？|Nǐ máng ma?|Are you busy?",
+   "you": ["我/wǒ/who 很/hěn/small 忙/máng/how", "我 不/bù/small 忙", "很 忙", "不 忙", "忙"],
+   "back": {"en": "Do you have time tomorrow?", "zh": "你/nǐ/who 明天/míngtiān/when 有/yǒu/does 时间/shíjiān/what 吗/ma/small", "or": ["明天 你 有 时间 吗"]},
+   "end": "有！|Yǒu!|Yes, I do!"
+  }
+ },
+ {
+  "id": "s4",
+  "title": "Say when you do it",
+  "can": "say when you do something",
+  "rule": "The time comes before the verb, never at the end.",
+  "stray": ["在/zài", "是/shì"],
+  "cards": [
+   {"en": "I get up at seven.", "zh": "我/wǒ/who/I 七点/qī|diǎn/when/at|seven 起床/qǐchuáng/does/get|up", "from": [0, 2, 1], "text": "In English the time comes last. In Chinese you say when before you say what."},
+   {"text": "The time can also be the very first word. Both are right.", "lines": ["我明天上课。|Wǒ míngtiān shàngkè.|I have class tomorrow.", "明天我上课。|Míngtiān wǒ shàngkè.|Tomorrow I have class."]},
+   {"no": "我起床七点。", "yes": "我七点起床。|Wǒ qī diǎn qǐchuáng.|I get up at seven.", "text": "The time is never the last thing you say. First when, then the verb."}
+  ],
+  "sentences": [
+   {"en": "I get up at six.", "zh": "我/wǒ/who *六点/liù|diǎn/when 起床/qǐchuáng/does", "or": ["六点 我 起床"]},
+   {"en": "I’m going home now.", "zh": "我/wǒ/who *现在/xiànzài/when 回家/huí|jiā/does", "or": ["现在 我 回家"], "also": ["我 现在 要/yào 回家", "我 要 现在 回家", "我 现在 去/qù 回家"]},
+   {"en": "She gets off work at five.", "zh": "她/tā/who *五点/wǔ|diǎn/when 下班/xiàbān/does", "or": ["五点 她 下班"]},
+   {"en": "I drink coffee every day.", "zh": "我/wǒ/who *每天/měitiān/when 喝/hē/does 咖啡/kāfēi/what", "or": ["每天 我 喝 咖啡"], "also": ["我 每天 都/dōu 喝 咖啡"]},
+   {"en": "What are you doing tomorrow?", "zh": "你/nǐ/who *明天/míngtiān/when 做/zuò/does 什么/shénme/what", "or": ["明天 你 做 什么"], "also": ["你 明天 要/yào 做 什么", "你 明天 想/xiǎng 做 什么"]},
+   {"en": "I’m watching a movie tonight.", "zh": "我/wǒ/who *今天晚上/jīntiān|wǎnshang/when 看/kàn/does 电影/diànyǐng/what", "or": ["今天晚上 我 看 电影"]},
+   {"en": "He goes to sleep at eleven.", "zh": "他/tā/who *十一点/shíyī|diǎn/when 睡觉/shuìjiào/does", "or": ["十一点 他 睡觉"]},
+   {"en": "We eat at twelve.", "zh": "我们/wǒmen/who *十二点/shí’èr|diǎn/when 吃饭/chīfàn/does", "or": ["十二点 我们 吃饭"]},
+   {"en": "Are you off on Saturday?", "zh": "你/nǐ/who *星期六/xīngqīliù/when 休息/xiūxi/does 吗/ma/small", "or": ["星期六 你 休息 吗"]},
+   {"en": "I study Chinese every evening.", "zh": "我/wǒ/who *每天晚上/měitiān|wǎnshang/when 学习/xuéxí/does 中文/Zhōngwén/what", "or": ["每天晚上 我 学习 中文"], "also": ["我 每天晚上 都/dōu 学习 中文"]}
+  ],
+  "chat": {
+   "them": "你几点起床？|Nǐ jǐ diǎn qǐchuáng?|What time do you get up?",
+   "you": ["我/wǒ/who {六点/liù|diǎn/when 七点/qī|diǎn/when 八点/bā|diǎn/when 九点/jiǔ|diǎn/when} 起床/qǐchuáng/does", "{六点 七点 八点 九点} 我 起床", "{六点 七点 八点 九点}"],
+   "back": {"en": "What time do you go to sleep?", "zh": "你/nǐ/who 几点/jǐ|diǎn/when 睡觉/shuìjiào/does"},
+   "end": "我十二点睡觉！|Wǒ shí’èr diǎn shuìjiào!|I go to sleep at twelve!"
+  }
+ },
+ {
+  "id": "s5",
+  "title": "Ask what, when and how much",
+  "can": "ask what, when and how much",
+  "rule": "The question word stands where the answer goes.",
+  "stray": ["吗/ma", "是/shì", "的/de"],
+  "cards": [
+   {"en": "What do you drink?", "zh": "你/nǐ/who/you 喝/hē/does/drink 什么/shénme/what/what", "from": [1, 2, 0], "text": "In English “what” jumps to the front. In Chinese it waits in the place of the answer."},
+   {"text": "The question and the answer have the same order. Only one word changes.", "lines": ["你买什么？|Nǐ mǎi shénme?|What are you buying?", "我买书。|Wǒ mǎi shū.|I’m buying a book.", "你几点上课？|Nǐ jǐ diǎn shàngkè?|What time do you have class?", "我九点上课。|Wǒ jiǔ diǎn shàngkè.|I have class at nine."]},
+   {"no": "什么你喝？", "yes": "你喝什么？|Nǐ hē shénme?|What do you drink?", "text": "什么 is the thing here, so it comes after the verb, like every other thing."}
+  ],
+  "sentences": [
+   {"en": "What do you like watching?", "zh": "你/nǐ/who 喜欢/xǐhuān/does 看/kàn/does *什么/shénme/what"},
+   {"en": "What’s your name?", "zh": "你/nǐ/who 叫/jiào/does *什么/shénme/what 名字/míngzi/what", "also": ["你 的/de 名字 是/shì 什么", "你 叫 什么"]},
+   {"en": "How much is this?", "zh": "这个/zhège/what *多少/duōshao/many 钱/qián/what", "also": ["多少 钱", "这个 要/yào 多少 钱"]},
+   {"en": "What do you like doing?", "zh": "你/nǐ/who 喜欢/xǐhuān/does 做/zuò/does *什么/shénme/what"},
+   {"en": "What time is it now?", "zh": "现在/xiànzài/when *几点/jǐ|diǎn/when", "also": ["现在 几点 了/le", "几点 了"]},
+   {"en": "What time do you have class tomorrow?", "zh": "你/nǐ/who 明天/míngtiān/when *几点/jǐ|diǎn/when 上课/shàngkè/does", "or": ["明天 你 几点 上课"], "also": ["你 明天 几点 有/yǒu 课/kè", "明天 你 几点 有 课"]},
+   {"en": "What does she study?", "zh": "她/tā/who 学习/xuéxí/does *什么/shénme/what", "also": ["她 学/xué 什么"]},
+   {"en": "What would you like?", "zh": "你/nǐ/who 要/yào/does *什么/shénme/what", "also": ["你 想/xiǎng 要 什么"]},
+   {"en": "How old are you?", "zh": "你/nǐ/who *多大/duō|dà/how", "also": ["你 今年/jīnnián 多大", "你 几岁/jǐ|suì", "你 今年 几岁"]},
+   {"en": "Where are you from?", "zh": "你/nǐ/who 是/shì/does *哪里/nǎlǐ/where 人/rén/what", "also": ["你 来自/láizì 哪里", "你 从/cóng 哪里 来/lái", "你 是 哪/nǎ 国/guó 人"]}
+  ],
+  "chat": {
+   "them": "你喜欢做什么？|Nǐ xǐhuān zuò shénme?|What do you like doing?",
+   "you": ["我/wǒ/who 喜欢/xǐhuān/does {看书/kàn|shū/does 看电影/kàn|diànyǐng/does 听音乐/tīng|yīnyuè/does 睡觉/shuìjiào/does}"],
+   "back": {"en": "What are you doing today?", "zh": "你/nǐ/who 今天/jīntiān/when 做/zuò/does 什么/shénme/what", "or": ["今天 你 做 什么"]},
+   "end": "我今天学习中文！|Wǒ jīntiān xuéxí Zhōngwén!|I’m studying Chinese today!"
+  }
+ },
+ {
+  "id": "s6",
+  "title": "Say the day and the time",
+  "can": "say the day and the time in the right order",
+  "rule": "Big to small: the day, the part of the day, the clock.",
+  "stray": ["是/shì", "在/zài"],
+  "cards": [
+   {"en": "I have class at eight tomorrow morning.", "zh": "我/wǒ/who/I 明天/míngtiān/when/tomorrow 早上/zǎoshang/when/morning 八点/bā|diǎn/when/at|eight 上课/shàngkè/does/have|class", "from": [0, 3, 4, 2, 1], "text": "Go from big to small: first the day, then the part of the day, then the clock."},
+   {"text": "Days, times and ages need no 是. Only “not” needs it.", "lines": ["现在三点。|Xiànzài sān diǎn.|It’s three o’clock.", "今天星期五。|Jīntiān xīngqīwǔ.|Today is Friday.", "今天不是星期五。|Jīntiān bú shì xīngqīwǔ.|Today isn’t Friday."]},
+   {"no": "我八点明天上课。", "yes": "我明天八点上课。|Wǒ míngtiān bā diǎn shàngkè.|I have class at eight tomorrow.", "text": "A day is bigger than an hour, so the day comes first."}
+  ],
+  "sentences": [
+   {"en": "It’s three o’clock now.", "zh": "现在/xiànzài/when *三点/sān|diǎn/when", "also": ["现在 是/shì 三点", "现在 三点 了/le", "三点 了"]},
+   {"en": "Today is Saturday.", "zh": "今天/jīntiān/when *星期六/xīngqīliù/when", "also": ["今天 是/shì 星期六"]},
+   {"en": "I have class at nine tomorrow morning.", "zh": "我/wǒ/who 明天/míngtiān/when 早上/zǎoshang/when *九点/jiǔ|diǎn/when 上课/shàngkè/does", "or": ["明天 早上 九点 我 上课", "明天 我 早上 九点 上课"], "also": ["我 明天 上午/shàngwǔ 九点 上课", "明天 上午 九点 我 上课", "我 明天 早上 九点 有/yǒu 课/kè", "我 明天 上午 九点 有 课"]},
+   {"en": "She gets off work at six in the evening.", "zh": "她/tā/who *晚上/wǎnshang/when 六点/liù|diǎn/when 下班/xiàbān/does", "or": ["晚上 六点 她 下班"], "also": ["晚上 她 六点 下班", "她 下午/xiàwǔ 六点 下班", "下午 六点 她 下班"]},
+   {"en": "Tomorrow isn’t Sunday.", "zh": "明天/míngtiān/when *不/bú/small 是/shì/does 星期天/xīngqītiān/when", "why": "Days need no 是, but “not” does: 不是."},
+   {"en": "What day is it tomorrow?", "zh": "明天/míngtiān/when *星期几/xīngqī|jǐ/when", "also": ["明天 是/shì 星期几"]},
+   {"en": "We eat at seven on Friday evening.", "zh": "我们/wǒmen/who *星期五/xīngqīwǔ/when 晚上/wǎnshang/when 七点/qī|diǎn/when 吃饭/chīfàn/does", "or": ["星期五 晚上 七点 我们 吃饭", "星期五 我们 晚上 七点 吃饭"]},
+   {"en": "I’m watching a movie at half past eight tonight.", "zh": "我/wǒ/who 今天/jīntiān/when 晚上/wǎnshang/when *八点半/bā|diǎn|bàn/when 看/kàn/does 电影/diànyǐng/what", "or": ["今天 晚上 八点半 我 看 电影", "今天 我 晚上 八点半 看 电影"], "also": ["我 今晚/jīnwǎn 八点半 看 电影", "今晚 八点半 我 看 电影"]},
+   {"en": "What time do you have class on Monday?", "zh": "你/nǐ/who *星期一/xīngqīyī/when 几点/jǐ|diǎn/when 上课/shàngkè/does", "or": ["星期一 你 几点 上课"], "also": ["你 星期一 几点 有/yǒu 课/kè", "星期一 你 几点 有 课"]},
+   {"en": "He’s twenty.", "zh": "他/tā/who *二十/èrshí/many 岁/suì/what", "also": ["他 今年/jīnnián 二十 岁"], "why": "An age needs no 是."}
+  ],
+  "chat": {
+   "them": "你明天几点起床？|Nǐ míngtiān jǐ diǎn qǐchuáng?|What time are you getting up tomorrow?",
+   "you": ["我/wǒ/who 明天/míngtiān/when 早上/zǎoshang/when {七点/qī|diǎn/when 八点/bā|diǎn/when 九点/jiǔ|diǎn/when} 起床/qǐchuáng/does", "我 明天 {七点 八点 九点} 起床", "明天 早上 {七点 八点 九点} 我 起床", "明天 我 早上 {七点 八点 九点} 起床", "明天 {七点 八点 九点} 我 起床", "明天 我 {七点 八点 九点} 起床", "早上 {七点 八点 九点}", "{七点 八点 九点}"],
+   "back": {"en": "Do you have class tomorrow?", "zh": "你/nǐ/who 明天/míngtiān/when 上课/shàngkè/does 吗/ma/small", "or": ["明天 你 上课 吗"]},
+   "end": "不上课，明天我休息！|Bú shàngkè, míngtiān wǒ xiūxi!|No, I’m off tomorrow!"
+  }
+ },
+ {
+  "id": "s7",
+  "title": "Say what someone is like",
+  "can": "say what someone is, and what someone is like",
+  "rule": "是 for people and things, 很 for words like 忙 and 好.",
+  "teaches": ["很", "是", "不"],
+  "stray": ["是/shì", "很/hěn", "的/de"],
+  "cards": [
+   {"en": "She is busy.", "zh": "她/tā/who/she 很/hěn/small/(is) 忙/máng/how/busy", "text": "Words like 忙 and 好 take 很, not 是. People say it even when they don’t mean “very”."},
+   {"en": "He is a teacher.", "zh": "他/tā/who/he 是/shì/does/is 老师/lǎoshī/what/a|teacher", "text": "是 stands between two people or things: he = a teacher."},
+   {"no": "我是忙。", "yes": "我很忙。|Wǒ hěn máng.|I’m busy.", "text": "No 是 in front of 忙. To say no, 不 takes the place of 很: 我不忙。"}
+  ],
+  "sentences": [
+   {"en": "I’m busy.", "zh": "我/wǒ/who *很/hěn/small 忙/máng/how", "also": ["我 非常/fēicháng 忙", "我 真/zhēn 忙"]},
+   {"en": "My mom is a teacher.", "zh": "我/wǒ/who 妈妈/māma/who *是/shì/does 老师/lǎoshī/what"},
+   {"en": "This movie is good.", "zh": "这个/zhège/what 电影/diànyǐng/what *很/hěn/small 好/hǎo/how", "also": ["这个 电影 很 好看/hǎokàn", "这个 电影 不错/búcuò"]},
+   {"en": "I’m not busy today.", "zh": "我/wǒ/who 今天/jīntiān/when *不/bù/small 忙/máng/how", "or": ["今天 我 不 忙"]},
+   {"en": "This is tea.", "zh": "这/zhè/what *是/shì/does 茶/chá/what"},
+   {"en": "That isn’t coffee.", "zh": "那/nà/what *不/bú/small 是/shì/does 咖啡/kāfēi/what"},
+   {"en": "He’s a student.", "zh": "他/tā/who *是/shì/does 学生/xuésheng/what"},
+   {"en": "She’s my older sister.", "zh": "她/tā/who *是/shì/does 我/wǒ/who 姐姐/jiějie/who"},
+   {"en": "My dad is busy today.", "zh": "我/wǒ/who 爸爸/bàba/who 今天/jīntiān/when *很/hěn/small 忙/máng/how", "or": ["今天 我 爸爸 很 忙"]},
+   {"en": "Are they students?", "zh": "他们/tāmen/who *是/shì/does 学生/xuésheng/what 吗/ma/small"}
+  ],
+  "chat": {
+   "them": "你是学生吗？|Nǐ shì xuésheng ma?|Are you a student?",
+   "you": ["我/wǒ/who 是/shì/does 学生/xuésheng/what", "我 不/bú/small 是 学生", "是", "不 是", "我 是", "我 不 是"],
+   "back": {"en": "Are you a teacher?", "zh": "你/nǐ/who 是/shì/does 老师/lǎoshī/what 吗/ma/small"},
+   "end": "我是老师，我很忙！|Wǒ shì lǎoshī, wǒ hěn máng!|I’m a teacher, and I’m busy!"
+  }
+ },
+ {
+  "id": "s8",
+  "title": "Say “me too” and “all of us”",
+  "can": "say “me too” and “all of us”",
+  "rule": "也 and 都 go right before the verb.",
+  "teaches": ["也", "都", "不", "很"],
+  "stray": ["和/hé", "是/shì", "的/de"],
+  "cards": [
+   {"en": "I drink tea too.", "zh": "我/wǒ/who/I 也/yě/small/too 喝/hē/does/drink 茶/chá/what/tea", "from": [0, 3, 1, 2], "text": "“Too” comes last in English. 也 comes right before the verb."},
+   {"text": "都 is “all” or “both”, and looks back at the people before it. 也 and 都 come before 不 and 很.", "lines": ["他们都很忙。|Tāmen dōu hěn máng.|They’re all busy.", "我也不喝咖啡。|Wǒ yě bù hē kāfēi.|I don’t drink coffee either."]},
+   {"no": "我喝茶也。", "yes": "我也喝茶。|Wǒ yě hē chá.|I drink tea too.", "text": "也 is never the last word. It stands between the person and the verb."}
+  ],
+  "sentences": [
+   {"en": "I’m busy too.", "zh": "我/wǒ/who *也/yě/small 很/hěn/small 忙/máng/how", "also": ["我 也 忙"]},
+   {"en": "She’s a student too.", "zh": "她/tā/who *也/yě/small 是/shì/does 学生/xuésheng/what"},
+   {"en": "I don’t drink tea either.", "zh": "我/wǒ/who *也/yě/small 不/bù/small 喝/hē/does 茶/chá/what"},
+   {"en": "My dad likes coffee too.", "zh": "我/wǒ/who 爸爸/bàba/who *也/yě/small 喜欢/xǐhuān/does 咖啡/kāfēi/what", "also": ["我 爸爸 也 喜欢 喝/hē 咖啡"]},
+   {"en": "They’re all teachers.", "zh": "他们/tāmen/who *都/dōu/small 是/shì/does 老师/lǎoshī/what"},
+   {"en": "I have class tomorrow too.", "zh": "我/wǒ/who 明天/míngtiān/when *也/yě/small 上课/shàngkè/does", "or": ["明天 我 也 上课"], "also": ["我 也 明天 上课", "我 明天 也 有/yǒu 课/kè", "明天 我 也 有 课"]},
+   {"en": "Do you study Chinese too?", "zh": "你/nǐ/who *也/yě/small 学习/xuéxí/does 中文/Zhōngwén/what 吗/ma/small"},
+   {"en": "We’re all busy today.", "zh": "我们/wǒmen/who 今天/jīntiān/when *都/dōu/small 很/hěn/small 忙/máng/how", "or": ["今天 我们 都 很 忙"]},
+   {"en": "They both like music.", "zh": "他们/tāmen/who *都/dōu/small 喜欢/xǐhuān/does 音乐/yīnyuè/what", "also": ["他们 都 喜欢 听/tīng 音乐"]},
+   {"en": "I’m off on Sunday too.", "zh": "我/wǒ/who 星期天/xīngqītiān/when *也/yě/small 休息/xiūxi/does", "or": ["星期天 我 也 休息"], "also": ["我 也 星期天 休息"]}
+  ],
+  "chat": {
+   "them": "我喜欢喝茶。你呢？|Wǒ xǐhuān hē chá. Nǐ ne?|I like drinking tea. And you?",
+   "you": ["我/wǒ/who 也/yě/small 喜欢/xǐhuān/does 喝/hē/does 茶/chá/what", "我 喜欢 喝 {咖啡/kāfēi/what 水/shuǐ/what}", "我 也 喜欢"],
+   "back": {"en": "Do you like drinking coffee too?", "zh": "你/nǐ/who 也/yě/small 喜欢/xǐhuān/does 喝/hē/does 咖啡/kāfēi/what 吗/ma/small"},
+   "end": "我也喜欢！|Wǒ yě xǐhuān!|I like it too!"
+  }
+ },
+ {
+  "id": "s9",
+  "title": "Say what you have",
+  "can": "say what you have and don’t have",
+  "rule": "有 is “have”, and its “no” is 没有.",
+  "teaches": ["有", "没有"],
+  "stray": ["不/bù", "是/shì", "的/de"],
+  "cards": [
+   {"en": "I don’t have time today.", "zh": "我/wǒ/who/I 今天/jīntiān/when/today 没有/méiyǒu/does/don’t|have 时间/shíjiān/what/time", "from": [0, 3, 1, 2], "text": "有 is “have”. Its “no” is always 没有, and the time still comes before the verb."},
+   {"text": "有 also says how many people there are in a family.", "lines": ["我有两个哥哥。|Wǒ yǒu liǎng ge gēge.|I have two older brothers.", "我家有四口人。|Wǒ jiā yǒu sì kǒu rén.|There are four people in my family."]},
+   {"no": "我不有时间。", "yes": "我没有时间。|Wǒ méiyǒu shíjiān.|I don’t have time.", "text": "不 goes with every verb except 有."}
+  ],
+  "sentences": [
+   {"en": "I have time.", "zh": "我/wǒ/who *有/yǒu/does 时间/shíjiān/what"},
+   {"en": "He doesn’t have money.", "zh": "他/tā/who *没有/méiyǒu/does 钱/qián/what", "also": ["他 没/méi 钱"]},
+   {"en": "Do you have children?", "zh": "你/nǐ/who *有/yǒu/does 孩子/háizi/what 吗/ma/small", "also": ["你 有 没有/méiyǒu 孩子"]},
+   {"en": "I have time tomorrow.", "zh": "我/wǒ/who *明天/míngtiān/when 有/yǒu/does 时间/shíjiān/what", "or": ["明天 我 有 时间"]},
+   {"en": "She has a younger sister.", "zh": "她/tā/who 有/yǒu/does *一个/yí|ge/many 妹妹/mèimei/what", "also": ["她 有 妹妹", "她 有 个/ge 妹妹"]},
+   {"en": "There are five people in my family.", "zh": "我/wǒ/who 家/jiā/who *有/yǒu/does 五口/wǔ|kǒu/many 人/rén/what", "also": ["我们/wǒmen 家 有 五口 人", "我 家 有 五个/wǔ|ge 人"]},
+   {"en": "How many people are there in your family?", "zh": "你/nǐ/who 家/jiā/who 有/yǒu/does *几口/jǐ|kǒu/many 人/rén/what", "also": ["你们/nǐmen 家 有 几口 人", "你 家 有 几个/jǐ|ge 人", "你 家 有 多少/duōshao 人"]},
+   {"en": "We don’t have time today.", "zh": "我们/wǒmen/who *今天/jīntiān/when 没有/méiyǒu/does 时间/shíjiān/what", "or": ["今天 我们 没有 时间"], "also": ["我们 今天 没/méi 时间", "今天 我们 没 时间"]},
+   {"en": "Do you have time this evening?", "zh": "你/nǐ/who *今天晚上/jīntiān|wǎnshang/when 有/yǒu/does 时间/shíjiān/what 吗/ma/small", "or": ["今天晚上 你 有 时间 吗"], "also": ["你 晚上/wǎnshang 有 时间 吗"]},
+   {"en": "How many books do you have?", "zh": "你/nǐ/who 有/yǒu/does *几本/jǐ|běn/many 书/shū/what", "also": ["你 有 多少/duōshao 书", "你 有 多少 本/běn 书"]}
+  ],
+  "chat": {
+   "them": "你今天有时间吗？|Nǐ jīntiān yǒu shíjiān ma?|Do you have time today?",
+   "you": ["我/wǒ/who 今天/jīntiān/when 有/yǒu/does 时间/shíjiān/what", "我 今天 没有/méiyǒu/does 时间", "我 有 时间", "我 没有 时间", "今天 我 有 时间", "今天 我 没有 时间", "有", "没有", "有 时间", "没有 时间"],
+   "back": {"en": "How many people are there in your family?", "zh": "你/nǐ/who 家/jiā/who 有/yǒu/does 几口/jǐ|kǒu/many 人/rén/what"},
+   "end": "我家有三口人。|Wǒ jiā yǒu sān kǒu rén.|There are three people in my family."
+  }
+ },
+ {
+  "id": "s10",
+  "title": "Order and count things",
+  "can": "order things and say how many",
+  "rule": "The number, then the measure word, then the thing.",
+  "stray": ["二/èr", "个/ge", "的/de"],
+  "cards": [
+   {"en": "I’d like two cups of coffee.", "zh": "我/wǒ/who/I 要/yào/does/want 两/liǎng/many/two 杯/bēi/small/cups 咖啡/kāfēi/what/coffee", "text": "Between a number and a thing there is always a measure word. 杯 is the one for drinks."},
+   {"text": "本 is for books, and 个 for people and most things. 这 and 那 need one too.", "lines": ["三本书|sān běn shū|three books", "一个人|yí ge rén|one person", "这本书|zhè běn shū|this book"]},
+   {"no": "我要二杯茶。", "yes": "我要两杯茶。|Wǒ yào liǎng bēi chá.|I’d like two cups of tea.", "text": "Before a measure word, 2 is 两, not 二."}
+  ],
+  "sentences": [
+   {"en": "I’d like a cup of tea.", "zh": "我/wǒ/who 要/yào/does 一/yì/many *杯/bēi/small 茶/chá/what", "also": ["我 想/xiǎng 要 一 杯 茶", "我 要 喝/hē 一 杯 茶", "我 想 喝 一 杯 茶", "我 要 杯 茶"]},
+   {"en": "How much is a cup of coffee?", "zh": "一/yì/many *杯/bēi/small 咖啡/kāfēi/what 多少/duōshao/many 钱/qián/what", "also": ["咖啡 多少 钱 一 杯"]},
+   {"en": "I’m buying this book.", "zh": "我/wǒ/who 买/mǎi/does 这/zhè/what *本/běn/small 书/shū/what", "also": ["我 要/yào 买 这 本 书", "我 想/xiǎng 买 这 本 书"]},
+   {"en": "How many cups do you want?", "zh": "你/nǐ/who 要/yào/does *几/jǐ/many 杯/bēi/small", "also": ["你 要 多少/duōshao 杯"]},
+   {"en": "She’s buying two books.", "zh": "她/tā/who 买/mǎi/does *两/liǎng/many 本/běn/small 书/shū/what", "also": ["她 要/yào 买 两 本 书"]},
+   {"en": "Do you want a cup of water?", "zh": "你/nǐ/who 要/yào/does 一/yì/many *杯/bēi/small 水/shuǐ/what 吗/ma/small", "also": ["你 要 喝/hē 一 杯 水 吗", "你 想/xiǎng 要 一 杯 水 吗", "你 想 喝 一 杯 水 吗"]},
+   {"en": "He has three children.", "zh": "他/tā/who 有/yǒu/does 三/sān/many *个/ge/small 孩子/háizi/what"},
+   {"en": "How much is that book?", "zh": "那/nà/what *本/běn/small 书/shū/what 多少/duōshao/many 钱/qián/what"},
+   {"en": "We’d like three cups of coffee.", "zh": "我们/wǒmen/who 要/yào/does *三/sān/many 杯/bēi/small 咖啡/kāfēi/what", "also": ["我们 想/xiǎng 要 三 杯 咖啡"]},
+   {"en": "This cup of tea is good.", "zh": "这/zhè/what *杯/bēi/small 茶/chá/what 很/hěn/small 好/hǎo/how", "also": ["这 杯 茶 很 好喝/hǎohē"]}
+  ],
+  "chat": {
+   "them": "你好！你要什么？|Nǐ hǎo! Nǐ yào shénme?|Hello! What would you like?",
+   "you": ["我/wǒ/who 要/yào/does {一/yì/many 两/liǎng/many} 杯/bēi/small {茶/chá/what 咖啡/kāfēi/what 水/shuǐ/what}", "{一 两} 杯 {茶 咖啡 水}"],
+   "back": {"en": "How much is it?", "zh": "多少/duōshao/many 钱/qián/what"},
+   "end": "二十块。|Èrshí kuài.|Twenty yuan."
+  }
+ },
+ {
+  "id": "s11",
+  "title": "Say whose it is",
+  "can": "say whose something is",
+  "rule": "The owner, then 的, then the thing.",
+  "teaches": ["的", "是", "不"],
+  "stray": ["个/ge", "很/hěn", "有/yǒu"],
+  "cards": [
+   {"en": "This is my book.", "zh": "这/zhè/what/this 是/shì/does/is 我的/wǒ|de/who/my 书/shū/what/book", "text": "的 works like ’s. 我的 is “my”, 你的 is “your”, 老师的 is “the teacher’s”."},
+   {"text": "With family, people leave 的 out. And with nothing after it, 我的 is “mine”.", "lines": ["我妈妈很忙。|Wǒ māma hěn máng.|My mom is busy.", "这是我的。|Zhè shì wǒ de.|This is mine."]},
+   {"no": "这是我书。", "yes": "这是我的书。|Zhè shì wǒ de shū.|This is my book.", "text": "Only family and home go without 的: 我妈妈, 我家."}
+  ],
+  "sentences": [
+   {"en": "This is my coffee.", "zh": "这/zhè/what 是/shì/does 我/wǒ/who *的/de/small 咖啡/kāfēi/what"},
+   {"en": "Is this yours?", "zh": "这/zhè/what 是/shì/does 你/nǐ/who *的/de/small 吗/ma/small", "also": ["这个/zhège 是 你 的 吗", "是 你 的 吗"]},
+   {"en": "This isn’t mine.", "zh": "这/zhè/what *不/bú/small 是/shì/does 我/wǒ/who 的/de/small", "also": ["这个/zhège 不 是 我 的", "不 是 我 的"]},
+   {"en": "Your Chinese is good.", "zh": "你/nǐ/who *的/de/small 中文/Zhōngwén/what 很/hěn/small 好/hǎo/how", "also": ["你 中文 很 好", "你 的 中文 真/zhēn 好", "你 的 中文 不错/búcuò"]},
+   {"en": "That’s his book.", "zh": "那/nà/what 是/shì/does 他/tā/who *的/de/small 书/shū/what"},
+   {"en": "My teacher is busy today.", "zh": "我/wǒ/who *的/de/small 老师/lǎoshī/who 今天/jīntiān/when 很/hěn/small 忙/máng/how", "or": ["今天 我 的 老师 很 忙"], "also": ["我 老师 今天 很 忙", "今天 我 老师 很 忙"]},
+   {"en": "Is that your tea?", "zh": "那/nà/what 是/shì/does 你/nǐ/who *的/de/small 茶/chá/what 吗/ma/small"},
+   {"en": "What’s your mom’s name?", "zh": "你/nǐ/who 妈妈/māma/who *叫/jiào/does 什么/shénme/what 名字/míngzi/what", "also": ["你 妈妈 的/de 名字 是/shì 什么", "你 妈妈 叫 什么"], "why": "With family, 的 is left out: 你妈妈."},
+   {"en": "My computer is new.", "zh": "我/wǒ/who *的/de/small 电脑/diànnǎo/what 很/hěn/small 新/xīn/how", "also": ["我 的 电脑 是/shì 新 的"]}
+  ],
+  "chat": {
+   "them": "这是你的书吗？|Zhè shì nǐ de shū ma?|Is this your book?",
+   "you": ["这/zhè/what 是/shì/does 我/wǒ/who 的/de/small 书/shū/what", "这 不/bú/small 是 我 的 书", "这 是 我 的", "这 不 是 我 的", "是 我 的", "不 是 我 的", "是", "不 是"],
+   "back": {"en": "Is this your tea?", "zh": "这/zhè/what 是/shì/does 你/nǐ/who 的/de/small 茶/chá/what 吗/ma/small"},
+   "end": "是我的，谢谢！|Shì wǒ de, xièxie!|It’s mine, thank you!"
+  }
+ },
+ {
+  "id": "s12",
+  "title": "Say what you like, want and can do",
+  "can": "say what you like, want and can do",
+  "rule": "First like, want or can, then the verb, with nothing between them.",
+  "teaches": ["不"],
+  "stray": ["的/de", "是/shì"],
+  "cards": [
+   {"en": "I want to drink water.", "zh": "我/wǒ/who/I 想/xiǎng/does/want|to 喝/hē/does/drink 水/shuǐ/what/water", "text": "The two verbs stand side by side. There is no “to” between them."},
+   {"text": "喜欢 and 会 have the same place as 想.", "lines": ["我喜欢看电影。|Wǒ xǐhuān kàn diànyǐng.|I like watching movies.", "我会做饭。|Wǒ huì zuòfàn.|I can cook.", "我不想喝茶。|Wǒ bù xiǎng hē chá.|I don’t want to drink tea."]},
+   {"no": "我会不做饭。", "yes": "我不会做饭。|Wǒ bú huì zuòfàn.|I can’t cook.", "text": "不 goes in front of the first verb."}
+  ],
+  "sentences": [
+   {"en": "I want to go home.", "zh": "我/wǒ/who *想/xiǎng/does 回家/huí|jiā/does", "also": ["我 要/yào 回家"]},
+   {"en": "I can’t cook.", "zh": "我/wǒ/who *不/bú/small 会/huì/does 做饭/zuòfàn/does"},
+   {"en": "Do you speak Chinese?", "zh": "你/nǐ/who *会/huì/does 说/shuō/does 中文/Zhōngwén/what 吗/ma/small", "also": ["你 说 中文 吗", "你 会 中文 吗", "你 会 不/bu 会 说 中文"]},
+   {"en": "What would you like to drink?", "zh": "你/nǐ/who *想/xiǎng/does 喝/hē/does 什么/shénme/what", "also": ["你 要/yào 喝 什么", "你 想 喝 点儿/diǎnr 什么"]},
+   {"en": "She likes listening to music.", "zh": "她/tā/who *喜欢/xǐhuān/does 听/tīng/does 音乐/yīnyuè/what"},
+   {"en": "I want to buy this one.", "zh": "我/wǒ/who *想/xiǎng/does 买/mǎi/does 这个/zhège/what", "also": ["我 要/yào 买 这个"]},
+   {"en": "He doesn’t like cooking.", "zh": "他/tā/who *不/bù/small 喜欢/xǐhuān/does 做饭/zuòfàn/does"},
+   {"en": "I don’t want to study today.", "zh": "我/wǒ/who 今天/jīntiān/when *不/bù/small 想/xiǎng/does 学习/xuéxí/does", "or": ["今天 我 不 想 学习"]},
+   {"en": "Can you cook?", "zh": "你/nǐ/who *会/huì/does 做饭/zuòfàn/does 吗/ma/small", "also": ["你 会 不/bu 会 做饭"]},
+   {"en": "I speak a little Chinese.", "zh": "我/wǒ/who 会/huì/does 说/shuō/does *一点儿/yìdiǎnr/many 中文/Zhōngwén/what", "also": ["我 说 一点儿 中文", "我 会 一点儿 中文", "我 会 说 一点/yìdiǎn 中文"]}
+  ],
+  "chat": {
+   "them": "你想喝什么？|Nǐ xiǎng hē shénme?|What would you like to drink?",
+   "you": ["我/wǒ/who 想/xiǎng/does 喝/hē/does {茶/chá/what 咖啡/kāfēi/what 水/shuǐ/what}"],
+   "back": {"en": "Do you speak Chinese?", "zh": "你/nǐ/who 会/huì/does 说/shuō/does 中文/Zhōngwén/what 吗/ma/small", "or": ["你 说 中文 吗"]},
+   "end": "会！我是中文老师。|Huì! Wǒ shì Zhōngwén lǎoshī.|Yes! I’m a Chinese teacher."
+  }
+ },
+ {
+  "id": "s13",
+  "title": "Say where you do it",
+  "can": "say where you are and where you do things",
+  "rule": "在 and the place come before the verb.",
+  "teaches": ["在", "不"],
+  "stray": ["的/de", "是/shì"],
+  "cards": [
+   {"en": "I eat at home.", "zh": "我/wǒ/who/I 在家/zài|jiā/where/at|home 吃饭/chīfàn/does/eat", "from": [0, 2, 1], "text": "First where, then what you do. It is the same rule as for the time."},
+   {"text": "Without another verb, 在 means “to be somewhere”.", "lines": ["我在家。|Wǒ zài jiā.|I’m at home.", "你在哪儿？|Nǐ zài nǎr?|Where are you?", "他不在家。|Tā bú zài jiā.|He isn’t at home."]},
+   {"no": "我吃饭在家。", "yes": "我在家吃饭。|Wǒ zài jiā chīfàn.|I eat at home.", "text": "The place is not the last thing here. It comes before the verb."}
+  ],
+  "sentences": [
+   {"en": "I’m at home.", "zh": "我/wǒ/who *在/zài/where 家/jiā/where", "also": ["我 在 家里/jiā|lǐ"]},
+   {"en": "Where are you?", "zh": "你/nǐ/who 在/zài/where *哪儿/nǎr/where"},
+   {"en": "I watch movies at home.", "zh": "我/wǒ/who *在家/zài|jiā/where 看/kàn/does 电影/diànyǐng/what"},
+   {"en": "My mom isn’t at home.", "zh": "我/wǒ/who 妈妈/māma/who *不/bú/small 在家/zài|jiā/where"},
+   {"en": "Where do you study Chinese?", "zh": "你/nǐ/who *在哪儿/zài|nǎr/where 学习/xuéxí/does 中文/Zhōngwén/what"},
+   {"en": "I’m resting at home today.", "zh": "我/wǒ/who 今天/jīntiān/when *在家/zài|jiā/where 休息/xiūxi/does", "or": ["今天 我 在家 休息"]},
+   {"en": "We eat at home.", "zh": "我们/wǒmen/who *在家/zài|jiā/where 吃饭/chīfàn/does"},
+   {"en": "Is your dad at home?", "zh": "你/nǐ/who 爸爸/bàba/who *在家/zài|jiā/where 吗/ma/small", "also": ["你 爸爸 在/zài 不/bu 在家"]},
+   {"en": "Where do you work?", "zh": "你/nǐ/who *在哪儿/zài|nǎr/where 工作/gōngzuò/does", "also": ["你 在哪儿 上班/shàngbān"]},
+   {"en": "I drink coffee at home every day.", "zh": "我/wǒ/who 每天/měitiān/when *在家/zài|jiā/where 喝/hē/does 咖啡/kāfēi/what", "or": ["每天 我 在家 喝 咖啡"], "also": ["我 每天 都/dōu 在家 喝 咖啡", "我 在家 每天 喝 咖啡"]}
+  ],
+  "chat": {
+   "them": "你在哪儿？|Nǐ zài nǎr?|Where are you?",
+   "you": ["我/wǒ/who 在/zài/where {家/jiā/where 学校/xuéxiào/where 超市/chāoshì/where}", "我 不/bú/small 在 家", "在 {家 学校 超市}"],
+   "back": {"en": "Are you at home?", "zh": "你/nǐ/who 在家/zài|jiā/where 吗/ma/small"},
+   "end": "在，我在家看书。|Zài, wǒ zài jiā kàn shū.|Yes, I’m reading a book at home."
+  }
+ },
+ {
+  "id": "s14",
+  "title": "Say where you are going",
+  "can": "say where you are going and what for",
+  "rule": "去 comes first, then the place, then what you do there.",
+  "teaches": ["不"],
+  "stray": ["在/zài", "的/de"],
+  "cards": [
+   {"en": "I’m going to buy water.", "zh": "我/wǒ/who/I 去/qù/does/go 买/mǎi/does/(to)|buy 水/shuǐ/what/water", "text": "First 去, then what you go for. The steps are in the order they happen."},
+   {"text": "A place comes right after 去 or 来.", "lines": ["你去哪儿？|Nǐ qù nǎr?|Where are you going?", "我去上课。|Wǒ qù shàngkè.|I’m going to class.", "你来我家吗？|Nǐ lái wǒ jiā ma?|Are you coming to my place?"]},
+   {"no": "哪儿你去？", "yes": "你去哪儿？|Nǐ qù nǎr?|Where are you going?", "text": "哪儿 is the place, so it comes after 去."}
+  ],
+  "sentences": [
+   {"en": "Where are you going?", "zh": "你/nǐ/who 去/qù/does *哪儿/nǎr/where", "also": ["你 要/yào 去 哪儿"]},
+   {"en": "I’m going to eat.", "zh": "我/wǒ/who *去/qù/does 吃饭/chīfàn/does", "also": ["我 要/yào 去 吃饭", "我 吃饭 去"]},
+   {"en": "She’s going to buy coffee.", "zh": "她/tā/who *去/qù/does 买/mǎi/does 咖啡/kāfēi/what", "also": ["她 要/yào 去 买 咖啡", "她 买 咖啡 去"]},
+   {"en": "He isn’t coming today.", "zh": "他/tā/who 今天/jīntiān/when *不/bù/small 来/lái/does", "or": ["今天 他 不 来"]},
+   {"en": "Are you coming to my place?", "zh": "你/nǐ/who 来/lái/does *我家/wǒ|jiā/where 吗/ma/small", "also": ["你 来 不/bu 来 我家"]},
+   {"en": "I’m going to class tomorrow.", "zh": "我/wǒ/who 明天/míngtiān/when *去/qù/does 上课/shàngkè/does", "or": ["明天 我 去 上课"]},
+   {"en": "We’re going to see a movie tonight.", "zh": "我们/wǒmen/who 今天晚上/jīntiān|wǎnshang/when *去/qù/does 看/kàn/does 电影/diànyǐng/what", "or": ["今天晚上 我们 去 看 电影"], "also": ["我们 今天晚上 看 电影 去"]},
+   {"en": "I don’t want to go.", "zh": "我/wǒ/who *不/bù/small 想/xiǎng/does 去/qù/does"},
+   {"en": "What time are you coming?", "zh": "你/nǐ/who *几点/jǐ|diǎn/when 来/lái/does"},
+   {"en": "I’m going to the supermarket to buy water.", "zh": "我/wǒ/who 去/qù/does *超市/chāoshì/where 买/mǎi/does 水/shuǐ/what"}
+  ],
+  "chat": {
+   "them": "你去哪儿？|Nǐ qù nǎr?|Where are you going?",
+   "you": ["我/wǒ/who 去/qù/does {吃饭/chīfàn/does 上课/shàngkè/does 买咖啡/mǎi|kāfēi/does 看电影/kàn|diànyǐng/does}", "我 回家/huí|jiā/does", "回家", "去 {吃饭 上课 买咖啡 看电影}"],
+   "back": {"en": "Are you going too?", "zh": "你/nǐ/who 也/yě/small 去/qù/does 吗/ma/small"},
+   "end": "我也去！|Wǒ yě qù!|I’m going too!"
+  }
+ },
+ {
+  "id": "s15",
+  "title": "Suggest something",
+  "can": "suggest something and ask if it is okay",
+  "rule": "吧 at the very end makes it “let’s …”.",
+  "teaches": ["吧"],
+  "stray": ["吗/ma", "的/de"],
+  "cards": [
+   {"en": "Let’s go eat.", "zh": "我们/wǒmen/who/(we) 去/qù/does/go 吃饭/chīfàn/does/eat 吧/ba/small/let’s", "from": [1, 2, 3, 0], "text": "Say what you will do together, and put 吧 at the end. It sounds friendly, like “let’s”."},
+   {"text": "可以吗 asks if something is okay. To say yes, say 可以 or 好的.", "lines": ["明天可以吗？|Míngtiān kěyǐ ma?|Is tomorrow okay?", "可以。|Kěyǐ.|Yes, that’s fine.", "好的！|Hǎo de!|Okay!"]},
+   {"no": "吧我们吃饭。", "yes": "我们吃饭吧。|Wǒmen chīfàn ba.|Let’s eat.", "text": "吧 is always the last word."}
+  ],
+  "sentences": [
+   {"en": "Let’s go home.", "zh": "我们/wǒmen/who 回家/huí|jiā/does *吧/ba/small", "also": ["回家 吧"]},
+   {"en": "Let’s drink tea.", "zh": "我们/wǒmen/who 喝/hē/does 茶/chá/what *吧/ba/small", "also": ["喝 茶 吧", "我们 去/qù 喝 茶 吧"]},
+   {"en": "Is tomorrow okay?", "zh": "明天/míngtiān/when *可以/kěyǐ/does 吗/ma/small", "also": ["明天 行/xíng 吗", "明天 好/hǎo 吗", "明天 可/kě 不/bu 可以"], "why": "First the time, then 可以吗 to ask if it is okay."},
+   {"en": "Let’s watch a movie tonight.", "zh": "我们/wǒmen/who 今天晚上/jīntiān|wǎnshang/when 看/kàn/does 电影/diànyǐng/what *吧/ba/small", "or": ["今天晚上 我们 看 电影 吧"], "also": ["我们 今天晚上 去/qù 看 电影 吧", "今天晚上 我们 去 看 电影 吧"]},
+   {"en": "Let’s eat at six.", "zh": "我们/wǒmen/who 六点/liù|diǎn/when 吃饭/chīfàn/does *吧/ba/small", "or": ["六点 我们 吃饭 吧"], "also": ["六点 吃饭 吧"]},
+   {"en": "Is seven o’clock okay?", "zh": "七点/qī|diǎn/when *可以/kěyǐ/does 吗/ma/small", "also": ["七点 行/xíng 吗", "七点 好/hǎo 吗"], "why": "First the time, then 可以吗 to ask if it is okay."},
+   {"en": "Can I come tomorrow?", "zh": "我/wǒ/who 明天/míngtiān/when *可以/kěyǐ/does 来/lái/does 吗/ma/small", "or": ["明天 我 可以 来 吗", "我 可以 明天 来 吗"], "also": ["我 明天 能/néng 来 吗", "明天 我 能 来 吗", "我 能 明天 来 吗"], "why": "可以 comes before the verb, and 吗 at the very end."},
+   {"en": "Let’s buy this one.", "zh": "我们/wǒmen/who 买/mǎi/does 这个/zhège/what *吧/ba/small", "also": ["买 这个 吧"]},
+   {"en": "Let’s study Chinese together.", "zh": "我们/wǒmen/who *一起/yìqǐ/small 学习/xuéxí/does 中文/Zhōngwén/what 吧/ba/small"}
+  ],
+  "chat": {
+   "them": "我们去喝咖啡吧！|Wǒmen qù hē kāfēi ba!|Let’s go have coffee!",
+   "you": ["好的/hǎo|de/small", "我/wǒ/who 今天/jīntiān/when 没有/méiyǒu/does 时间/shíjiān/what", "今天 我 没有 时间", "我 没有 时间", "今天 没有 时间", "没有 时间"],
+   "back": {"en": "Is tomorrow okay?", "zh": "明天/míngtiān/when 可以/kěyǐ/does 吗/ma/small"},
+   "end": "可以！|Kěyǐ!|Yes, that’s fine!"
+  }
+ },
+ {
+  "id": "s16",
+  "title": "Put it all in one sentence",
+  "can": "say who, when, where and what in one sentence",
+  "rule": "Who, when, where, the verb, the thing.",
+  "teaches": ["不"],
+  "stray": ["是/shì", "的/de"],
+  "cards": [
+   {"en": "I’m watching a movie at home tonight.", "zh": "我/wǒ/who/I 今天晚上/jīntiān|wǎnshang/when/tonight 在家/zài|jiā/where/at|home 看/kàn/does/watch 电影/diànyǐng/what/a|movie", "from": [0, 4, 3, 1, 2], "text": "Five places, always in this order. Leave out what you don’t need, and the rest stays where it is."},
+   {"text": "A sentence can grow, and nothing moves.", "lines": ["我看书。|Wǒ kàn shū.|I’m reading a book.", "我在家看书。|Wǒ zài jiā kàn shū.|I’m reading a book at home.", "我明天在家看书。|Wǒ míngtiān zài jiā kàn shū.|I’m reading a book at home tomorrow."]},
+   {"no": "我看书在家明天。", "yes": "我明天在家看书。|Wǒ míngtiān zài jiā kàn shū.|I’m reading a book at home tomorrow.", "text": "When and where both come before the verb, and when comes first."}
+  ],
+  "sentences": [
+   {"en": "She eats at home every day.", "zh": "她/tā/who 每天/měitiān/when *在家/zài|jiā/where 吃饭/chīfàn/does", "or": ["每天 她 在家 吃饭"], "also": ["她 每天 都/dōu 在家 吃饭"]},
+   {"en": "I study Chinese at home every evening.", "zh": "我/wǒ/who *每天晚上/měitiān|wǎnshang/when 在家/zài|jiā/where 学习/xuéxí/does 中文/Zhōngwén/what", "or": ["每天晚上 我 在家 学习 中文"], "also": ["我 每天晚上 都/dōu 在家 学习 中文", "我 在家 每天晚上 学习 中文"]},
+   {"en": "What are you doing at home tomorrow?", "zh": "你/nǐ/who 明天/míngtiān/when *在家/zài|jiā/where 做/zuò/does 什么/shénme/what", "or": ["明天 你 在家 做 什么"]},
+   {"en": "They’re resting at home today.", "zh": "他们/tāmen/who *今天/jīntiān/when 在家/zài|jiā/where 休息/xiūxi/does", "or": ["今天 他们 在家 休息"]},
+   {"en": "My mom drinks tea at home in the afternoon.", "zh": "我/wǒ/who 妈妈/māma/who *下午/xiàwǔ/when 在家/zài|jiā/where 喝/hē/does 茶/chá/what", "or": ["下午 我 妈妈 在家 喝 茶"]},
+   {"en": "I’m going to buy coffee tomorrow morning.", "zh": "我/wǒ/who *明天早上/míngtiān|zǎoshang/when 去/qù/does 买/mǎi/does 咖啡/kāfēi/what", "or": ["明天早上 我 去 买 咖啡"], "also": ["我 明天上午/míngtiān|shàngwǔ 去 买 咖啡", "明天上午 我 去 买 咖啡"]},
+   {"en": "We’re cooking at home on Saturday evening.", "zh": "我们/wǒmen/who 星期六晚上/xīngqīliù|wǎnshang/when *在家/zài|jiā/where 做饭/zuòfàn/does", "or": ["星期六晚上 我们 在家 做饭"]},
+   {"en": "He isn’t eating at home today.", "zh": "他/tā/who 今天/jīntiān/when *不/bú/small 在家/zài|jiā/where 吃饭/chīfàn/does", "or": ["今天 他 不 在家 吃饭"]},
+   {"en": "Do you watch movies at home on Sunday?", "zh": "你/nǐ/who *星期天/xīngqītiān/when 在家/zài|jiā/where 看/kàn/does 电影/diànyǐng/what 吗/ma/small", "or": ["星期天 你 在家 看 电影 吗"]}
+  ],
+  "chat": {
+   "them": "你今天晚上做什么？|Nǐ jīntiān wǎnshang zuò shénme?|What are you doing tonight?",
+   "you": ["我/wǒ/who 今天晚上/jīntiān|wǎnshang/when 在家/zài|jiā/where {看电影/kàn|diànyǐng/does 看书/kàn|shū/does 休息/xiūxi/does}", "今天晚上 我 在家 {看电影 看书 休息}", "我 在家 {看电影 看书 休息}", "我 今天晚上 {看电影 看书 休息}", "在家 {看电影 看书 休息}"],
+   "back": {"en": "And you?", "zh": "你/nǐ/who 呢/ne/small"},
+   "end": "我今天晚上去看电影。|Wǒ jīntiān wǎnshang qù kàn diànyǐng.|I’m going to see a movie tonight."
+  }
+ },
+ {
+  "id": "s17",
+  "title": "Say why, and what comes next",
+  "can": "say why, and what you do next",
+  "rule": "因为 and 然后 stand in front of a normal sentence.",
+  "teaches": ["不"],
+  "stray": ["和/hé", "的/de"],
+  "cards": [
+   {"en": "Why do you study Chinese?", "zh": "你/nǐ/who/you 为什么/wèishénme/small/why 学习/xuéxí/does/study 中文/Zhōngwén/what/Chinese", "from": [1, 0, 2, 3], "text": "为什么 comes after the person, and the rest does not move."},
+   {"text": "因为 is “because”, and 然后 is “and then”. A normal sentence follows.", "lines": ["因为我喜欢中国电影。|Yīnwèi wǒ xǐhuān Zhōngguó diànyǐng.|Because I like Chinese movies.", "我吃饭，然后上课。|Wǒ chīfàn, ránhòu shàngkè.|I eat, and then I have class."]},
+   {"no": "我吃饭和上课。", "yes": "我吃饭，然后上课。|Wǒ chīfàn, ránhòu shàngkè.|I eat, and then I have class.", "text": "和 only joins people and things, as in 茶和咖啡. For two actions, say 然后."}
+  ],
+  "sentences": [
+   {"en": "Why do you like coffee?", "zh": "你/nǐ/who *为什么/wèishénme/small 喜欢/xǐhuān/does 咖啡/kāfēi/what", "or": ["为什么 你 喜欢 咖啡"], "also": ["你 为什么 喜欢 喝/hē 咖啡", "为什么 你 喜欢 喝 咖啡"], "why": "为什么 comes after the person, and the rest does not move."},
+   {"en": "Because I like Chinese music.", "zh": "*因为/yīnwèi/small 我/wǒ/who 喜欢/xǐhuān/does 中国/Zhōngguó/what 音乐/yīnyuè/what", "also": ["因为 我 喜欢 听/tīng 中国 音乐", "我 因为 喜欢 中国 音乐"]},
+   {"en": "Because I’m busy today.", "zh": "*因为/yīnwèi/small 我/wǒ/who 今天/jīntiān/when 很/hěn/small 忙/máng/how", "or": ["因为 今天 我 很 忙"], "also": ["我 因为 今天 很 忙"]},
+   {"en": "I get up, and then I drink coffee.", "zh": "我/wǒ/who 起床/qǐchuáng/does ， *然后/ránhòu/small 喝/hē/does 咖啡/kāfēi/what", "also": ["我 起床 ， 然后 我 喝 咖啡"]},
+   {"en": "Why isn’t he coming?", "zh": "他/tā/who *为什么/wèishénme/small 不/bù/small 来/lái/does", "or": ["为什么 他 不 来"], "also": ["他 怎么/zěnme 不 来"], "why": "为什么 comes after the person, and the rest does not move."},
+   {"en": "I drink tea and coffee.", "zh": "我/wǒ/who 喝/hē/does 茶/chá/what *和/hé/small 咖啡/kāfēi/what", "or": ["我 喝 咖啡 和 茶"], "why": "和 joins two things."},
+   {"en": "Because I don’t have time.", "zh": "*因为/yīnwèi/small 我/wǒ/who 没有/méiyǒu/does 时间/shíjiān/what", "also": ["因为 我 没/méi 时间", "我 因为 没有 时间"]},
+   {"en": "I go home, and then I eat.", "zh": "我/wǒ/who 回家/huí|jiā/does ， *然后/ránhòu/small 吃饭/chīfàn/does", "also": ["我 回家 ， 然后 我 吃饭"]},
+   {"en": "I’m busy, so I’m not going.", "zh": "我/wǒ/who 很/hěn/small 忙/máng/how ， *所以/suǒyǐ/small 不/bú/small 去/qù/does", "also": ["我 很 忙 ， 所以 我 不 去", "因为/yīnwèi 我 很 忙 ， 所以 不 去", "因为 我 很 忙 ， 所以 我 不 去"]}
+  ],
+  "chat": {
+   "them": "你为什么学习中文？|Nǐ wèishénme xuéxí Zhōngwén?|Why do you study Chinese?",
+   "you": ["因为/yīnwèi/small 我/wǒ/who 喜欢/xǐhuān/does {中国/Zhōngguó/what 中文/Zhōngwén/what 中国电影/Zhōngguó|diànyǐng/what 中国音乐/Zhōngguó|yīnyuè/what}", "我 喜欢 {中国 中文 中国电影 中国音乐}"],
+   "back": {"en": "Do you like Chinese movies?", "zh": "你/nǐ/who 喜欢/xǐhuān/does 中国电影/Zhōngguó|diànyǐng/what 吗/ma/small"},
+   "end": "很喜欢！你的中文很好！|Hěn xǐhuān! Nǐ de Zhōngwén hěn hǎo!|Very much! Your Chinese is good!"
+  }
+ },
+ {
+  "id": "s18",
+  "title": "Say what happened",
+  "can": "say what happened and what didn’t",
+  "rule": "了 for what is done, and 没 before the verb for what isn’t.",
+  "teaches": ["了", "没"],
+  "stray": ["不/bù", "是/shì", "的/de"],
+  "cards": [
+   {"en": "She went home.", "zh": "她/tā/who/she 回家/huí|jiā/does/go|home 了/le/small/(done)", "text": "The verb never changes for the past. 了 shows that it is done."},
+   {"text": "For “didn’t” and “haven’t”, 没 comes before the verb, and 了 goes away.", "lines": ["你吃饭了吗？|Nǐ chīfàn le ma?|Have you eaten?", "我没吃饭。|Wǒ méi chīfàn.|I haven’t eaten.", "我昨天没上课。|Wǒ zuótiān méi shàngkè.|I didn’t have class yesterday."]},
+   {"no": "我昨天不去。", "yes": "我昨天没去。|Wǒ zuótiān méi qù.|I didn’t go yesterday.", "text": "For something that did not happen, use 没. 不 is for now, for later and for always."}
+  ],
+  "sentences": [
+   {"en": "He went home.", "zh": "他/tā/who 回家/huí|jiā/does *了/le/small"},
+   {"en": "Have you eaten?", "zh": "你/nǐ/who 吃饭/chīfàn/does *了/le/small 吗/ma/small", "also": ["你 吃/chī 了 吗", "你 吃 饭/fàn 了 吗", "你 吃饭 了 没/méi", "你 吃饭 了 没有/méiyǒu"]},
+   {"en": "I haven’t eaten.", "zh": "我/wǒ/who *没/méi/small 吃饭/chīfàn/does", "also": ["我 还/hái 没 吃饭", "我 没有/méiyǒu 吃饭", "我 还 没有 吃饭", "我 没 吃/chī", "我 还 没 吃"]},
+   {"en": "I didn’t go yesterday.", "zh": "我/wǒ/who 昨天/zuótiān/when *没/méi/small 去/qù/does", "or": ["昨天 我 没 去"], "also": ["我 昨天 没有/méiyǒu 去", "昨天 我 没有 去"]},
+   {"en": "What did you do yesterday?", "zh": "你/nǐ/who 昨天/zuótiān/when 做/zuò/does *了/le/small 什么/shénme/what", "or": ["昨天 你 做 了 什么", "你 昨天 做 什么 了", "昨天 你 做 什么 了"]},
+   {"en": "I bought two books.", "zh": "我/wǒ/who 买/mǎi/does *了/le/small 两/liǎng/many 本/běn/small 书/shū/what", "also": ["我 买 两 本 书 了"]},
+   {"en": "She didn’t come today.", "zh": "她/tā/who 今天/jīntiān/when *没/méi/small 来/lái/does", "or": ["今天 她 没 来"], "also": ["她 今天 没有/méiyǒu 来", "今天 她 没有 来"]},
+   {"en": "I didn’t buy it.", "zh": "我/wǒ/who *没/méi/small 买/mǎi/does", "also": ["我 没有/méiyǒu 买"]},
+   {"en": "We watched a movie yesterday.", "zh": "我们/wǒmen/who 昨天/zuótiān/when 看/kàn/does 电影/diànyǐng/what *了/le/small", "or": ["昨天 我们 看 电影 了"], "also": ["我们 昨天 看 了 一/yí 个/ge 电影", "昨天 我们 看 了 一 个 电影", "我们 昨天 看 了 电影", "昨天 我们 看 了 电影"]}
+  ],
+  "chat": {
+   "them": "你吃饭了吗？|Nǐ chīfàn le ma?|Have you eaten?",
+   "you": ["我/wǒ/who 吃/chī/does 了/le/small", "我 没/méi/small 吃", "吃 了", "没 吃"],
+   "back": {"en": "What did you do yesterday?", "zh": "你/nǐ/who 昨天/zuótiān/when 做/zuò/does 了/le/small 什么/shénme/what", "or": ["昨天 你 做 了 什么", "你 昨天 做 什么 了", "昨天 你 做 什么 了"]},
+   "end": "我昨天在家休息了。|Wǒ zuótiān zài jiā xiūxi le.|I rested at home yesterday."
+  }
+ },
+ {
+  "id": "s19",
+  "title": "Say who with and who for",
+  "can": "say who you do something with, and who for",
+  "rule": "跟 or 给 and the person come before the verb.",
+  "teaches": ["跟", "给"],
+  "stray": ["在/zài", "的/de"],
+  "cards": [
+   {"en": "I’m eating with a friend.", "zh": "我/wǒ/who/I 跟朋友/gēn|péngyou/with/with|a|friend 吃饭/chīfàn/does/eat", "from": [0, 2, 1], "text": "Like the time and the place, the person you do it with comes before the verb. You will hear 和 for 跟 too."},
+   {"text": "给 is for the person you do something for, or give something to.", "lines": ["我给你买咖啡。|Wǒ gěi nǐ mǎi kāfēi.|I’ll buy you a coffee.", "他给我一本书。|Tā gěi wǒ yì běn shū.|He gives me a book."]},
+   {"no": "我吃饭跟朋友。", "yes": "我跟朋友吃饭。|Wǒ gēn péngyou chīfàn.|I’m eating with a friend.", "text": "“With a friend” is the last thing in English. In Chinese it comes before the verb."}
+  ],
+  "sentences": [
+   {"en": "I’m going with a friend.", "zh": "我/wǒ/who *跟朋友/gēn|péngyou/with 去/qù/does", "also": ["我 和朋友/hé|péngyou 去", "我 跟朋友 一起/yìqǐ 去", "我 和朋友 一起 去"]},
+   {"en": "She’s watching a movie with her mom.", "zh": "她/tā/who *跟妈妈/gēn|māma/with 看/kàn/does 电影/diànyǐng/what", "also": ["她 和妈妈/hé|māma 看 电影", "她 跟妈妈 一起/yìqǐ 看 电影", "她 和妈妈 一起 看 电影", "她 跟/gēn 她 妈妈/māma 看 电影", "她 和/hé 她 妈妈 看 电影"]},
+   {"en": "I speak Chinese with my teacher.", "zh": "我/wǒ/who *跟老师/gēn|lǎoshī/with 说/shuō/does 中文/Zhōngwén/what", "also": ["我 和老师/hé|lǎoshī 说 中文", "我 跟/gēn 我 的/de 老师/lǎoshī 说 中文", "我 和/hé 我 的 老师 说 中文"]},
+   {"en": "I’ll buy you a coffee.", "zh": "我/wǒ/who *给你/gěi|nǐ/with 买/mǎi/does 咖啡/kāfēi/what", "also": ["我 给你 买 一/yì 杯/bēi 咖啡", "我 给你 买 杯 咖啡"]},
+   {"en": "Who are you going with?", "zh": "你/nǐ/who *跟谁/gēn|shéi/with 去/qù/does", "also": ["你 和谁/hé|shéi 去", "你 跟谁 一起/yìqǐ 去", "你 和谁 一起 去"]},
+   {"en": "I’m eating with a friend on Saturday.", "zh": "我/wǒ/who 星期六/xīngqīliù/when *跟朋友/gēn|péngyou/with 吃饭/chīfàn/does", "or": ["星期六 我 跟朋友 吃饭"], "also": ["我 跟朋友 星期六 吃饭", "我 和朋友/hé|péngyou 星期六 吃饭", "我 星期六 和朋友 吃饭", "星期六 我 和朋友 吃饭", "我 星期六 跟朋友 一起/yìqǐ 吃饭", "我 星期六 和朋友 一起 吃饭"]},
+   {"en": "He gives me two books.", "zh": "他/tā/who 给/gěi/does *我/wǒ/with 两/liǎng/many 本/běn/small 书/shū/what", "why": "给, then the person, then the thing."},
+   {"en": "My mom cooks for us.", "zh": "我/wǒ/who 妈妈/māma/who *给我们/gěi|wǒmen/with 做饭/zuòfàn/does"},
+   {"en": "Can I go with you?", "zh": "我/wǒ/who 可以/kěyǐ/does *跟你/gēn|nǐ/with 去/qù/does 吗/ma/small", "also": ["我 可以 和你/hé|nǐ 去 吗", "我 可以 跟你 一起/yìqǐ 去 吗", "我 可以 和你 一起 去 吗", "我 能/néng 跟你 去 吗", "我 能 跟你 一起 去 吗"]}
+  ],
+  "chat": {
+   "them": "我星期六去看电影。你呢？|Wǒ xīngqīliù qù kàn diànyǐng. Nǐ ne?|I’m going to see a movie on Saturday. And you?",
+   "you": ["我/wǒ/who {跟朋友/gēn|péngyou/with 跟妈妈/gēn|māma/with} {吃饭/chīfàn/does 看电影/kàn|diànyǐng/does}", "{跟朋友 跟妈妈} {吃饭 看电影}"],
+   "back": {"en": "Who are you going with?", "zh": "你/nǐ/who 跟谁/gēn|shéi/with 去/qù/does"},
+   "end": "我跟我妈妈去。|Wǒ gēn wǒ māma qù.|I’m going with my mom."
+  }
+ },
+ {
+  "id": "s20",
+  "title": "Say what you think",
+  "can": "say what you think",
+  "rule": "After 觉得 comes a normal sentence.",
+  "teaches": ["太", "了", "不"],
+  "stray": ["是/shì", "的/de"],
+  "cards": [
+   {"en": "I think this movie is good.", "zh": "我/wǒ/who/I 觉得/juéde/does/think 这个电影/zhège|diànyǐng/what/this|movie 很好/hěn|hǎo/how/is|good", "text": "After 觉得 comes a normal sentence. There is no word for “that”."},
+   {"text": "太 … 了 is “so” or “too”. The word goes in the middle.", "lines": ["太好了！|Tài hǎo le!|That’s great!", "我今天太忙了。|Wǒ jīntiān tài máng le.|I’m too busy today."]},
+   {"no": "我觉得这个是很好。", "yes": "我觉得这个很好。|Wǒ juéde zhège hěn hǎo.|I think this one is good.", "text": "Words like 好 take 很 and no 是, also after 觉得."}
+  ],
+  "sentences": [
+   {"en": "I think this one is good.", "zh": "我/wǒ/who *觉得/juéde/does 这个/zhège/what 很/hěn/small 好/hǎo/how", "also": ["我 觉得 这个 不错/búcuò"]},
+   {"en": "I’m too busy today.", "zh": "我/wǒ/who 今天/jīntiān/when *太/tài/small 忙/máng/how 了/le/small", "or": ["今天 我 太 忙 了"], "why": "太 and 了 go around the word."},
+   {"en": "What do you think?", "zh": "你/nǐ/who *觉得/juéde/does 呢/ne/small", "also": ["你 觉得 怎么样/zěnmeyàng"]},
+   {"en": "I think he’s a teacher.", "zh": "我/wǒ/who *觉得/juéde/does 他/tā/who 是/shì/does 老师/lǎoshī/what"},
+   {"en": "Do you think she’s busy?", "zh": "你/nǐ/who *觉得/juéde/does 她/tā/who 忙/máng/how 吗/ma/small", "also": ["你 觉得 她 很/hěn 忙 吗"]},
+   {"en": "That’s great!", "zh": "*太/tài/small 好/hǎo/how 了/le/small", "why": "太 and 了 go around the word."},
+   {"en": "I think this book is good.", "zh": "我/wǒ/who *觉得/juéde/does 这/zhè/what 本/běn/small 书/shū/what 很/hěn/small 好/hǎo/how", "also": ["我 觉得 这 本 书 很 好看/hǎokàn", "我 觉得 这 本 书 不错/búcuò"]},
+   {"en": "This is delicious.", "zh": "这个/zhège/what *很/hěn/small 好吃/hǎochī/how", "also": ["这个 真/zhēn 好吃", "这个 非常/fēicháng 好吃", "这/zhè 很 好吃"], "why": "Words like 好吃 take 很, not 是."},
+   {"en": "Do you think this one is good?", "zh": "你/nǐ/who *觉得/juéde/does 这个/zhège/what 好/hǎo/how 吗/ma/small", "also": ["你 觉得 这个 怎么样/zěnmeyàng"]}
+  ],
+  "chat": {
+   "them": "你觉得这个好吗？|Nǐ juéde zhège hǎo ma?|Do you think this one is good?",
+   "you": ["我/wǒ/who 觉得/juéde/does 很/hěn/small 好/hǎo/how", "我 觉得 不/bù/small 好", "很 好", "不 好"],
+   "back": {"en": "What do you think?", "zh": "你/nǐ/who 觉得/juéde/does 呢/ne/small"},
+   "end": "我觉得很好！|Wǒ juéde hěn hǎo!|I think it’s good!"
+  }
+ }
+]

@@ -2,6 +2,7 @@ import dialoguesJson from '../data/dialogues.json';
 import { CONVERSATIONS, conversationOf, conversationToday, isHeld, levelsOf, lookAt, roundNow } from './conversations';
 import { addDays, weekStart } from './dates';
 import { homeworkToday, partsToday } from './homework';
+import { lessonToday } from './lessons';
 import { dayRecord, daysDone, daysToStart, drillsToday, MONTH_DAYS, MONTH_GOAL, moveOn, PART_MINUTES, phase, strongKinds, UNITS, unitOf, unitWords, weekday, weekIsOver, type Unit } from './plan';
 import { daysToSave, dueCount, isFresh, learnedCount, newWords, streak } from './scheduler';
 import { TONES_PROGRESS } from './tones';
@@ -173,6 +174,7 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
   const homework = given ? [step('homework', 'Homework', given.title, PART_MINUTES.homework, partsToday(state, given, today))] : [];
   /** Homework takes the place of steps like it, so that the day does not get longer. One that is done already stays. */
   const unlessHomework = (s: Step): Step[] => (given && !s.have ? [] : [s]);
+  const sentences = step('write', 'Sentences', lessonToday(state, today), PART_MINUTES.write);
 
   const weak = step('weak', 'Weak words', weakText(state, today), 10);
   const numbers = step('numbers', 'Numbers', numbersText(state, today), 5);
@@ -190,6 +192,7 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
       weak,
       ...homework,
       ...unlessHomework(numbers),
+      sentences,
       talk(1),
       ...record,
       ...lesson,
@@ -206,7 +209,7 @@ export function stepsFor(state: State, today: string, canListen: boolean): Step[
     ...homework,
     ...unlessHomework(numbers),
     ...unlessHomework(recall),
-    ...unlessHomework(step('write', 'Write', 'Three sentences of your own', 5)),
+    ...unlessHomework(sentences),
     // Speaking stays short while the words grow. Once a week it is longer: with help, by ear, and a minute alone.
     ...(weekday(today) === LONG_TALK ? [talk(3)] : [step('dialogue', 'Dialogue', dialogueToday(state, today).title, 10), talk(1)]),
     ...record,

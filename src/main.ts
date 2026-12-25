@@ -20,7 +20,6 @@ import { recordScreen, talkScreen } from './screens/talk';
 import { todayScreen } from './screens/today';
 import { weakScreen } from './screens/weak';
 import { wordCheckScreen } from './screens/wordCheck';
-import { writeScreen } from './screens/write';
 import { h } from './ui';
 
 const SCREENS: Record<string, () => HTMLElement> = {
@@ -40,12 +39,11 @@ const SCREENS: Record<string, () => HTMLElement> = {
   conversation: conversationScreen,
   talk: talkScreen,
   record: recordScreen,
-  write: writeScreen,
   done: doneScreen,
   lookback: lookBackScreen,
 };
 /** Screens in the middle of something, so they are not drawn again. */
-const ASKING = ['quiz', 'weak', 'homework', 'check', 'listen', 'conversation', 'talk', 'record', 'write', 'done'];
+const ASKING = ['quiz', 'weak', 'homework', 'check', 'listen', 'conversation', 'talk', 'record', 'done'];
 
 const root = document.querySelector<HTMLElement>('#app')!;
 const current = (): string => {

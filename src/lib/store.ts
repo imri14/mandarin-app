@@ -32,6 +32,7 @@ const isPlan = (x: unknown): x is PlanRecord =>
   Array.isArray(x.lessonDays) && x.lessonDays.every(isNumber) &&
   Array.isArray(x.sentences) && x.sentences.every((s) => isObject(s) && isText(s.day) && isText(s.text)) &&
   (x.homework === undefined || (isObject(x.homework) && Object.values(x.homework).every(isTextList))) &&
+  (x.lessons === undefined || (isObject(x.lessons) && Object.values(x.lessons).every(isText))) &&
   (x.conversations === undefined || (isObject(x.conversations) && Object.values(x.conversations).every((c) => isObject(c) && isText(c.day) && Array.isArray(c.turns) && c.turns.every(isNumber))));
 
 /** Reads a backup or saved data. Throws a readable message if it is not from this app. */

@@ -121,17 +121,20 @@ const MOST_NEW = 8;
 /** Above the first number no new words come, until the pile is below the second. */
 const PILE = [100, 60] as const;
 
-/**
- * The new words for today: this week's first, spread up to Friday, then up to three from older lessons.
- * Together never more than eight a day, and none while too many words are waiting.
- */
-export function newWords(state: State, today: string): Word[] {
+/** How many new words still fit into the day: never more than eight, and none while too many words are waiting. */
+export function roomForNew(state: State, today: string): number {
   const { plan } = state;
-  const left = MOST_NEW - (state.days[today]?.taught ?? 0);
   const due = dueCount(state, today);
   if (plan && due > PILE[0]) plan.paused = true;
   else if (plan && due < PILE[1]) delete plan.paused;
-  if (left <= 0 || plan?.paused) return [];
+  return plan?.paused ? 0 : Math.max(0, MOST_NEW - (state.days[today]?.taught ?? 0));
+}
+
+/** The new words for today: this week's first, spread up to Friday, then up to three from older lessons. */
+export function newWords(state: State, today: string): Word[] {
+  const { plan } = state;
+  const left = roomForNew(state, today);
+  if (!left) return [];
   const fresh = (words: Word[]) => words.filter((w) => isFresh(state.progress[w.id]));
   const now = plan && phase(plan, today) !== 'warmup' ? plan.unit + 1 : 0;
   const week = now ? unitWords(state, unitOf(plan!)) : [];

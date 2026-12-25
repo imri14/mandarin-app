@@ -4,12 +4,13 @@ import { conversationToday, conversationWords, lookAt, roundNow } from './lib/co
 import { dayOf } from './lib/dates';
 import { newMilestones, nextStep, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
 import { finishHomeworkPart, homeworkPicks, homeworkToday, nextPart } from './lib/homework';
+import { buildLesson, lessonWords } from './lib/lessons';
 import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, phase } from './lib/plan';
 import { shuffle } from './lib/random';
 import { buildKnownSession, buildListening, buildModeSession, buildSession, isFresh, streak, type Pick } from './lib/scheduler';
 import { canSpeak } from './lib/speech';
 import { save, state } from './lib/store';
-import type { Part } from './lib/types';
+import type { Part, Word } from './lib/types';
 import { buildWeak, weakToday, type WeakWord } from './lib/weak';
 import { flower, lookOf, paint, tile } from './look';
 import { restOf } from './rounds';
@@ -17,15 +18,19 @@ import { button, confetti, h, icon, ICONS, plural, py, type Child } from './ui';
 
 export const todayText = (): string => dayOf(new Date());
 
+/** What the next lesson and the next questions of a conversation wait for. */
+const wantedWords = (today: string): Word[] => [...new Set([...lessonWords(state, today), ...conversationWords(state, today)])];
+
 /** The questions of each step that is a round of them. */
 const ROUNDS: Partial<Record<Part, (today: string, listen: boolean) => Pick[]>> = {
   known: (today, listen) => {
-    const known = buildKnownSession(state, today, listen, Math.random, conversationWords(state, today));
+    const known = buildKnownSession(state, today, listen, Math.random, wantedWords(today));
     return known.length ? known : buildSession(state, today, listen);
   },
   session: (today, listen) => buildSession(state, today, listen),
   listening: (today, listen) => (listen ? buildListening(state, today) : buildModeSession(state, 'meaning', today)),
-  recall: (today) => buildModeSession(state, recallMode(today), today, Math.random, 20, recallMode(today) === 'fromEnglish' ? conversationWords(state, today) : []),
+  recall: (today) => buildModeSession(state, recallMode(today), today, Math.random, 20, recallMode(today) === 'fromEnglish' ? wantedWords(today) : []),
+  write: (today) => buildLesson(state, today),
   // Eight of this week's numbers, half of them by ear, then three sentences that use them.
   numbers: (today, listen) => [...buildNumbers(state, drillsToday(state.plan, today), listen, 8), ...buildModeSession(state, 'build', today, Math.random, 3)],
 };
@@ -70,7 +75,7 @@ export function startPart(part: Part): void {
   // The questions of the homework are a round like any other. The rest of it has a screen of its own.
   if (part === 'weak') return startWeak(today);
   const round = homework && nextPart(state, homework) === 'questions' ? () => homeworkPicks(homework) : ROUNDS[part];
-  if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'record', 'write', 'weak'].includes(part) ? part : 'today');
+  if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'record', 'weak'].includes(part) ? part : 'today');
   const rest = restOf(part, today);
   startSession(rest ? [] : round(today, canSpeak()), part, lookOf(part, today).colour, rest);
 }

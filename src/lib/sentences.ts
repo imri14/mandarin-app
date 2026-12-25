@@ -34,6 +34,13 @@ export interface Sentence {
   why: string;
 }
 
+/** Words as one sentence, with the full stop or question mark of its English. */
+export function written(words: Answer[], english: string): Answer {
+  const [stop, dot] = english.includes('?') ? ['？', '?'] : english.endsWith('!') ? ['！', '!'] : ['。', '.'];
+  const pinyin = words.map((a) => a.pinyin).join(' ').replace(/ ,/g, ',');
+  return { hanzi: words.map((a) => a.hanzi).join('') + stop, pinyin: pinyin[0]!.toUpperCase() + pinyin.slice(1) + dot };
+}
+
 const GAP = /\{([a-zA-Z0-9]+)(?: ([^}]*))?\}/g;
 const gapsOf = (text: string): [kind: string, limits: string][] => [...text.matchAll(GAP)].map((m) => [m[1]!, m[2] ?? '']);
 
@@ -124,12 +131,7 @@ export function readSentence(itemId: string, random: Random = Math.random): Sent
   const orders = [usual, ...(pattern.or ?? []).map((o) => o.split(' '))];
   // The other orders give the pinyin only for words that the usual one does not have.
   const known = new Map(orders.flat().filter((t) => t.includes('/')).map((t) => [word(t).hanzi, word(t)]));
-  const [stop, dot] = pattern.en.includes('?') ? ['？', '?'] : ['。', '.'];
-  const whole = (tokens: string[]): Answer => {
-    const words = tokens.flatMap((t) => gapAt(t)?.answers[0] ?? known.get(word(t).hanzi)!);
-    const pinyin = words.map((a) => a.pinyin).join(' ');
-    return { hanzi: words.map((a) => a.hanzi).join('') + stop, pinyin: pinyin[0]!.toUpperCase() + pinyin.slice(1) + dot };
-  };
+  const whole = (tokens: string[]): Answer => written(tokens.flatMap((t) => gapAt(t)?.answers[0] ?? known.get(word(t).hanzi)!), pattern.en);
   const accepted = new Set(
     orders.flatMap((tokens) =>
       tokens.reduce<string[]>((texts, t) => {
