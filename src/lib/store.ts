@@ -119,12 +119,17 @@ export function prepare(now = new Date()): void {
 }
 prepare();
 
+let saved = (): void => {};
+/** Calls this after every change. */
+export const onSave = (then: () => void): void => void (saved = then);
+
 export function save(): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     saveProblem = 'Your progress could not be saved. Export a backup from Settings.';
   }
+  saved();
 }
 save();
 // Asks the browser not to clear the data when space runs low. It may say no.

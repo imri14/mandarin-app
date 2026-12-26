@@ -1,9 +1,10 @@
 import './styles.css';
 import { app, go } from './app';
-import { todayText } from './flow';
-import { dayCounts } from './lib/plan';
+import { dayView, minutesLeft, todayText } from './flow';
+import { dayCounts, phase } from './lib/plan';
+import { canRemind, practised, remindersFrom, sendReminders } from './lib/reminders';
 import { onVoiceChange } from './lib/speech';
-import { onOtherTab, prepare, save, saveProblem, state } from './lib/store';
+import { onOtherTab, onSave, prepare, save, saveProblem, state } from './lib/store';
 import { addPractice, LONG_PAUSE, PAUSE, watch } from './lib/time';
 import { matchBar, paint } from './look';
 import { closeMeaning, watchWords } from './meaning';
@@ -81,6 +82,21 @@ function render(arrives = false): void {
 }
 
 const practice = watch((seconds) => addPractice(state, seconds, todayText()));
+/** For which day and state of it the reminders were written last. */
+let reminded = '';
+/** Writes the reminders of the next days, if this is the iPhone app. */
+function remind(): void {
+  if (!canRemind()) return;
+  const today = todayText();
+  reminded = today + practised(state.days[today]);
+  const next = phase(state.plan!, today) === 'over' ? null : dayView(today).next;
+  void sendReminders(remindersFrom(state, new Date(), next && { title: next.title, minutes: minutesLeft(next) }));
+}
+// As soon as there is some practice, today needs no reminder, also when the phone is locked and only listening goes on.
+onSave(() => {
+  const today = todayText();
+  if (reminded && reminded !== today + practised(state.days[today])) remind();
+});
 /** Goes on or stops with the screen, and when the phone is put away. */
 function clock(): void {
   const name = current();
@@ -140,3 +156,6 @@ document.addEventListener('visibilitychange', () => {
 if (current() === 'quiz') go('today');
 clock();
 render(true);
+remind();
+// Also when someone comes back, because the phone's own settings may have changed.
+document.addEventListener('visibilitychange', remind);

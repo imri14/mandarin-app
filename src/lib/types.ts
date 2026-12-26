@@ -248,5 +248,7 @@ export interface State {
   voice?: number;
   /** How often a word is said in Just listen. Missing until it is changed. */
   repeat?: number;
+  /** The time of the daily reminder in the iPhone app, such as 19:00, or "off". Missing until it is changed. */
+  reminder?: string;
   plan?: PlanRecord;
 }

@@ -321,6 +321,7 @@ summary::-webkit-details-marker { display: none; }
 .daypick button { margin: 0; padding: 0; min-height: 2.9rem; font-size: 0.94rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.7rem 0; }
 .filters button { margin: 0; }
+.filters .field { width: auto; margin: 0; padding-block: 0.25rem; font-size: 1rem; line-height: 2rem; }
 .counted { display: grid; grid-template-columns: repeat(4, 1fr); }
 .counted button { display: grid; padding: 0.45rem 0.2rem; line-height: 1.2; font-weight: 500; }
 .counted strong { font-size: 1.2rem; font-weight: 800; }

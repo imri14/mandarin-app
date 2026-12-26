@@ -1,6 +1,7 @@
 import { dayOf, toDate } from '../lib/dates';
 import { sureWords } from '../lib/meter';
 import { speaks } from '../lib/plan';
+import { canRemind, reminderTime, remindersFrom, sendReminders, setReminder } from '../lib/reminders';
 import { chooseSpeakFrom, SPEAK_CHOICES, speakFrom } from '../lib/speaking';
 import { canSpeak } from '../lib/speech';
 import { parseState, replaceState, save, state } from '../lib/store';
@@ -38,6 +39,40 @@ function planSection(): HTMLElement {
     h('section', {}, h('h2', {}, 'A normal day'), lengths),
     speaking,
     h('section', {}, h('h2', {}, 'Lesson days'), lessonDayPicker(save)));
+}
+
+/** The daily reminder. Only the iPhone app can send one. */
+function reminderSection(): HTMLElement {
+  const note = h('p', { class: 'muted', role: 'status' });
+  const time = h('input', { type: 'time', class: 'field', 'aria-label': 'Time of the reminder' });
+  const set = async (at: string | null) => {
+    setReminder(state, at);
+    save();
+    draw();
+    await tell();
+  };
+  const tell = async () => {
+    const allowed = await sendReminders(remindersFrom(state, new Date()));
+    note.textContent = !reminderTime(state)
+      ? 'No reminders.'
+      : allowed
+        ? 'It comes only on days when you have not practised yet.'
+        : 'The phone does not allow it yet. Open the iPhone’s Settings, then Apps, Mandarin, Notifications.';
+  };
+  const draw = () => {
+    const at = reminderTime(state);
+    time.hidden = !at;
+    if (at) time.value = at;
+    on.setAttribute('aria-pressed', String(!!at));
+    off.setAttribute('aria-pressed', String(!at));
+  };
+  const on = button('On', () => void set(''), 'small');
+  const off = button('Off', () => void set(null), 'small');
+  // The phone's own clock has a button that empties the field, and then the time stays as it was.
+  time.addEventListener('change', () => void set(time.value));
+  draw();
+  void tell();
+  return h('section', {}, h('h2', {}, 'Daily reminder'), h('div', { class: 'filters', role: 'group', 'aria-label': 'Daily reminder' }, on, off, time), note);
 }
 
 function download(file: File): void {
@@ -115,6 +150,7 @@ export function settingsScreen(): HTMLElement {
   return h('div', { class: 'page' },
     pageHead('Settings', 'plan'),
     planSection(),
+    canRemind() && reminderSection(),
     h('section', {},
       h('h2', {}, 'Backup'),
       h('p', { class: 'muted' }, 'Your words and progress are only on this phone. Save a file now and then. Recordings are not in it.'),
