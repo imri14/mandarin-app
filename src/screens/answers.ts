@@ -9,6 +9,7 @@ import { choicesFor, type CheckResult } from '../lib/wordCheck';
 import { showMeanings } from '../lib/words';
 import { LOOKED_UP } from '../meaning';
 import { tilePinyin } from '../reading';
+import { paced } from '../speed';
 import { linger } from '../stage';
 import { button, h, icon, only, py, rightLine, speakerButton, zh, type Child } from '../ui';
 
@@ -34,14 +35,14 @@ export function card(word: Word, ask: string, twin?: Word): HTMLElement {
 }
 
 /** A sentence that people really say with the word, which is marked in it. None if it has other words that are not known. */
-export function exampleRow(word: Word): HTMLElement | null {
+export function exampleRow(word: Word, rate?: () => number | undefined): HTMLElement | null {
   const line = exampleFor(state, word);
   if (!line) return null;
   const from = line.hanzi.indexOf(word.hanzi);
   const marked = (at: number) => at >= from && at < from + word.hanzi.length;
   return h('div', { class: 'example' },
     h('div', {}, zh(line.hanzi, '', { marked }), py(line.pinyin, '', line.hanzi), h('span', { class: 'muted' }, line.english)),
-    speakerButton(line.hanzi));
+    speakerButton(line.hanzi, '', rate));
 }
 
 /** A word in characters only, with four meanings to tap. `lookedUp` says that they tapped the word to see its meaning before they chose. */
@@ -124,7 +125,7 @@ const CONTOURS = ['M4 7h16', 'M4.5 18.5C11 17.5 16 12.5 19.5 5.5', 'M4 9.5c2.5 1
 
 /** Four tones to tap. */
 export function toneButtons(q: Question, choice: (pinyin: string, ...inside: Child[]) => HTMLElement): HTMLElement {
-  void speak(q.sayFirst!);
+  void speak(q.sayFirst!, { rate: paced() });
   return h('div', { class: 'tone-choices' }, ...q.tones!.map((pinyin, i) => choice(pinyin, icon(CONTOURS[i]!), py(pinyin), h('span', { class: 'muted' }, `Tone ${i + 1}`))));
 }
 

@@ -6,6 +6,7 @@ import { addListening } from '../lib/time';
 import { canWalk, joined, MOST_TIMES, partAt, timesSaid, walk, wordsToHear, type Part } from '../lib/walk';
 import { showMeanings } from '../lib/words';
 import { paint } from '../look';
+import { speedButton, voiceSpeed } from '../speed';
 import { button, closeButton, fitted, h, icon, ICONS, py, zh } from '../ui';
 
 /** After so many seconds it begins again. Longer sounds would only take room in the memory of the phone. */
@@ -65,12 +66,16 @@ export function walkScreen(): HTMLElement {
   const sound = player ?? new Audio();
   player = null;
   sound.loop = true;
+  // A new source goes back to the default speed.
+  const setSpeed = () => (sound.defaultPlaybackRate = sound.playbackRate = voiceSpeed());
+  setSpeed();
   const note = h('p', { class: 'muted' }, goesOnLocked() ? 'You can lock your phone. It goes on.' : 'Keep the app open while you listen.');
   const now = h('div', { class: 'now' }, h('p', { class: 'muted', role: 'status' }, 'Getting your words ready …'));
   const switchIt = h('button', { type: 'button', class: 'speaker large main', disabled: true, onclick: () => (sound.paused ? start() : sound.pause()) });
   const times = h('div', { class: 'often' });
+  const speed = speedButton(setSpeed);
   const view = h('div', { class: 'work' }, h('header', { class: 'bar' }, closeButton(leave)),
-    h('div', { class: 'walking' }, now, switchIt, times, note));
+    h('div', { class: 'walking' }, now, switchIt, times, speed, note));
 
   const start = () => void sound.play().catch(() => {});
   const matchSwitch = () => {
@@ -109,14 +114,14 @@ export function walkScreen(): HTMLElement {
     const first = !parts.length;
     if (!made) {
       if (first) {
-        switchIt.hidden = times.hidden = note.hidden = true;
+        switchIt.hidden = times.hidden = speed.hidden = note.hidden = true;
         now.replaceChildren(h('p', {}, 'The sounds are not on this phone yet. Try again when you are online.'));
       }
       return;
     }
     const goesOn = first || !sound.paused;
     if (!first) {
-      addListening(state, Math.max(0, sound.currentTime - parts[at]!.from), todayText());
+      addListening(state, Math.max(0, sound.currentTime - parts[at]!.from) / voiceSpeed(), todayText());
       save();
     }
     URL.revokeObjectURL(address);
@@ -174,7 +179,7 @@ export function walkScreen(): HTMLElement {
     const played = (next: number) => {
       if (next <= at) return;
       for (const { word, from, to } of parts.slice(at, next)) {
-        addListening(state, to - from, todayText());
+        addListening(state, (to - from) / voiceSpeed(), todayText());
         noteHeard(word.id);
       }
       save();

@@ -9,6 +9,7 @@ import { save, state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { paint } from '../look';
 import { lineToRead } from '../reading';
+import { paced, speedButton } from '../speed';
 import { stage, wait } from '../stage';
 import { askToStop, button, h, icon, ICONS, plural, py, SPEAKER, zh } from '../ui';
 import { heardAnswers, SWITCH } from './hear';
@@ -52,7 +53,7 @@ export function conversationScreen(): HTMLElement {
   let turn = 0;
   const say = async (lines: Line[]): Promise<void> => {
     const mine = ++turn;
-    for (const { hanzi } of lines) if (mine === turn && view.isConnected) await speak(hanzi, { rate: 0.75, who });
+    for (const { hanzi } of lines) if (mine === turn && view.isConnected) await speak(hanzi, { rate: paced(0.75), who });
   };
   const picture = () => h('span', { class: 'picture', 'aria-hidden': 'true' }, face);
   /** A tap says it again, and shows the English and all of the pinyin. */
@@ -139,7 +140,7 @@ export function conversationScreen(): HTMLElement {
     }
     ready();
     show(h('div', { class: 'tap' },
-      h('section', { class: 'prompt' }, h('p', { class: 'ask' }, again ? 'Once more' : heard.length ? `${name} says` : 'Now you ask'), said, task),
+      h('section', { class: 'prompt' }, h('p', { class: 'ask' }, again ? 'Once more' : heard.length ? `${name} says` : 'Now you ask'), said, heard.length > 0 && speedButton(() => void say(heard)), task),
       hints,
       buttons));
     void say(heard);

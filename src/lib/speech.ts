@@ -35,7 +35,7 @@ export const canSay = (text: string, who?: number): boolean => (voice !== null &
 export const onVoiceChange = (f: () => void): void => void listeners.add(f);
 
 /** The speed of the sound files, on the scale of the phone's voice. */
-const NORMAL = 0.8;
+export const NORMAL = 0.8;
 /** With only one voice on the phone, the woman in a dialogue is a little higher and the man lower. */
 const PITCH = [1.15, 0.8];
 

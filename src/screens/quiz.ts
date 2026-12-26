@@ -21,6 +21,7 @@ import { activeWords, showMeanings } from '../lib/words';
 import { paint } from '../look';
 import { LOOKED_UP } from '../meaning';
 import { dropRest, keepRest, type Rest } from '../rounds';
+import { paced, speedButton } from '../speed';
 import { linger, stage, wait } from '../stage';
 import { askToStop, button, fitted, h, icon, ICONS, inWords, mixed, only, pinyinField, pinyinInWords, py, rightLine, speakerButton, zh, type Child } from '../ui';
 import { exampleRow, newWord, sayIt, tileBoard, toneButtons } from './answers';
@@ -45,12 +46,17 @@ const NUMBERS = [...'零一二两三四五六七八九十百千万点半分刻�
 const IN_WRITING: Partial<Record<Mode, Mode>> = { numberEar: 'drill', listening: 'fromEnglish', hear: 'meaning' };
 /** Those that are said when they come up. */
 const byEar = (mode: Mode): boolean => mode in IN_WRITING || mode === 'mixup' || mode === 'catch';
+/** The rate at which people talk. */
+const FAST = 1;
 /** How many questions come of it. */
 const sizeOf = ({ mode }: Pick): number => (mode === 'new' ? 1 + AFTER_CARD.length : mode === 'lesson' ? LESSON_SIZE : 1);
 const charactersOf = ({ mode, itemId }: Pick): string | string[] =>
   [...state.words, ...sandhi].find((w) => w.id === itemId)?.hanzi ?? (mode === 'drill' || mode === 'numberEar' ? NUMBERS : []);
 const inWriting = ({ mode, itemId }: Pick): Pick => (mode === 'catch' ? catchInWriting(itemId) : { mode: IN_WRITING[mode] ?? mode, itemId });
-const rateOf = (q: Question): number | undefined => (q.fast ? 1 : undefined);
+const isListening = ({ mode }: Question): boolean => byEar(mode) || mode === 'tones';
+/** Undefined stands for the usual rate. */
+const rateOf = (q: Question): number | undefined => (isListening(q) ? paced(q.fast ? FAST : undefined) : undefined);
+const answerRate = (q: Question): number | undefined => (isListening(q) ? paced() : undefined);
 
 /** Enough to look at the whole answer once. The voice may take longer. */
 const timeToRead = ({ answer, why = '', toneless }: Feedback): number => 900 + 40 * (answer.pinyin ?? '').length + 25 * why.length + (toneless ? 700 : 0);
@@ -83,7 +89,7 @@ export function quizScreen(): HTMLElement {
   let finished = rest?.finished ?? 0;
   /** Someone who cannot listen right now may not want to be heard either. */
   let silent = false;
-  const tell = (text: string): Promise<void> => (silent ? Promise.resolve() : speak(text));
+  const tell = (text: string, rate?: number): Promise<void> => (silent ? Promise.resolve() : speak(text, { rate }));
 
   const { view, progress, show } = stage(stop);
   progress(finished, finished + left());
@@ -240,10 +246,10 @@ export function quizScreen(): HTMLElement {
           : null;
       progress(finished, finished + left());
       keep(queue);
-      if (good) return solve(feedback, heard ? undefined : tell(feedback.say));
+      if (good) return solve(feedback, heard ? undefined : tell(feedback.say, answerRate(q)));
 
       // Heard once more, now that the answer is there to read along.
-      void tell(feedback.compare ?? feedback.say);
+      void tell(feedback.compare ?? feedback.say, answerRate(q));
       const overrule = () => {
         const right: Feedback = { ...feedback, outcome: 'correct', skills: Object.fromEntries(Object.keys(feedback.skills).map((k) => [k, true])) };
         delete right.mistake;
@@ -444,7 +450,7 @@ function hiddenPinyin(pinyin: string, hanzi: string | undefined, helped: () => v
 }
 
 function prompt(q: Question, helped: () => void): HTMLElement {
-  const listening = byEar(q.mode) || q.mode === 'tones';
+  const listening = isListening(q);
   return h(
     'section',
     { class: 'prompt' },
@@ -455,8 +461,8 @@ function prompt(q: Question, helped: () => void): HTMLElement {
     q.hidden && hiddenPinyin(q.hidden, q.hanzi, helped),
     q.text && h('p', { class: q.text.length > 24 ? 'text long' : 'text' }, q.text),
     q.english && h('p', { class: q.caught ? 'text' : 'muted' }, q.english),
-    q.sayFirst && speakerButton(q.sayFirst, listening ? 'large main' : '', rateOf(q)),
-    q.fast && h('p', { class: 'muted fast' }, 'Normal speed'),
+    q.sayFirst && speakerButton(q.sayFirst, listening ? 'large main' : '', () => rateOf(q)),
+    listening && canSay(q.sayFirst!) && speedButton(() => void speak(q.sayFirst!, { rate: rateOf(q) })),
     listening && !canSpeak() && h('p', { class: 'muted' }, 'No Chinese voice is available.'),
   );
 }
@@ -516,11 +522,11 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
           pinyin && pinyin !== q.pinyin && (f.syllables && marked && outcome !== 'shown' ? markedPinyin(pinyin, hanzi, f) : py(pinyin, '', hanzi)),
           !asked && english && english !== q.english && english !== q.text && h('span', { class: 'muted' }, english),
         ),
-        speakerButton(f.say),
+        speakerButton(f.say, '', () => answerRate(q)),
       ),
-      wrote && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, ...theirs(typed, q, f)), f.yours?.say && soundsOf(f.yours.say).length > 0 && speakerButton(f.yours.say)),
+      wrote && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, ...theirs(typed, q, f)), f.yours?.say && soundsOf(f.yours.say).length > 0 && speakerButton(f.yours.say, '', () => answerRate(q))),
       f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, ...mixed(line)))),
-      q.word && q.input !== 'choice' && exampleRow(q.word),
+      q.word && q.input !== 'choice' && exampleRow(q.word, () => answerRate(q)),
     ),
     button('Next', next, 'primary next'),
     f.canOverrule && outcome === 'wrong' && button('Count mine as right', overrule, 'quiet'),

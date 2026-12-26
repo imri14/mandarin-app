@@ -92,7 +92,7 @@ The word check shows the words you have not practised yet, 75 at a time, in char
 
 These questions are made up at random, so they never run out: numbers from 11 to 99,999,999, clock times, days, dates, years, phone numbers, prices and things to count. The kinds you miss come up more often. On a phone you answer with character keys, and **Keyboard** switches to typing. The rules and your results are behind the flower, under **The whole plan > How numbers, times and dates work**.
 
-If the phone has a Chinese voice, every second one is said instead of shown: listen, repeat it, and type the digits. A kind that goes well by ear is said at normal speed. Full dates, dates with a time and things to count are only asked in writing.
+If the phone has a Chinese voice, every second one is said instead of shown: listen, repeat it, and type the digits. A kind that goes well by ear is said as fast as people talk. Full dates, dates with a time and things to count are only asked in writing.
 
 ## Sentences
 
@@ -113,6 +113,8 @@ The recordings are in `public/audio`, named after their pinyin, and `src/data/re
 The other sounds are in `public/audio/said`. They are made with [Kokoro v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) under the licence [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0), and the English for **Just listen** with [Kokoro v1.0](https://huggingface.co/hexgrad/Kokoro-82M) under the same one. When something new has to be said, the action **Make sound files** adds its file by itself. `voices/README.md` tells how.
 
 The syllables in `public/audio/syllables`, for the sounds that you mix up, are from Audio-CMN too, all said by Chen Wang. The action loads them.
+
+**Speed**, under the speaker of a listening exercise, makes the voice slow or slower. It stays that way in all of them, in dialogues and in **Just listen**, until you change it.
 
 What you say in a conversation is recorded so that you can compare it. It is not kept, and it never leaves the phone.
 

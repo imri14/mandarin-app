@@ -10,17 +10,18 @@ import { canSpeak, hush, speak } from '../lib/speech';
 import { state } from '../lib/store';
 import { paint } from '../look';
 import { lineToRead } from '../reading';
+import { paced, speedButton } from '../speed';
 import { slideIn, stage } from '../stage';
 import { askToStop, button, h, icon, ICONS, py, speakerButton } from '../ui';
 
 /** A woman and a man. The questions call them A and B. */
 const FACES: Record<string, string> = { A: '👩', B: '👨' };
 const face = (who: string) => h('span', { class: 'picture', 'aria-hidden': 'true' }, FACES[who]!);
-const NORMAL = 0.75;
-const SLOW = 0.55;
+/** Two people who talk are a little slower than one sentence. */
+const rate = (): number => paced(0.75);
 const lines = (d: Dialogue) => d.lines.map((l) => ({ who: l[0]!, ...readLine(l.slice(2)) }));
 type Said = ReturnType<typeof lines>[number];
-const say = (l: Said, rate: number) => speak(l.hanzi, { rate, who: SPEAKERS[l.who]! });
+const say = (l: Said) => speak(l.hanzi, { rate: rate(), who: SPEAKERS[l.who]! });
 /** How long a right answer stays on the screen. */
 const PAUSE = 900;
 /** Time to look at the screen before the talking starts. */
@@ -33,7 +34,6 @@ const bubble = (l: Said, text: HTMLElement) =>
 function play(d: Dialogue): HTMLElement {
   const all = lines(d);
   loadSounds(all.flatMap((l) => soundsOf(l.hanzi, SPEAKERS[l.who])));
-  let rate = NORMAL;
   /** Questions, the reading and lines that are done. */
   let done = 0;
   const total = d.ask.length + 1 + all.length;
@@ -47,7 +47,7 @@ function play(d: Dialogue): HTMLElement {
     for (const [i, l] of all.entries()) {
       if (mine !== turn || !view.isConnected) break;
       each(i);
-      await say(l, rate);
+      await say(l);
       await new Promise((go) => setTimeout(go, 350));
     }
     sleep();
@@ -60,15 +60,9 @@ function play(d: Dialogue): HTMLElement {
     progress(at, total);
     show(body);
   };
-  /** Plays it all, or all of it at the other speed. */
-  const controls = (label: string, each: (i: number) => void) => {
-    const slow = button('Slow', () => {
-      rate = rate === NORMAL ? SLOW : NORMAL;
-      slow.setAttribute('aria-pressed', String(rate === SLOW));
-      void playAll(each);
-    }, 'small toggle', { 'aria-pressed': String(rate === SLOW) });
-    return h('div', { class: 'row' }, h('button', { type: 'button', class: 'small with-icon', onclick: () => void playAll(each) }, icon(ICONS.play), label), slow);
-  };
+  /** Plays it all, or all of it at another speed. */
+  const controls = (label: string, each: (i: number) => void) =>
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'small with-icon', onclick: () => void playAll(each) }, icon(ICONS.play), label), speedButton(() => void playAll(each)));
 
   function listen(): void {
     const faces = Object.keys(FACES).map((who) => h('span', { class: 'face' }, face(who), h('b', {}, who)));
@@ -116,7 +110,7 @@ function play(d: Dialogue): HTMLElement {
         mark(i);
         text.whole();
         rows[i]!.querySelector<HTMLElement>('.muted')!.hidden = false;
-        void say(l, rate);
+        void say(l);
       } }, bubble(l, text.view));
     });
     const mark = (now: number) => rows.forEach((r, i) => r.classList.toggle('now', i === now));
@@ -137,9 +131,10 @@ function play(d: Dialogue): HTMLElement {
         big(l.hanzi),
         py(l.pinyin, 'under', l.hanzi),
         h('p', { class: 'muted' }, l.english),
-        speakerButton(l.hanzi, 'large', rate, SPEAKERS[l.who])),
+        speakerButton(l.hanzi, 'large', rate, SPEAKERS[l.who]),
+        canSpeak() && speedButton(() => void say(l))),
       i + 1 === all.length ? button('Done', () => finish('dialogue', `You understand “${d.title}”.`), 'primary next') : button('Next line', () => copy(i + 1), 'primary next')));
-    void say(l, rate);
+    void say(l);
   }
 
   // Once the view is on the page.

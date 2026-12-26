@@ -244,6 +244,8 @@ export interface State {
   keyboard?: boolean;
   /** How fast characters are written on the screen: 0.5 is slow and 2 is fast. Missing until it is changed. */
   writing?: number;
+  /** How fast the voice talks in listening exercises: 0.75 is slow. Missing until it is changed. */
+  voice?: number;
   /** How often a word is said in Just listen. Missing until it is changed. */
   repeat?: number;
   plan?: PlanRecord;
