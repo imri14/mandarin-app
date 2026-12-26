@@ -93,7 +93,7 @@ The word check shows the words you have not practised yet, 75 at a time, in char
 
 These questions are made up at random, so they never run out: numbers from 11 to 99,999,999, clock times, days, dates, years, phone numbers, prices and things to count. The kinds you miss come up more often. On a phone you answer with character keys, and **Keyboard** switches to typing. The rules and your results are behind the flower, under **The whole plan > How numbers, times and dates work**.
 
-If the phone has a Chinese voice, every second one is said instead of shown: listen, repeat it, and type the digits. A kind that goes well by ear is said as fast as people talk. Full dates, dates with a time and things to count are only asked in writing.
+If the phone has a Chinese voice, every second one is said instead of shown: listen, repeat it, and type the digits. A kind that goes well by ear is said as fast as people talk. Days or dates with a time, and things to count, are only asked in writing.
 
 ## Sentences
 
@@ -154,7 +154,7 @@ npm run build
 - **I can't listen now** changes the rest of a round to writing, for words and numbers, without the voice, and nothing counts as wrong.
 - In a sentence lesson every order that people use is right. Some other words with the same meaning are right too, and then the usual sentence is shown below. A sentence only moves up when it is typed, because the other exercises have most of the answer on the screen.
 - In a whole sentence by ear you tap one of four answers. When eight of the last ten were right, the sentences are said faster.
-- Numbers by ear are right or wrong. Commas and spaces do not matter, and 8:05, 805 and 20:05 are the same time. With a part of the day, such as 晚上八点, the answer needs a.m. or p.m., or the 24-hour clock. An answer that is not finished, such as a date without the day, gets a hint and is not judged yet.
+- Numbers by ear are right or wrong. Commas and spaces do not matter, and 8:05, 805 and 20:05 are the same time. With a part of the day, such as 晚上八点, the answer needs a.m. or p.m., or the 24-hour clock. A full date is typed as it is said, 2026.12.25, or 12.25 and the day of the week. An answer that is not finished, such as a date without the day, gets a hint and is not judged yet.
 - Words come back after 0, 1, 3, 7, 14, 30, 60, 120 or 240 days. A wrong answer moves a word back two steps.
 - A new word is never asked before it was taught: first its card, then you hear it, find it in a sentence and say it, then it joins the rounds.
 - The first **I don't know** shows how the word begins. An answer with that help counts, but not as known well.

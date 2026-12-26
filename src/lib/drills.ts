@@ -10,7 +10,7 @@ import type { Answer, Mode, Progress, State } from './types';
 /** Which keys fit the answer: characters to write it, or digits to type what was heard. */
 export type KeySet =
   | 'number' | 'clock' | 'time' | 'weekday' | 'date' | 'dayTime' | 'dateTime' | 'price' | 'count'
-  | 'numberDigits' | 'digits' | 'clockDigits' | 'halfDigits' | 'pointDigits';
+  | 'numberDigits' | 'digits' | 'clockDigits' | 'halfDigits' | 'pointDigits' | 'dayDigits';
 
 /** One random number, time or date to write in Chinese. */
 export interface Drill extends Ways {
@@ -133,7 +133,7 @@ export function countWays(n: number, thing: string): Ways {
 }
 export const countText = (n: number, thing: string): string => `${n} ${THINGS[thing]![n === 1 ? 0 : 1]}`;
 
-const utc = (year: number, month: number, day: number): Date => new Date(Date.UTC(year, month - 1, day));
+export const utc = (year: number, month: number, day: number): Date => new Date(Date.UTC(year, month - 1, day));
 /** The day and its month stay on one line. */
 const english = (date: Date, options: Intl.DateTimeFormatOptions): string =>
   date.toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' }).replace(/(\d) /, '$1\u00a0');

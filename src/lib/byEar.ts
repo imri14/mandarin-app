@@ -1,4 +1,4 @@
-import { drawDrills, earProgressId, readDrill, strength, WEEKDAYS, type Drill, type DrillKind, type KeySet, type Way } from './drills';
+import { drawDrills, earProgressId, readDrill, strength, utc, WEEKDAYS, type Drill, type DrillKind, type KeySet, type Way } from './drills';
 import { between, oneOf, type Random } from './random';
 import type { Pick } from './scheduler';
 import type { State } from './types';
@@ -49,6 +49,37 @@ const clock: EarKind = {
   },
   example: 'For example 8:05',
   hint: 'Hour, then minutes: 8:05',
+};
+
+/** Month and day. Null if one is missing, or if 5.12 stands for 5 December: that was heard right, only the order is the one of other countries. */
+function readMonthDay([month, day, more]: number[], right: string): [month: number, day: number] | null {
+  if (!month || !day || more !== undefined || month > 12 || day > 31) return null;
+  return `${day}-${month}` === right && month !== day ? null : [month, day];
+}
+
+/** The value of a full date. Empty for a day that does not exist, such as 30 February. */
+function fullDate(year: number, month: number, day: number, weekday = false): string {
+  const at = utc(year, month, day);
+  return at.getUTCMonth() + 1 === month ? `${at.toISOString().slice(0, 10)}${weekday ? ' weekday' : ''}` : '';
+}
+/** Month and day of a full date, as in 12-25. */
+const monthDayOf = (value: string): string => value.slice(5, 10).split('-').map(Number).join('-');
+
+/** 十二月二十五号星期五. The other full dates have the year in place of the day of the week. */
+const dateWithDay: EarKind = {
+  task: 'type the date and the day',
+  keys: 'dayDigits',
+  read: (typed, value) => {
+    const date = readMonthDay(groups(typed).map(Number), monthDayOf(value));
+    const weekday = WEEKDAYS.findIndex((day) => day.slice(0, 2).toLowerCase() === /[a-z]{2}/i.exec(typed)?.[0].toLowerCase()) + 1;
+    if (!date || !weekday) return null;
+    // The year is not said, so any year in which this date is on this day will do. After 28 years the calendar is the same again.
+    const years = [Number(value.slice(0, 4)), ...Array.from({ length: 28 }, (_, i) => 2020 + i)];
+    const year = years.find((y) => fullDate(y, ...date) && (utc(y, ...date).getUTCDay() || 7) === weekday);
+    return year ? fullDate(year, ...date, true) : '';
+  },
+  example: '25 December is 12.25',
+  hint: 'Month and day, then the day of the week: 12.25 Fr',
 };
 
 /** 13 and 30, 14 and 40: the same two syllables the other way round. */
@@ -102,11 +133,8 @@ const EAR: Record<string, EarKind> = {
     task: 'type month and day',
     keys: 'pointDigits',
     read: (typed, value) => {
-      const [month, day, more] = groups(typed).map(Number);
-      if (!month || !day || more !== undefined || month > 12 || day > 31) return null;
-      // 5.12 for 5 December was heard right, only the order is the one of other countries.
-      const turned = `${day}-${month}` === value && month !== day;
-      return turned ? null : `${month}-${day}`;
+      const date = readMonthDay(groups(typed).map(Number), value);
+      return date && date.join('-');
     },
     example: '25 December is 12.25',
     hint: 'First the month, then the day: 12.25',
@@ -117,6 +145,18 @@ const EAR: Record<string, EarKind> = {
     read: (typed) => (/^\d{4}$/.test(typed.trim()) ? typed.trim() : null),
     example: 'For example 1998',
     hint: 'Four digits, such as 1998',
+  },
+  fullDate: {
+    task: 'type year, month and day',
+    keys: 'pointDigits',
+    // 20261225 is right too.
+    read: (typed, value) => {
+      const [year = '', ...rest] = groups(typed.replace(/^\s*(\d{4})(\d\d)(\d\d)\s*$/, '$1.$2.$3'));
+      const date = year.length === 4 && readMonthDay(rest.map(Number), monthDayOf(value));
+      return date ? fullDate(Number(year), ...date) : null;
+    },
+    example: '25 December 2026 is 2026.12.25',
+    hint: 'Year, month, day: 2026.12.25',
   },
   phone: {
     task: 'type the digits',
@@ -144,7 +184,7 @@ const split = (itemId: string): [id: string, value: string] => {
   return [itemId.slice(0, at), itemId.slice(at + 1)];
 };
 
-export const earKind = (itemId: string): EarKind | undefined => EAR[split(itemId)[0]];
+export const earKind = (itemId: string): EarKind | undefined => (/^fullDate:.* weekday$/.test(itemId) ? dateWithDay : EAR[split(itemId)[0]]);
 export const canHear = (kind: { id: string }): boolean => kind.id in EAR;
 
 /** What was typed, as a question of the same kind, so that it can be shown and said in Chinese. */
@@ -152,7 +192,7 @@ function asDrill(id: string, value: string): Drill | null {
   const tooBig = id !== 'phone' && Number(value) > 99_999_999;
   // 12.05 has a gap where the 毛 should be, and prices are never drawn like that.
   const gap = id === 'price' && /\.0[1-9]$/.test(value);
-  return tooBig || gap ? null : readDrill(`${id}:${value}`);
+  return !value || tooBig || gap ? null : readDrill(`${id}:${value}`);
 }
 
 export interface EarResult {
@@ -162,7 +202,7 @@ export interface EarResult {
 /** Null if what was typed is not an answer yet, so that a slip of the finger is not a mistake. */
 export function judgeByEar(itemId: string, typed: string): EarResult | null {
   const [id, value] = split(itemId);
-  const got = EAR[id]!.read(typed, value);
+  const got = earKind(itemId)!.read(typed, value);
   return got === null ? null : { right: got === value, typed: asDrill(id, got) };
 }
 
