@@ -64,9 +64,10 @@ describe('catching one thing in a sentence', () => {
 });
 
 describe('the round by ear', () => {
-  it('has tones, words and whole sentences', () => {
+  it('has a sound lesson, tones, words and whole sentences', () => {
     const modes = buildListening(phone(), MONDAY, seeded()).map((p) => p.mode);
-    expect(modes).toEqual([...new Array(10).fill('tones'), ...new Array(6).fill('listening'), ...new Array(6).fill('catch')]);
+    expect(modes.filter((m) => m.startsWith('sound'))).toHaveLength(8);
+    expect(modes.slice(8)).toEqual([...new Array(6).fill('tones'), ...new Array(4).fill('listening'), ...new Array(4).fill('catch')]);
   });
   it('only uses sentences with words that were met', () => {
     expect(buildCatch(phone(0), MONDAY, 6, seeded())).toEqual([]);

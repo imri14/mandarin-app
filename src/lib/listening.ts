@@ -9,6 +9,7 @@ import { buildModeSession, isFresh, type Pick } from './scheduler';
 import { gapValues, readSentence, sentencesFor } from './sentences';
 import { buildTones } from './tones';
 import type { State, Word } from './types';
+import { buildSounds } from './phonics';
 import { choicesFor } from './wordCheck';
 import { activeWords, showMeanings } from './words';
 
@@ -149,13 +150,20 @@ export function buildCatch(state: State, today: string, count: number, random: R
   return shuffle([...own, ...numbers], random);
 }
 
-/** By ear: quick tones first, then single words to write down, and at the end whole sentences. */
+/** This many tones, words and sentences go with a sound lesson, or with a few sounds of earlier ones. The round is as long as it was without them. */
+const WITH_LESSON = [6, 4, 4] as const;
+const WITH_REVIEW = [8, 5, 5] as const;
+
+/** By ear: the sound lesson of the day, quick tones, then single words to write down, and at the end whole sentences. */
 export function buildListening(state: State, today: string, random: Random = Math.random): Pick[] {
-  const sentences = buildCatch(state, today, 6, random);
+  const { picks, lesson } = buildSounds(state, today, random);
+  const [tones, words, count] = lesson ? WITH_LESSON : WITH_REVIEW;
+  const sentences = buildCatch(state, today, count, random);
   return [
-    ...buildTones(state, 10, random),
+    ...picks,
+    ...buildTones(state, tones, random),
     // Without sentences there is time for more words.
-    ...buildModeSession(state, 'listening', today, random, sentences.length < 6 ? 8 : 6),
+    ...buildModeSession(state, 'listening', today, random, sentences.length < count ? words + 2 : words),
     ...sentences,
   ];
 }

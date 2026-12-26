@@ -8,6 +8,7 @@ import { canWrite, fromMemory, LEAST, onScreen, paperTakes, wordsToWrite } from 
 import { dayRecord, daysDone, daysToStart, drillsToday, MONTH_DAYS, MONTH_GOAL, moveOn, PART_MINUTES, partMinutes, phase, speaks, strongKinds, UNITS, unitOf, unitWords, weekday, weekIsOver, wordsToCheck, type Unit } from './plan';
 import { CHECK_FROM, daysToSave, dueCount, isFresh, newWords, roomForNew, streak } from './scheduler';
 import { openSpeaking, speakFrom } from './speaking';
+import { soundLessonToday } from './phonics';
 import { TONES_PROGRESS } from './tones';
 import type { Day, Mode, Part, PlanRecord, Round, State, Word } from './types';
 import { weakestKind, weakToday } from './weak';
@@ -171,6 +172,12 @@ export function tonesText(state: State): string {
   return recent.length < 10 ? 'Hear it, then answer' : `You got ${recent.filter(Boolean).length} of the last ${recent.length} tones right`;
 }
 
+/** The sound lesson of the day, or how the tones went. */
+function listeningText(state: State, today: string): string {
+  const lesson = soundLessonToday(state, today);
+  return lesson ? `Today’s sound: ${lesson.short}` : tonesText(state);
+}
+
 function numbersText(state: State, today: string): string {
   const weakest = weakestKind(state, drillsToday(state.plan, today));
   if (weakest) return `You miss these most: ${weakest.name}`;
@@ -259,7 +266,7 @@ export function stepsFor(state: State, today: string, canListen: boolean, writes
   const weekly = weeklyStep(state, today, 'weak');
   const main = [...(unchecked >= CHECK_FROM || done.check ? [check] : []), session, ...(weekly ? [weekly.step] : []), ...(!weekly || weekly.small || done.weak ? [weak] : [])];
   if (isShortDay(state, today)) return [...main, ...record, ...lesson];
-  const listening = canListen ? step('listening', 'Tones and listening', tonesText(state), 5) : step('listening', 'Meanings', 'What does each word mean?', 5);
+  const listening = canListen ? step('listening', 'Tones and listening', listeningText(state, today), 5) : step('listening', 'Meanings', 'What does each word mean?', 5);
   if (plan.minutes === 30) return [...main, ...unlessHomework(listening), ...homework, ...(speaking || done.talk ? talk(1) : [sentences]).flatMap(unlessHomework), ...record, ...lesson];
   const dialogue = step('dialogue', 'Dialogue', dialogueToday(state, today).title, 10);
   return [

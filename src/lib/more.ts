@@ -2,6 +2,7 @@ import { dialogueToday, checkMinutes, CHECK_ROUND, recallMode, tonesText, unchec
 import { canWrite, LEAST, onScreen, wordsToWrite } from './paper';
 import { dayRecord, drillsToday, partMinutes } from './plan';
 import { dueCount, isFresh, newWords } from './scheduler';
+import { soundLessonToday } from './phonics';
 import { TONES_PROGRESS } from './tones';
 import type { Part, State } from './types';
 import { weakestKind, weakToday } from './weak';
@@ -44,7 +45,9 @@ function helpful(state: State, today: string, canListen: boolean, writes: boolea
   const kind = weakestKind(state, drillsToday(state.plan, today));
   if (kind) more.push({ part: 'numbers', title: 'Numbers', why: `You miss these most: ${kind.name}`, minutes: 5 });
   const tones = state.progress[TONES_PROGRESS]?.recent ?? [];
-  if (canListen && tones.length >= 10 && tones.filter(Boolean).length < tones.length * GOOD_TONES) more.push({ part: 'listening', title: 'Tones and listening', why: tonesText(state), minutes: 5 });
+  const sound = canListen && soundLessonToday(state, today);
+  if (sound) more.push({ part: 'listening', title: 'Tones and listening', why: `A short lesson on a new sound: ${sound.short}`, minutes: 5 });
+  else if (canListen && tones.length >= 10 && tones.filter(Boolean).length < tones.length * GOOD_TONES) more.push({ part: 'listening', title: 'Tones and listening', why: tonesText(state), minutes: 5 });
 
   if (activeWords(state).some((w) => !isFresh(state.progress[w.id]))) {
     const reading = recallMode(today) === 'toPinyin';

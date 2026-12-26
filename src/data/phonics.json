@@ -1,0 +1,178 @@
+[
+ {
+  "id": "p1", "title": "p, t and k have a puff of air", "short": "b or p",
+  "tip": "p, t, k and q come with a puff of air. b, d, g and j have none.",
+  "cards": [
+   {"title": "p, t and k have a puff of air", "compare": ["bà pà", "dà tà", "gè kè"], "text": "Hold your hand in front of your mouth. On the right you feel air. On the left you feel almost none."},
+   {"title": "It is the same with q, ch and c", "compare": ["jī qī", "zhá chá", "zài cài"], "text": "On the right is the same sound as on the left, with a puff of air.", "words": ["七|qī|seven", "茶|chá|tea", "菜|cài|dish / vegetable"]}
+  ],
+  "pairs": ["ba4 pa4", "da4 ta4", "ge4 ke4", "bao4 pao4", "di4 ti4"],
+  "asks": [{"ask": "Which one has the puff of air?", "say": "kàn", "options": ["kàn", "gàn"], "why": "kàn is “to look”. With no air it is gàn."}]
+ },
+ {
+  "id": "p2", "title": "e is not a", "short": "e or a",
+  "tip": "a is wide open. e is short and dull, like the a in “about”.",
+  "cards": [
+   {"title": "e is not a", "compare": ["běn bǎn", "shēn shān", "shēng shāng"], "text": "On the right your mouth is wide open, as in “father”. On the left it is almost closed, like the a in “about”.", "words": ["本|běn|measure word for books", "很|hěn|very"]},
+   {"title": "e on its own", "text": "In hē, kè and chē the e is a long “uh”. It never sounds like the English word “he”.", "words": ["喝|hē|to drink", "课|kè|lesson / class", "车|chē|car / vehicle"]}
+  ],
+  "pairs": ["ben3 ban3", "shen1 shan1", "sheng1 shang1", "fen1 fan1"],
+  "asks": [
+   {"ask": "How does the e sound?", "show": "hē", "options": ["a long “uh”", "“ee”, as in “he”"], "why": "hē means “to drink”. The word for “he” is tā."},
+   {"ask": "How do you spell “student”?", "say": "学生", "options": ["xuésheng", "xuéshang"], "why": "生 has an e. shang, with an open a, is 上."}
+  ]
+ },
+ {
+  "id": "p3", "title": "zh and j", "short": "zh or j",
+  "tip": "zh: the tip of the tongue goes up and back. j: it stays down, and you smile.",
+  "cards": [
+   {"title": "zh and j", "compare": ["zhī jī", "zhǎo jiǎo", "zhàn jiàn"], "text": "Left: the tip of your tongue goes up and back. Right: it stays down behind your lower teeth, and you smile."},
+   {"title": "The spelling helps you", "text": "After j there is always an “ee” or a ü sound. After zh there never is.", "words": ["找|zhǎo|to look for", "九|jiǔ|nine", "家|jiā|home / family"]}
+  ],
+  "pairs": ["zhi1 ji1", "zhu1 ju1", "zhao3 jiao3", "zhan4 jian4", "zhang1 jiang1"],
+  "asks": [{"ask": "Where is the tip of your tongue for j?", "say": "jī", "options": ["Down, behind the lower teeth", "Up and back"], "why": "Down, and you smile. For zh it goes up and back."}]
+ },
+ {
+  "id": "p4", "title": "ch and q", "short": "ch or q",
+  "tip": "ch: the tip of the tongue goes up and back. q: it stays down, and you smile.",
+  "cards": [
+   {"title": "ch and q", "compare": ["chī qī", "chù qù", "cháng qiáng"], "text": "The tongue does the same as for zh and j, now with a puff of air. So q is close to the “ch” in “cheese”."},
+   {"title": "q is never “k”", "text": "The letter q looks like the one in “queen”, but it is said with a smile and a puff of air.", "words": ["吃|chī|to eat", "七|qī|seven", "去|qù|to go"]}
+  ],
+  "pairs": ["chi1 qi1", "chu4 qu4", "chang2 qiang2", "chuan2 quan2", "chu1 qu1"],
+  "asks": [{"ask": "What is the q close to?", "show": "qī", "options": ["“ch” in “cheese”", "“k” in “key”"], "why": "q is j with a puff of air."}]
+ },
+ {
+  "id": "p5", "title": "sh and x", "short": "sh or x",
+  "tip": "sh: the tip of the tongue goes up and back. x: it stays down, and you smile.",
+  "cards": [
+   {"title": "sh and x", "compare": ["shī xī", "shǎo xiǎo", "shàng xiàng"], "text": "Left: the tip of your tongue goes up and back. Right: it stays down, and you smile, as in “she”."},
+   {"title": "Three sisters: j, q and x", "text": "All three are said with a smile and the tongue down. zh, ch and sh are the other three, with the tongue up.", "words": ["十|shí|ten", "书|shū|book", "小|xiǎo|small", "想|xiǎng|to want / to think"]}
+  ],
+  "pairs": ["shi1 xi1", "shao3 xiao3", "shang4 xiang4", "she4 xie4", "shu1 xu1"],
+  "asks": [{"ask": "Which three are said with a smile?", "say": "jī, qī, xī", "options": ["j, q, x", "zh, ch, sh"], "why": "For j, q and x the tongue stays down. For zh, ch and sh it goes up and back."}]
+ },
+ {
+  "id": "p6", "title": "A character can tell you its sound", "short": "马 in 妈 and 吗",
+  "cards": [
+   {"title": "A character can tell you its sound", "text": "Many characters have two parts. One is about the meaning, the other is about the sound. In 妈, 女 means “female”, and 马 is only there for its sound.", "words": ["马|mǎ|horse", "妈|mā|mom", "吗|ma|question word"]},
+   {"title": "It is a hint, not a rule", "text": "The tone is often a different one, and now and then the first letter is too. But it helps you to remember.", "words": ["骂|mà|to scold", "爸|bà|dad", "吧|ba|let’s / right?"]}
+  ],
+  "pairs": ["ma1 ma3", "ma3 ma4", "ma1 ma4"],
+  "asks": [
+   {"ask": "Which part gives the sound?", "char": "妈", "say": "mā", "options": ["马", "女"], "why": "妈 is mā, and 马 is mǎ. 女 is about the meaning."},
+   {"ask": "How do you think it is said?", "char": "码", "say": "mǎ", "options": ["mǎ", "shí", "kǒu", "fāng"], "why": "马 mǎ is in it. It is also in 号码, “number”."},
+   {"ask": "Which part gives the sound?", "char": "爸", "say": "bà", "options": ["巴", "父"], "why": "爸 is bà, and 巴 is bā. 父 means “father”."}
+  ]
+ },
+ {
+  "id": "p7", "title": "The hidden ü", "short": "u or ü",
+  "tip": "Right after j, q, x and y, the letter u is a ü.",
+  "cards": [
+   {"title": "u and ü", "compare": ["lù lǜ", "nǔ nǚ"], "text": "For ü, say “ee” and hold your tongue there. Then make your lips round, as for “oo”.", "words": ["路|lù|road", "绿|lǜ|green", "女|nǚ|female"]},
+   {"title": "The hidden ü", "text": "Right after j, q, x and y, the letter u is always a ü. The two dots are left out there, because a real u never comes after these letters.", "words": ["去|qù|to go", "鱼|yú|fish", "学|xué|to study", "月|yuè|month"]}
+  ],
+  "pairs": ["nu3 nv3", "lu4 lv4", "chu4 qu4"],
+  "asks": [
+   {"ask": "Which sound does the u have?", "show": "qù", "options": ["ü, as in nǚ", "u, as in lù"], "why": "Right after q, the letter u is a ü."},
+   {"ask": "Which sound does the u have?", "show": "shū", "options": ["u, as in lù", "ü, as in nǚ"], "why": "After sh it is a real u. Only after j, q, x and y it is a ü."},
+   {"ask": "Which sound does the u have?", "show": "yú", "options": ["ü, as in nǚ", "u, as in lù"], "why": "Right after y, the letter u is a ü."}
+  ]
+ },
+ {
+  "id": "p8", "title": "n and ng", "short": "n or ng",
+  "tip": "n ends with the tongue behind the upper teeth. ng ends far back, as in “sing”.",
+  "cards": [
+   {"title": "n and ng", "compare": ["fàn fàng", "fēn fēng", "xīn xīng"], "text": "Left: the tip of your tongue ends behind the upper teeth. Right: the sound ends far back, as in “sing”. You never hear a g."},
+   {"title": "Listen to the a, too", "text": "In an, the a is bright and further in front. In ang, it is darker and further back.", "words": ["三|sān|three", "上|shàng|on / up", "新|xīn|new", "听|tīng|to listen"]}
+  ],
+  "pairs": ["fan4 fang4", "xin1 xing1", "fen1 feng1", "jin1 jing1", "shan1 shang1"],
+  "asks": [{"ask": "Do you hear a g at the end?", "show": "shàng", "options": ["No, it ends as in “sing”", "Yes, a clear g"], "why": "ng is one sound. The g is never said."}]
+ },
+ {
+  "id": "p9", "title": "The i that is not “ee”", "short": "si or xi",
+  "tip": "After z, c, s, zh, ch, sh and r, the i is not “ee”.",
+  "cards": [
+   {"title": "The i that is not “ee”", "compare": ["sì xì", "zì jì", "shí xí"], "text": "On the right, i is “ee”. On the left it is not: you only hold the first sound, with your voice."},
+   {"title": "When is it not “ee”?", "text": "After z, c, s, zh, ch, sh and r. After all other letters, i on its own is “ee”.", "words": ["四|sì|four", "十|shí|ten", "你|nǐ|you", "几|jǐ|how many"]}
+  ],
+  "pairs": ["si4 xi4", "zi4 ji4", "ci4 qi4"],
+  "asks": [
+   {"ask": "Is the i an “ee”?", "show": "chī", "options": ["No", "Yes"], "why": "After ch you only hold the sound."},
+   {"ask": "Is the i an “ee”?", "show": "nǐ", "options": ["Yes", "No"], "why": "Only after z, c, s, zh, ch, sh and r it is not."},
+   {"ask": "Is the i an “ee”?", "show": "zì", "options": ["No", "Yes"], "why": "After z you only hold the sound."}
+  ]
+ },
+ {
+  "id": "p10", "title": "More characters with a sound in them", "short": "方 in 房 and 放",
+  "cards": [
+   {"title": "方 is in all of these", "text": "方 gives the sound. The other part is about the meaning: 户 in 房 is a door.", "words": ["方|fāng|square / direction", "房|fáng|house", "放|fàng|to put"]},
+   {"title": "门 is in all of these", "text": "In 问 and 闻 the first letter has changed over the years, but you can still hear it. 口 is a mouth, because you ask with it.", "words": ["门|mén|door", "问|wèn|to ask", "闻|wén|to smell"]}
+  ],
+  "pairs": ["fang1 fang2", "fang2 fang4", "men2 wen2"],
+  "asks": [
+   {"ask": "How do you think it is said?", "char": "访", "say": "fǎng", "options": ["fǎng", "mén", "mǎ", "yán"], "why": "方 fāng is in it. 访 is “to visit”."},
+   {"ask": "Which part gives the sound?", "char": "问", "say": "wèn", "options": ["门", "口"], "why": "问 is wèn, and 门 is mén. 口 is about the meaning."},
+   {"ask": "How do you think it is said?", "char": "把", "say": "bǎ", "options": ["bǎ", "fàng", "shǒu", "wèn"], "why": "巴 bā is in it, as in 爸 and 吧."}
+  ]
+ },
+ {
+  "id": "p11", "title": "z, c and s", "short": "z or zh",
+  "tip": "z, c, s: the tongue is flat, right behind the teeth. zh, ch, sh: its tip goes up and back.",
+  "cards": [
+   {"title": "z, c and s", "compare": ["zǎo zhǎo", "cái chái", "sān shān"], "text": "Left: the tongue is flat, right behind your teeth. Right: its tip goes up and back."},
+   {"title": "How to read them", "text": "z is the “ds” in “kids”. c is the “ts” in “cats”, with a puff of air. It is never a k.", "words": ["早|zǎo|early", "菜|cài|dish / vegetable", "三|sān|three"]}
+  ],
+  "pairs": ["zao3 zhao3", "si4 shi4", "san1 shan1", "cai2 chai2", "zai4 cai4"],
+  "asks": [{"ask": "How does the c sound?", "show": "cài", "options": ["“ts”, as in “cats”", "“k”, as in “car”"], "why": "c is z with a puff of air."}]
+ },
+ {
+  "id": "p12", "title": "iu, ui and un are short forms", "short": "iu, ui and un",
+  "tip": "iu is i-ou, ui is u-ei, and un is u-en.",
+  "cards": [
+   {"title": "iu, ui and un are short forms", "text": "One letter is left out when you write them, but not when you say them. iu is i-ou, ui is u-ei, and un is u-en.", "words": ["六|liù|six", "九|jiǔ|nine", "水|shuǐ|water", "对|duì|right / correct"]},
+   {"title": "Hear the difference", "compare": ["jiǔ jiǎo", "liù liào", "duì dùn"], "text": "Left: jiǔ has an “oh” in it, and duì ends like “day”. After j, q, x and y, un is a ün, with the hidden ü."}
+  ],
+  "pairs": ["jiu3 jiao3", "liu4 liao4", "dui4 dun4", "gui4 gun4"],
+  "asks": [
+   {"ask": "What do you hear in the middle?", "show": "liù", "options": ["an “oh”", "only “ee” and “oo”"], "why": "liù is short for li-ou."},
+   {"ask": "How does it end?", "show": "shuǐ", "options": ["like “way”", "like “we”"], "why": "shuǐ is short for shu-ei."}
+  ]
+ },
+ {
+  "id": "p13", "title": "ian sounds like “yen”", "short": "ian or iang",
+  "tip": "ian sounds like “yen”. iang has an open a.",
+  "cards": [
+   {"title": "ian sounds like “yen”", "compare": ["xiān xiāng", "lián liáng", "yán yáng"], "text": "Left: the a is like the e in “yes”. Right: it is a real, open a."},
+   {"title": "You say it every day", "text": "The same goes for yan. In most other words the a stays open.", "words": ["天|tiān|day / sky", "点|diǎn|o’clock", "钱|qián|money", "见|jiàn|to see / to meet"]}
+  ],
+  "pairs": ["xian1 xiang1", "lian2 liang2", "yan2 yang2", "qian2 qiang2"],
+  "asks": [
+   {"ask": "How does the a sound?", "show": "tiān", "options": ["like the e in “yes”", "like the a in “father”"], "why": "ian sounds like “yen”."},
+   {"ask": "How does the a sound?", "show": "xiǎng", "options": ["like the a in “father”", "like the e in “yes”"], "why": "Only ian sounds like “yen”. iang has an open a."}
+  ]
+ },
+ {
+  "id": "p14", "title": "r and l", "short": "r or l",
+  "tip": "l: the tongue touches behind the upper teeth. r: it goes up and back and touches nothing.",
+  "cards": [
+   {"title": "r and l", "compare": ["rè lè", "ròu lòu", "rán lán"], "text": "Right: the tip of your tongue touches behind the upper teeth. Left: it goes up and back and touches nothing."},
+   {"title": "r is sh with your voice", "text": "Say a long “sh” with the tongue up and back, and then turn your voice on. It is close to the s in “measure”.", "words": ["人|rén|person", "热|rè|hot", "六|liù|six", "来|lái|to come"]}
+  ],
+  "pairs": ["re4 le4", "rou4 lou4", "ran2 lan2", "ru4 lu4", "rao4 lao4"],
+  "asks": [{"ask": "What is the r close to?", "show": "rè", "options": ["the s in “measure”", "the l in “late”"], "why": "The tongue is where it is for sh, and your voice is on."}]
+ },
+ {
+  "id": "p15", "title": "Guess a character you have never seen", "short": "青 in 请 and 清",
+  "cards": [
+   {"title": "青 is in all of these", "text": "青 gives the sound. 讠 is about speaking, and 氵 is water.", "words": ["青|qīng|green / young", "请|qǐng|please", "清|qīng|clear"]},
+   {"title": "包 is in all of these", "text": "包 gives the sound. 饣 is about food, and 足 is a foot.", "words": ["包|bāo|bag", "饱|bǎo|full, after eating", "跑|pǎo|to run"]}
+  ],
+  "pairs": ["qing1 qing3", "qing2 qing1", "bao3 pao3"],
+  "asks": [
+   {"ask": "How do you think it is said?", "char": "晴", "say": "qíng", "options": ["qíng", "bào", "fáng", "rì"], "why": "青 qīng is in it. 日 is the sun, and 晴 is “sunny”."},
+   {"ask": "How do you think it is said?", "char": "抱", "say": "bào", "options": ["bào", "qǐng", "shǒu", "mà"], "why": "包 bāo is in it. 扌 is a hand, and 抱 is “to hug”."},
+   {"ask": "Which part gives the sound?", "char": "跑", "say": "pǎo", "options": ["包", "足"], "why": "跑 is pǎo, and 包 is bāo. 足 is a foot."}
+  ]
+ }
+]

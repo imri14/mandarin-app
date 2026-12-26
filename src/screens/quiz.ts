@@ -10,6 +10,7 @@ import { afterWords, finishLesson, LESSON_SIZE } from '../lib/lessons';
 import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
 import { grade, makeQuestion, saidIn, unfinished, type Feedback, type Question } from '../lib/questions';
+import { finishSounds } from '../lib/phonics';
 import { loadSounds, soundsOf } from '../lib/recordings';
 import { isFresh, needsWriting, updateProgress, type Outcome, type Pick } from '../lib/scheduler';
 import { canSay, canSpeak, hush, speak } from '../lib/speech';
@@ -26,6 +27,7 @@ import { linger, stage, wait } from '../stage';
 import { askToStop, button, fitted, h, icon, ICONS, inWords, mixed, only, pinyinField, pinyinInWords, py, rightLine, speakerButton, zh, type Child } from '../ui';
 import { exampleRow, newWord, sayIt, tileBoard, toneButtons } from './answers';
 import { blockRow, gapBoard, talk, teach } from './lesson';
+import { soundCard } from './sounds';
 import { ANSWERED, summaryView, type Result } from './summary';
 
 /** A missed question comes back this many questions later. */
@@ -44,8 +46,10 @@ const PATIENCE = 400;
 const NUMBERS = [...'零一二两三四五六七八九十百千万点半分刻年月号星期天'];
 /** What to ask instead of a question by ear, for a learner who cannot listen right now. */
 const IN_WRITING: Partial<Record<Mode, Mode>> = { numberEar: 'drill', listening: 'fromEnglish', hear: 'meaning' };
+/** Two sounds to tell apart. */
+const TWO_SOUNDS: Mode[] = ['mixup', 'soundPair'];
 /** Those that are said when they come up. */
-const byEar = (mode: Mode): boolean => mode in IN_WRITING || mode === 'mixup' || mode === 'catch';
+const byEar = (mode: Mode): boolean => mode in IN_WRITING || TWO_SOUNDS.includes(mode) || mode === 'catch';
 /** The rate at which people talk. */
 const FAST = 1;
 /** How many questions come of it. */
@@ -100,6 +104,7 @@ export function quizScreen(): HTMLElement {
       const day = dayRecord(state, todayText());
       day.minutes = (day.minutes ?? 0) + weeklyMinutes(results.length);
     }
+    finishSounds(state, results, todayText());
     credit(part);
     view.replaceWith(summaryView(results, taught, part));
     scrollTo(0, 0);
@@ -201,10 +206,11 @@ export function quizScreen(): HTMLElement {
         finishLesson(state, q.lesson!, todayText());
         save();
       }
-      return show(teach(q, () => {
+      const onward = () => {
         finished++;
         next();
-      }));
+      };
+      return show(q.sound ? soundCard(q, onward, (text) => void tell(text)) : teach(q, onward));
     }
     const answerArea = h('div', { class: 'answer' });
     /** Set once they have seen how the answer begins, or the pinyin of a word that they know. */
@@ -319,8 +325,8 @@ export function quizScreen(): HTMLElement {
     const quiet = () => {
       silent = true;
       // Two sounds to tell apart are nothing to write.
-      queue.splice(0, queue.length, ...queue.filter(({ pick }) => pick.mode !== 'mixup').map((item) => ({ ...item, pick: inWriting(item.pick) })));
-      if (q.mode === 'mixup') return next();
+      queue.splice(0, queue.length, ...queue.filter(({ pick }) => !TWO_SOUNDS.includes(pick.mode)).map((item) => ({ ...item, pick: inWriting(item.pick) })));
+      if (TWO_SOUNDS.includes(q.mode)) return next();
       ask(makeQuestion(state, inWriting(q))!, retry);
     };
     const spoken = byEar(q.mode);
@@ -333,7 +339,9 @@ export function quizScreen(): HTMLElement {
     }, 'quiet');
     const cantListen = spoken && button('I can’t listen now', quiet, 'quiet');
     if (spoken) void speak(q.sayFirst!, { rate: rateOf(q) });
-    if (q.input === 'options') return answerWith(h('div', { class: `options ${spoken ? 'pairs' : ''} ${q.mode === 'mixup' ? 'sounds' : ''}` }, ...q.options!.map((o) => choice(o, o))), h('div', { class: 'row halves' }, dontKnow, cantListen));
+    // The syllable that a question is about is heard while it is read.
+    else if (q.mode === 'sound' && q.sayFirst) void tell(q.sayFirst);
+    if (q.input === 'options') return answerWith(h('div', { class: `options ${spoken ? 'pairs' : ''} ${TWO_SOUNDS.includes(q.mode) ? 'sounds' : ''}` }, ...q.options!.map((o) => choice(o, ...mixed(o)))), h('div', { class: 'row halves' }, dontKnow, cantListen));
 
     const digits = q.input === 'digits';
     const label = digits ? 'Digits' : q.mode === 'toPinyin' || q.mode === 'sandhi' ? 'Pinyin' : 'Pinyin or characters';
@@ -468,7 +476,7 @@ function prompt(q: Question, helped: () => void): HTMLElement {
 }
 
 /** Where the English or the number is what was asked for, and not a help. */
-const ASKS_ENGLISH: Mode[] = ['meaning', 'hear', 'numberEar'];
+const ASKS_ENGLISH: Mode[] = ['meaning', 'hear', 'numberEar', 'sound'];
 
 /** The whole answer, in the place of the question. */
 function solution(q: Question, { answer: { hanzi = '', pinyin = '', english = q.text }, toneless, why }: Feedback): Child[] {
@@ -483,7 +491,7 @@ function solution(q: Question, { answer: { hanzi = '', pinyin = '', english = q.
     word ? zh(hanzi, 'huge long', { marked: (at) => at >= before.length && at < before.length + word.length }) : hanzi && big(hanzi),
     pinyin && py(pinyin, 'under', hanzi),
     english && h('p', { class: asked ? 'text long' : 'muted' }, english),
-    why && q.mode === 'blank' && h('p', { class: 'muted' }, ...mixed(why)),
+    why && ['blank', 'sound'].includes(q.mode) && h('p', { class: 'muted' }, ...mixed(why)),
   ];
 }
 
@@ -517,7 +525,7 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
           'div',
           { class: 'solution' },
           // What the question says already is not said again.
-          asked && h('strong', { class: 'text long' }, english),
+          asked && english && h('strong', { class: 'text long' }, ...mixed(english)),
           hanzi && hanzi !== q.hanzi && fitted(f.missing && outcome !== 'shown' ? markedCharacters(hanzi, f.missing) : zh(hanzi)),
           pinyin && pinyin !== q.pinyin && (f.syllables && marked && outcome !== 'shown' ? markedPinyin(pinyin, hanzi, f) : py(pinyin, '', hanzi)),
           !asked && english && english !== q.english && english !== q.text && h('span', { class: 'muted' }, english),

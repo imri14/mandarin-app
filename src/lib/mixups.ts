@@ -41,7 +41,7 @@ export function nameOf(syllable: string): string {
 
 /** What was missed, and what was typed or heard instead. */
 const SLIP = /^(\S+) (?:typed|heard) as (\S+)$/;
-/** The two syllables of a slip. Its letters come without a tone if the letters were the mistake, so the tone comes from the word. */
+/** The two syllables of a slip. Its letters come without a tone if the letters were the mistake, so the tone comes from the word. In a sound lesson there is no word, and the syllables have their tones. */
 function syllablesOf(detail: string | undefined, word: { hanzi: string; pinyin: string } | undefined): string[] {
   const [, want, got] = SLIP.exec(detail ?? '') ?? [];
   if (!want || !got) return [];
@@ -50,7 +50,7 @@ function syllablesOf(detail: string | undefined, word: { hanzi: string; pinyin: 
     // A neutral tone has no recording of its own.
     return mine.tones.length && theirs.tones.length ? [nameOf(want), nameOf(got)] : [];
   }
-  const tone = word && splitPinyin(word.pinyin, word.hanzi).syllables.find((s) => s.letters === mine.letters)?.tone;
+  const tone = word ? splitPinyin(word.pinyin, word.hanzi).syllables.find((s) => s.letters === mine.letters)?.tone : mine.tones[0]?.tone;
   return tone === undefined ? [] : [nameOf(markSyllable(mine.letters, tone || 1)), nameOf(markSyllable(theirs.letters, tone || 1))];
 }
 
@@ -67,6 +67,9 @@ const HALF_LIFE = 7;
 /** After so many right answers in a row a pair is told apart, until it is mixed up again. */
 const LEARNED_RUN = 4;
 
+/** The progress of the sound lessons begins with this. Their pairs, such as zhao3 and jiao3, are always easy to mix up. */
+export const SOUND = 'sound:';
+
 /** The sounds that are mixed up most, by the slips that were made with them. */
 export function mixupsToday(state: State, today: string): Mixup[] {
   const pairs = new Map<string, { pair: Mixup; weight: number; last: string }>();
@@ -77,7 +80,7 @@ export function mixupsToday(state: State, today: string): Mixup[] {
       const days = (toDate(today).getTime() - toDate(date).getTime()) / 86_400_000;
       if (days > DAYS) continue;
       const [one = '', other = ''] = syllablesOf(detail, words.get(id));
-      if (!hasSyllable(one) || !hasSyllable(other) || !soundAlike(one, other)) continue;
+      if (!hasSyllable(one) || !hasSyllable(other) || !(id.startsWith(SOUND) || soundAlike(one, other))) continue;
       const key = mixupProgressId([one, other]);
       const before = pairs.get(key);
       pairs.set(key, {

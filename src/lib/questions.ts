@@ -7,6 +7,7 @@ import { canRead, isListed } from './glossary';
 import { chatOf, lessonOf, lessonSentence, saidIn as saidInLesson, waitCard, type Card, type Chat, type LessonSentence, type SentenceLesson } from './lessons';
 import { CATCH_PROGRESS, catchIsFast, readCatch, type Catch } from './listening';
 import { difference, markName, mixupProgressId } from './mixups';
+import { readSound, saidInSound, soundProgressId, tipFor, type SoundCard, type SoundLesson } from './phonics';
 import { readNumber } from './numerals';
 import {
   checkAnyPinyin, checkPinyin, editDistance, hanOnly, hasHan, pinyinKey, readPinyin, splitPinyin,
@@ -53,6 +54,8 @@ export interface Question extends Pick {
   line?: LessonSentence;
   lesson?: SentenceLesson;
   card?: Card;
+  /** A card of a sound lesson. */
+  sound?: { lesson: SoundLesson; card: SoundCard };
   chat?: Chat;
   /** What the learner answered in it. */
   said?: Partial<Answer> | undefined;
@@ -157,6 +160,15 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     const [said, other] = pick.itemId.split('/').map(markName) as [string, string];
     // Always in the same order, so that their places give nothing away.
     return { ...pick, input: 'options', ask: 'You mix these up. Which one do you hear?', options: [said, other].sort((a, b) => a.localeCompare(b)), sayFirst: said, progressId: mixupProgressId(pick.itemId.split('/')) };
+  }
+  if (pick.mode === 'sound' || pick.mode === 'soundPair') {
+    const { lesson, card, ask, pair } = readSound(pick.itemId) ?? {};
+    if (!lesson) return null;
+    if (card) return { ...pick, input: 'learn', ask: card.title, sound: { lesson, card } };
+    const same = { ...pick, input: 'options' as const, progressId: soundProgressId(lesson.id) };
+    if (pair) return { ...same, ask: 'Which one do you hear?', options: pair.map(markName).sort((a, b) => a.localeCompare(b)), sayFirst: markName(pair[0]) };
+    const { show, char, options } = ask!;
+    return { ...same, ask: ask!.ask, options: shuffle(options), ...(show ? { text: show, sayFirst: show } : {}), ...(char ? { hanzi: char } : {}) };
   }
   if (pick.mode === 'catch') {
     const caught = readCatch(state, pick.itemId);
@@ -500,6 +512,23 @@ function gradeMixup(input: string, itemId: string): Feedback {
   return { ...wrong('listening', answer, pinyin), compare: `${pinyin}, ${other}`, yours: { hanzi: '', pinyin: other, say: other }, why: difference(...names) };
 }
 
+/** A question of a sound lesson, or one of its pairs. A pair that was mixed up comes back in Weak words. */
+function gradeSound(input: string, itemId: string): Feedback {
+  const { lesson, ask, pair } = readSound(itemId)!;
+  if (pair) {
+    const graded = gradeMixup(input, pair.join('/'));
+    if (graded.outcome === 'correct') return graded;
+    return { ...graded, why: tipFor(lesson, pair), mistake: { skill: 'listening', detail: `${markName(pair[0])} heard as ${markName(pair[1])}` } };
+  }
+  const { show, char, say, options, why } = ask!;
+  const right = options[0]!;
+  const spoken = say ?? show!;
+  // If its pinyin was the answer, it is there already.
+  const answer = { ...(char ? { hanzi: char, pinyin: spoken } : show ? { pinyin: show } : {}), ...(char && right === spoken ? {} : { english: right }) };
+  if (input === right) return { outcome: 'correct', answer, say: spoken, skills: { listening: true }, why };
+  return { ...wrong('listening', answer, spoken), why };
+}
+
 /** One thing in a whole sentence. The sentence is the answer, to read along when it is said again. */
 function gradeCatch(input: string, { line, right }: Catch): Feedback {
   if (input === right) return { outcome: 'correct', answer: line, say: line.hanzi, skills: { listening: true } };
@@ -519,6 +548,9 @@ export function grade(state: State, q: Question, input: string): Feedback {
       return gradeTone(input, readTones(q.itemId));
     case 'mixup':
       return gradeMixup(input, q.itemId);
+    case 'sound':
+    case 'soundPair':
+      return gradeSound(input, q.itemId);
     case 'catch':
       return gradeCatch(input, q.caught!);
     case 'blank': {
@@ -576,6 +608,7 @@ export function grade(state: State, q: Question, input: string): Feedback {
 export function saidIn(state: State, pick: Pick): string[] {
   const lesson = saidInLesson(state, pick);
   if (lesson.length) return lesson;
+  if (pick.mode === 'sound' || pick.mode === 'soundPair') return saidInSound(pick.itemId);
   if (pick.mode === 'mixup') return pick.itemId.split('/').map(markName);
   const q = makeQuestion(state, pick);
   return q && q.input !== 'learn' ? [q.sayFirst ?? grade(state, q, '?').say] : [];

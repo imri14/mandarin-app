@@ -1,8 +1,9 @@
+import soundLessons from '../data/phonics.json';
 import { starterLessons } from './content';
 import { numberWays, readNumber } from './numerals';
 import { parseLine, type ParsedWord } from './parseVocab';
 import { hanOnly, hasHan, pinyinKey, readPinyin, splitPinyin } from './pinyin';
-import { UNITS } from './plan';
+import { readLine, UNITS } from './plan';
 import type { State, Word } from './types';
 import { showMeanings } from './words';
 
@@ -39,6 +40,16 @@ const EXTRA: Record<string, Meaning> = {
   点儿: { pinyin: 'diǎnr', english: 'a little' },
   可: { pinyin: 'kě', english: 'can (short for 可以)' },
   休: { pinyin: 'xiū', english: 'to rest (short for 休息)' },
+  // Characters of the sound lessons, and their parts.
+  码: { pinyin: 'mǎ', english: 'number, as in 号码' },
+  访: { pinyin: 'fǎng', english: 'to visit' },
+  晴: { pinyin: 'qíng', english: 'sunny' },
+  抱: { pinyin: 'bào', english: 'to hug' },
+  巴: { pinyin: 'bā', english: 'part of 爸 and 吧, for the sound' },
+  父: { pinyin: 'fù', english: 'father' },
+  户: { pinyin: 'hù', english: 'door / household' },
+  足: { pinyin: 'zú', english: 'foot' },
+  日: { pinyin: 'rì', english: 'sun / day' },
 };
 
 /** Every word that the app teaches, now or in a later week. */
@@ -48,6 +59,9 @@ const LISTED = (() => {
   for (const { hanzi, pinyin, english } of [...starterLessons.flatMap((l) => l.words), ...lines]) {
     const before = all.get(hanzi) ?? [];
     if (!before.some((m) => pinyinKey(m.pinyin, hanzi) === pinyinKey(pinyin, hanzi))) all.set(hanzi, [...before, { pinyin, english }]);
+  }
+  for (const { hanzi, pinyin, english } of soundLessons.flatMap((l) => l.cards.flatMap((c) => ('words' in c && c.words) || [])).map(readLine)) {
+    if (!all.has(hanzi)) all.set(hanzi, [{ pinyin, english }]);
   }
   return all;
 })();

@@ -3,6 +3,7 @@ import { backToSteps, inOrder, nextStep, putOff, stepsFor } from '../src/lib/goa
 import { finishHomeworkPart, HOMEWORK, homeworkToday, nextPart, partsOf } from '../src/lib/homework';
 import { moreToday, noteMore } from '../src/lib/more';
 import { chooseScreen } from '../src/lib/paper';
+import { SOUND_LESSONS } from '../src/lib/phonics';
 import { finishPart, newPlan } from '../src/lib/plan';
 import { updateProgress } from '../src/lib/scheduler';
 import { parseState } from '../src/lib/store';
@@ -15,6 +16,7 @@ function known(fresh = 0): State {
   const state = stateWith(Array.from({ length: 20 }, (_, i) => `${String.fromCodePoint(0x4e00 + i)} ma1,word ${i}`).join('\n'));
   state.plan = { ...newPlan(TODAY), speaks: true };
   state.plan.homework = Object.fromEntries(HOMEWORK.map((x) => [x.id, partsOf(x).map(() => TODAY)]));
+  state.plan.sounds = Object.fromEntries(SOUND_LESSONS.map((l) => [l.id, { day: '2026-12-01', tries: 1, done: true }]));
   finishPart(state, 'record', '2026-12-24');
   for (const w of state.words.slice(0, 20 - fresh)) {
     state.progress[w.id] = { box: 5, dueDate: '2027-02-01', lastSeen: TODAY, recalled: true, checked: '2027-12-31', skills: { meaning: { right: 1, wrong: 0 } }, recentMistakes: [] };

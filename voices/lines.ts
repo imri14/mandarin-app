@@ -6,6 +6,7 @@ import { DRILLS, readDrill } from '../src/lib/drills';
 import { DIALOGUES } from '../src/lib/goals';
 import { HOMEWORK, talkAnswers, talkQuestions } from '../src/lib/homework';
 import { blocksOf, chatOf, LESSONS, lessonSentence } from '../src/lib/lessons';
+import { SOUND_LESSONS, wordsOf } from '../src/lib/phonics';
 import { parseLine, type ParsedWord } from '../src/lib/parseVocab';
 import { hanOnly, splitPinyin } from '../src/lib/pinyin';
 import { FIRST_DAY, MONTH_DAYS, readLine, UNITS } from '../src/lib/plan';
@@ -71,7 +72,8 @@ export function lines(): Line[] {
     ...starterLessons.flatMap((l) => l.words),
     ...UNITS.flatMap((u) => [...(u.words ?? []), ...(u.small ?? []), ...(u.more ?? []), ...(u.also ?? [])]).map((l) => parseLine(l) as ParsedWord),
   ];
-  const words: Text[] = [...taught, ...EXTRA.map((x) => x.split('/')).map(([hanzi, pinyin]) => ({ hanzi: hanzi!, pinyin: pinyin! }))];
+  // Those of the sound lessons are for a tap on the character. The lessons themselves use single syllables.
+  const words: Text[] = [...taught, ...SOUND_LESSONS.flatMap((l) => l.cards.flatMap(wordsOf)), ...EXTRA.map((x) => x.split('/')).map(([hanzi, pinyin]) => ({ hanzi: hanzi!, pinyin: pinyin! }))];
   for (const w of words) {
     // Of two readings, such as 只 zhī and zhǐ, only one can have a file here.
     const readings = new Set(words.filter((x) => x.hanzi === w.hanzi && !isRecorded(x)).map((x) => sayable(x)));

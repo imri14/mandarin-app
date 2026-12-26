@@ -43,6 +43,10 @@ export type Mode =
   | 'tones'
   /** Hear one of two syllables that the learner mixes up, and tap which one it is. */
   | 'mixup'
+  /** A card or a question of a sound lesson. */
+  | 'sound'
+  /** Hear one of two syllables of a sound lesson, and tap which one it is. */
+  | 'soundPair'
   /** Hear a whole sentence and catch one thing in it. */
   | 'catch'
   /** Put a sentence together from tiles. */
@@ -223,6 +227,8 @@ export interface PlanRecord {
   written?: Record<string, Written>;
   /** By sentence lesson, the day on which it was finished. */
   lessons?: Record<string, string>;
+  /** By sound lesson, its last day, how often it was tried, and if it went well enough to go on. */
+  sounds?: Record<string, { day: string; tries: number; done?: boolean }>;
   /** By the Sunday it belongs to: how many words a weekly check asked, and how many of them went back to practice. */
   checks?: Record<string, { asked: number; back: number; done?: boolean }>;
   /** By conversation, its last day, and for each question 1 once it was answered with help and 2 once by ear. */
