@@ -87,9 +87,9 @@ const cell = (char: string, drawing?: SVGElement, word?: string): HTMLElement =>
 export function big(hanzi: string, write = false): HTMLElement {
   if (!isWord(hanzi)) return fitted(zh(hanzi, 'huge long'));
   const chars = [...hanzi];
-  // A few words together, such as 很好, can be tapped one by one.
+  // Each word can be tapped, also when a few are together, such as 很好. Next to its meaning a single one is written again instead.
   const words = cut(state, hanzi);
-  const wordOf = words.length > 1 ? words.flatMap((w) => [...w.text].map(() => (w.isWord ? w.text : undefined))) : [];
+  const wordOf = write && words.length === 1 ? [] : words.flatMap((w) => [...w.text].map(() => (w.isWord ? w.text : undefined)));
   const view = h('span', { lang: 'zh-CN', class: 'huge cells', style: `--count:${chars.length}` });
   const draw = (): boolean => {
     const all = drawingsOf(hanzi);

@@ -27,7 +27,7 @@ const LONGEST = 30;
 let noMic = false;
 
 const chips = (words: Word[]): HTMLElement =>
-  h('div', { class: 'chips' }, ...words.map((w) => h('span', {}, zh(w.hanzi), py(w.pinyin), h('small', {}, w.meanings[0]!))));
+  h('div', { class: 'chips' }, ...words.map((w) => h('span', {}, zh(w.hanzi), py(w.pinyin, '', w.hanzi), h('small', {}, w.meanings[0]!))));
 
 /**
  * Someone says something, and the learner answers out loud, then hears the own answer and a good one. The first round shows the words

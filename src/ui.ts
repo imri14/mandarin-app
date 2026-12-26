@@ -27,13 +27,10 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
 interface Drawn {
   /** Which characters are underlined, by their place in the text. */
   marked?: (at: number) => boolean;
-  /** A single word can be tapped too. In a list it stands next to its meaning, so there it cannot. */
-  alone?: boolean;
 }
 /** A Chinese text in words. A tap on one says what it means, see meaning.ts. */
-export function inWords(text: string, { marked = () => false, alone = false }: Drawn = {}): Child[] {
+export function inWords(text: string, { marked = () => false }: Drawn = {}): Child[] {
   const pieces = cut(state, text);
-  const tappable = alone || pieces.filter((p) => p.isWord).length > 1;
   const breaks = new Set<number>();
   phrases(text).reduce((at, part) => (breaks.add(at), at + part.length), 0);
   let at = 0;
@@ -49,23 +46,22 @@ export function inWords(text: string, { marked = () => false, alone = false }: D
       else inside.push(c);
       at += c.length;
     }
-    if (!piece.isWord || !tappable) return inside;
+    if (!piece.isWord) return inside;
     const first = inside[0] instanceof HTMLElement && inside[0].tagName === 'WBR' ? [inside.shift()] : [];
     return [...first, h('span', { 'data-word': piece.text }, ...inside)];
   });
 }
 export const zh = (text: string, cls = '', drawn: Drawn = {}): HTMLElement => h('span', { lang: 'zh-CN', class: `zh ${cls}`.trim() }, ...inWords(text, drawn));
 /** English with Chinese words in it. */
-export const mixed = (text: string): Child[] => text.split(/(\p{Script=Han}+)/u).filter(Boolean).map((part) => (hasHan(part) ? zh(part, '', { alone: true }) : part));
+export const mixed = (text: string): Child[] => text.split(/(\p{Script=Han}+)/u).filter(Boolean).map((part) => (hasHan(part) ? zh(part) : part));
 /** Tells the styles how long a Chinese line is, so that it gets smaller before it breaks. */
 export function fitted(line: HTMLElement): HTMLElement {
   line.style.setProperty('--count', String([...line.textContent!].length));
   return line;
 }
 /** Pinyin in the words of its characters, so that a tap on it says what they mean too. */
-export function pinyinInWords(text: string, hanzi: string, { marked = () => false, alone = false }: Drawn = {}): Child[] {
+export function pinyinInWords(text: string, hanzi: string, { marked = () => false }: Drawn = {}): Child[] {
   const pieces = cutPinyin(state, hanzi, text) ?? [{ text: text.normalize('NFC') }];
-  const tappable = alone || pieces.filter((p) => p.word).length > 1;
   let at = 0;
   return pieces.flatMap(({ text: part, word }) => {
     const inside: { text: string; mark: boolean }[] = [];
@@ -76,7 +72,7 @@ export function pinyinInWords(text: string, hanzi: string, { marked = () => fals
       else inside.push({ text: c, mark });
     }
     const drawn = inside.map((x) => (x.mark ? h('mark', {}, x.text) : x.text));
-    return word && tappable ? [h('span', { 'data-word': word }, ...drawn)] : drawn;
+    return word ? [h('span', { 'data-word': word }, ...drawn)] : drawn;
   });
 }
 /** Next to its characters, pinyin gets them as `hanzi`. Then its words can be tapped as well. */

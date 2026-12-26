@@ -33,7 +33,7 @@ const questions = (cover: string[]) => h('ol', { class: 'cover' }, ...cover.map(
 
 function tonePair(pair: string): HTMLElement {
   const [a, b] = pair.split(' ').map((w) => w.split('/')) as [[string, string], [string, string]];
-  return h('li', { class: 'word' }, h('div', {}, zh(`${a[0]} ${b[0]}`), py(`${a[1]}, ${b[1]}`)), speakerButton(`${a[0]}，${b[0]}`));
+  return h('li', { class: 'word' }, h('div', {}, zh(`${a[0]} ${b[0]}`), py(`${a[1]}, ${b[1]}`, '', a[0] + b[0])), speakerButton(`${a[0]}，${b[0]}`));
 }
 
 /** Offers to send a recording to someone, where the phone can. */
@@ -79,7 +79,7 @@ export function talkScreen(): HTMLElement {
         h('label', { for: 'notes' }, 'Your notes'),
         notes,
         h('h2', {}, 'Words you could use'),
-        h('div', { class: 'chips' }, ...wordsToUse(state, today).slice(0, 16).map((w) => h('span', { title: showMeanings(w) }, zh(w.hanzi), py(w.pinyin)))),
+        h('div', { class: 'chips' }, ...wordsToUse(state, today).slice(0, 16).map((w) => h('span', { title: showMeanings(w) }, zh(w.hanzi), py(w.pinyin, '', w.hanzi)))),
         old,
         foldOut('Warm up your tones',
           h('p', { class: 'muted' }, 'Say each pair after the voice.'),

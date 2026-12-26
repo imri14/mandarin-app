@@ -32,6 +32,6 @@ export function unsureScreen(): HTMLElement {
     h('div', { class: 'sheet' },
       ...groups.map((kind) => h('section', {},
         h('h2', {}, MISSING[kind], h('span', { class: 'muted' }, ` ${unsure[kind].length}`)),
-        h('div', { class: 'chips' }, ...unsure[kind].map((word) => h('span', { 'data-word': word.hanzi }, zh(word.hanzi)))))),
+        h('div', { class: 'chips' }, ...unsure[kind].map((word) => h('span', {}, zh(word.hanzi)))))),
       h('div', { class: 'onward' }, button(`Study ${plural(cards, 'card')} · ${MINUTES} min`, () => go('study'), 'primary next'))));
 }

@@ -435,10 +435,10 @@ function withBlank(el: HTMLElement, text: string, draw: (part: string, i: number
 }
 
 /** The pinyin of a known word, once it is asked for. */
-function hiddenPinyin(pinyin: string, helped: () => void): HTMLElement {
+function hiddenPinyin(pinyin: string, hanzi: string | undefined, helped: () => void): HTMLElement {
   const view = h('div', { class: 'pinyin-help' }, button('Show pinyin', () => {
     helped();
-    view.replaceWith(py(pinyin, 'under'));
+    view.replaceWith(py(pinyin, 'under', hanzi));
   }, 'small'));
   return view;
 }
@@ -450,9 +450,9 @@ function prompt(q: Question, helped: () => void): HTMLElement {
     { class: 'prompt' },
     h('p', { class: 'ask' }, q.ask),
     q.chat && talk(q),
-    q.hanzi && (q.hanzi.includes('＿') ? withBlank(zh('', 'huge long'), q.hanzi, (part) => inWords(part, { alone: true })) : big(q.hanzi)),
-    q.pinyin && withBlank(py('', 'under'), q.pinyin, (part, i) => pinyinInWords(part, q.hanzi?.split('＿')[i] ?? '', { alone: q.hanzi?.includes('＿') })),
-    q.hidden && hiddenPinyin(q.hidden, helped),
+    q.hanzi && (q.hanzi.includes('＿') ? withBlank(zh('', 'huge long'), q.hanzi, (part) => inWords(part)) : big(q.hanzi)),
+    q.pinyin && withBlank(py('', 'under'), q.pinyin, (part, i) => pinyinInWords(part, q.hanzi?.split('＿')[i] ?? '')),
+    q.hidden && hiddenPinyin(q.hidden, q.hanzi, helped),
     q.text && h('p', { class: q.text.length > 24 ? 'text long' : 'text' }, q.text),
     q.english && h('p', { class: q.caught ? 'text' : 'muted' }, q.english),
     q.sayFirst && speakerButton(q.sayFirst, listening ? 'large main' : '', rateOf(q)),
@@ -512,8 +512,8 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
           { class: 'solution' },
           // What the question says already is not said again.
           asked && h('strong', { class: 'text long' }, english),
-          hanzi && hanzi !== q.hanzi && fitted(f.missing && outcome !== 'shown' ? markedCharacters(hanzi, f.missing) : zh(hanzi, '', { alone: true })),
-          pinyin && pinyin !== q.pinyin && (f.syllables && marked && outcome !== 'shown' ? markedPinyin(pinyin, hanzi, f) : py(pinyin, '', hanzi, { alone: true })),
+          hanzi && hanzi !== q.hanzi && fitted(f.missing && outcome !== 'shown' ? markedCharacters(hanzi, f.missing) : zh(hanzi)),
+          pinyin && pinyin !== q.pinyin && (f.syllables && marked && outcome !== 'shown' ? markedPinyin(pinyin, hanzi, f) : py(pinyin, '', hanzi)),
           !asked && english && english !== q.english && english !== q.text && h('span', { class: 'muted' }, english),
         ),
         speakerButton(f.say),
@@ -533,12 +533,12 @@ function theirs(typed: string, q: Question, { yours, amount, extra, syllables }:
   if (yours && !yours.hanzi) return [label, py(yours.pinyin!)];
   const hanzi = yours?.hanzi ?? (hasHan(typed) && typed);
   if (!hanzi) return [label, syllables?.some((s) => s.status === 'ok') ? markedTyping(typed, syllables) : py(typed)];
-  return [label, extra?.length === hanzi.length ? markedCharacters(hanzi, extra) : zh(hanzi, '', { alone: true }), yours?.pinyin && py(yours.pinyin, '', hanzi, { alone: true })];
+  return [label, extra?.length === hanzi.length ? markedCharacters(hanzi, extra) : zh(hanzi), yours?.pinyin && py(yours.pinyin, '', hanzi)];
 }
 
 /** Characters with some of them underlined: the missing ones of the right answer, or the wrong ones of theirs. */
 function markedCharacters(hanzi: string, missing: boolean[]): HTMLElement {
-  return zh(hanzi, '', { marked: (at) => !!missing[at], alone: true });
+  return zh(hanzi, '', { marked: (at) => !!missing[at] });
 }
 
 /** The pinyin that was typed, with the wrong syllables underlined. */
@@ -561,10 +561,10 @@ function markedPinyin(pinyin: string, hanzi: string | undefined, f: Feedback): H
   let at = 0;
   for (const s of f.syllables!) {
     const from = text.toLowerCase().indexOf(s.want, at);
-    if (from < 0) return py(pinyin, '', hanzi, { alone: true });
+    if (from < 0) return py(pinyin, '', hanzi);
     at = from + s.want.length;
     if (s.status !== 'ok') for (let i = from; i < at; i++) wrong.add(i);
   }
-  return py(text, '', hanzi, { marked: (i) => wrong.has(i), alone: true });
+  return py(text, '', hanzi, { marked: (i) => wrong.has(i) });
 }
 

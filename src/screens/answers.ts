@@ -7,6 +7,7 @@ import { state } from '../lib/store';
 import type { Answer, Word } from '../lib/types';
 import { choicesFor, type CheckResult } from '../lib/wordCheck';
 import { showMeanings } from '../lib/words';
+import { LOOKED_UP } from '../meaning';
 import { tilePinyin } from '../reading';
 import { linger } from '../stage';
 import { button, h, icon, only, py, rightLine, speakerButton, zh, type Child } from '../ui';
@@ -26,9 +27,9 @@ export function card(word: Word, ask: string, twin?: Word): HTMLElement {
     h('p', { class: 'ask' }, ask),
     picture(word),
     drawn.word,
-    h('div', { class: 'spoken' }, py(word.pinyin, 'under'), speakerButton(word.hanzi), drawn.pace),
+    h('div', { class: 'spoken' }, py(word.pinyin, 'under', word.hanzi), speakerButton(word.hanzi), drawn.pace),
     h('p', { class: 'text' }, showMeanings(word)),
-    twin && h('p', { class: 'muted' }, zh(twin.hanzi), ' ', py(twin.pinyin), ' is right too.'),
+    twin && h('p', { class: 'muted' }, zh(twin.hanzi), ' ', py(twin.pinyin, '', twin.hanzi), ' is right too.'),
   );
 }
 
@@ -43,19 +44,22 @@ export function exampleRow(word: Word): HTMLElement | null {
     speakerButton(line.hanzi));
 }
 
-/** A word in characters only, with four meanings to tap. */
-export function meaningChoices(word: Word, words: Word[], answered: (choice: Word, helped: boolean) => void) {
+/** A word in characters only, with four meanings to tap. `lookedUp` says that they tapped the word to see its meaning before they chose. */
+export function meaningChoices(word: Word, words: Word[], answered: (choice: Word, helped: boolean, lookedUp: boolean) => void) {
   let helped = false;
+  let lookedUp = false;
   const ask = h('p', { class: 'ask' }, 'What does it mean?');
   const help = h('div', { class: 'help' });
-  const showPinyin = () => help.replaceChildren(...only([py(word.pinyin, 'under'), speakerButton(word.hanzi)]));
+  const showPinyin = () => help.replaceChildren(...only([py(word.pinyin, 'under', word.hanzi), speakerButton(word.hanzi)]));
   help.append(button('Show pinyin', () => {
     helped = true;
     showPinyin();
   }, 'small'));
-  const options = choicesFor(word, words).map((o) => ({ word: o, element: button(showMeanings(o), () => answered(o, helped)) }));
+  const options = choicesFor(word, words).map((o) => ({ word: o, element: button(showMeanings(o), () => answered(o, helped, lookedUp)) }));
+  const prompt = h('section', { class: 'prompt' }, ask, big(word.hanzi), help);
+  prompt.addEventListener(LOOKED_UP, () => (lookedUp = true));
   return {
-    prompt: h('section', { class: 'prompt' }, ask, big(word.hanzi), help),
+    prompt,
     options: options.map((o) => o.element),
     /** Shows which one is right, and says the word. Ends when the voice does. */
     reveal(choice: Word | null): Promise<void> {
@@ -81,8 +85,9 @@ export function newWord(word: Word, words: Word[], failed: boolean, known: (resu
     view.querySelector<HTMLElement>('.next')!.focus({ preventScroll: true });
   };
   const check = () => {
-    const { prompt, options, reveal } = meaningChoices(word, words, (choice, helped) => {
+    const { prompt, options, reveal } = meaningChoices(word, words, (choice, helped, lookedUp) => {
       if (choice !== word) return teach('Not right. This is what it means');
+      if (lookedUp) return teach();
       linger(view, () => known(helped ? 'reading' : 'known'), { voice: reveal(choice), said: word.hanzi });
     });
     view.replaceChildren(prompt, h('div', { class: 'answer options' }, ...options));

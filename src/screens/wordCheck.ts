@@ -62,9 +62,9 @@ export function wordCheckScreen(): HTMLElement {
   }
 
   function check(word: Word): void {
-    const answer = (choice: Word | null, helped = false) => {
+    const answer = (choice: Word | null, helped = false, lookedUp = false) => {
       const right = choice === word;
-      const result: CheckResult = !right ? 'study' : helped ? 'reading' : 'known';
+      const result: CheckResult = !right || lookedUp ? 'study' : helped ? 'reading' : 'known';
       const today = todayText();
       found[result].push(word);
       state.progress[word.id] = checkedProgress(result, today);

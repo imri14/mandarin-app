@@ -111,7 +111,7 @@ export function walkScreen(): HTMLElement {
     const show = () => {
       const { word, line } = parts[at]!;
       now.replaceChildren(
-        fitted(zh(word.hanzi, 'huge')), py(word.pinyin, 'under'), h('p', { class: 'text' }, showMeanings(word)),
+        fitted(zh(word.hanzi, 'huge')), py(word.pinyin, 'under', word.hanzi), h('p', { class: 'text' }, showMeanings(word)),
         line ? h('div', { class: 'sample' }, zh(line.hanzi), h('p', { class: 'muted' }, line.english)) : '');
       tellPhone(parts[at]!.word);
     };

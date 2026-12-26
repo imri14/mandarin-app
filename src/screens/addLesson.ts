@@ -86,7 +86,7 @@ function list(): HTMLElement {
             ? 'Repeated in this list, will be merged'
             : (w.warning ?? (twin && `You also have ${twin.hanzi} as ${twin.pinyin}`));
         seen.add(key);
-        return h('li', { class: 'word' }, h('div', {}, zh(w.hanzi), py(w.pinyin), h('span', { class: 'muted' }, w.english), note && h('span', { class: 'note' }, note)));
+        return h('li', { class: 'word' }, h('div', {}, zh(w.hanzi), py(w.pinyin, '', w.hanzi), h('span', { class: 'muted' }, w.english), note && h('span', { class: 'note' }, note)));
       });
       preview.append(h('h2', {}, `${plural(words.length, 'word')} ready`), h('ul', { class: 'words' }, ...rows));
       if (!name.value.trim()) preview.prepend(h('p', { class: 'notice' }, 'Give the lesson a name to save it.'));

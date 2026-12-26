@@ -7,7 +7,7 @@ import { state } from '../lib/store';
 import type { Part, Word } from '../lib/types';
 import { levelOf } from '../lib/wordCheck';
 import { showMeanings } from '../lib/words';
-import { foldOut, h, plural, py, speakerButton, wordRow, zh } from '../ui';
+import { foldOut, h, mixed, plural, py, speakerButton, wordRow, zh } from '../ui';
 import { wordMeter } from './meter';
 
 /** One answer, as plain data, because an unfinished round is saved with its answers. */
@@ -33,7 +33,7 @@ function resultRow({ input, text, typed, answer: { hanzi, pinyin, english }, say
       hanzi && zh(hanzi),
       pinyin && py(pinyin, '', hanzi),
       h('span', { class: 'muted' }, english ?? text ?? ''),
-      h('span', { class: 'note bad' }, typed === '?' ? 'You skipped it' : `You ${ANSWERED[input] ?? 'wrote'}: ${typed}`),
+      h('span', { class: 'note bad' }, ...mixed(typed === '?' ? 'You skipped it' : `You ${ANSWERED[input] ?? 'wrote'}: ${typed}`)),
     ),
     speakerButton(say),
   );

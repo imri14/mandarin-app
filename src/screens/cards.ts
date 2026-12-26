@@ -96,7 +96,7 @@ function cards(part: 'cards' | 'study', words: Word[], turns: boolean, answered:
 function flashcard(word: Word, fromEnglish: boolean, answer: (known: boolean) => void): HTMLElement {
   let turned = false;
   let gone = false;
-  const chinese = [big(word.hanzi), h('div', { class: 'spoken' }, py(word.pinyin, 'under'), speakerButton(word.hanzi))];
+  const chinese = [big(word.hanzi), h('div', { class: 'spoken' }, py(word.pinyin, 'under', word.hanzi), speakerButton(word.hanzi))];
   const meaning = [picture(word), h('p', { class: 'text' }, showMeanings(word))];
   const front = h('section', { class: 'side' }, ...only(fromEnglish ? meaning : chinese), h('p', { class: 'muted' }, fromEnglish ? 'Say it in Chinese, then tap' : 'Tap to see what it means'));
   const back = h('section', { class: 'side', inert: true }, ...only([...(fromEnglish ? chinese : meaning), exampleRow(word)]));

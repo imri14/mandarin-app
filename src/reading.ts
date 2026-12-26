@@ -73,7 +73,7 @@ export function lineToRead(line: Answer): { view: HTMLElement; whole: () => void
     // 回 and 家 have their own pinyin, but they are one word.
     const word = words.find((w) => w.isWord && w.from <= at && at + hanzi.length <= w.to);
     at += hanzi.length + after.length;
-    const said = word && hanzi ? [h('span', { 'data-word': word.text }, hanzi)] : inWords(hanzi, { alone: true });
+    const said = word && hanzi ? [h('span', { 'data-word': word.text }, hanzi)] : inWords(hanzi);
     return [h('wbr'), ...(pinyin ? [h('ruby', {}, ...said, h('rt', { lang: 'zh-Latn-pinyin' }, pinyin))] : said), after];
   }));
   const view = h('span', { class: 'to-read' }, text);
