@@ -138,7 +138,7 @@ export function todayScreen(): HTMLElement {
         now.other),
       h('div', { class: 'sheet' },
         ...cardLines(today),
-        !over && open && h('h2', { class: 'length' }, waiting.length ? `${plural(waiting.length, 'step')} ${waiting.length > 1 ? 'wait' : 'waits'}${waiting.every((s) => s.paper) ? ' until you have paper' : ' for later'}` : `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : ''}${left.length > 1 ? ', in any order' : ''}${lesson ? '' : `, ${minutes} min`}`),
+        !over && open && h('h2', { class: 'length' }, waiting.length ? `${plural(waiting.length, 'step')} ${waiting.length > 1 ? 'wait' : 'waits'} for later` : `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : ''}${left.length > 1 ? ', in any order' : ''}${lesson ? '' : `, ${minutes} min`}`),
         !over && h('ol', { class: 'path', 'aria-label': 'Today' }, ...list),
         walkLine(),
         meterLine(),

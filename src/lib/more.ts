@@ -1,5 +1,5 @@
 import { dialogueToday, checkMinutes, CHECK_ROUND, recallMode, tonesText, uncheckedCount, weakText } from './goals';
-import { canTakePhoto, LEAST, wordsToWrite } from './paper';
+import { canWrite, LEAST, onScreen, wordsToWrite } from './paper';
 import { dayRecord, drillsToday, partMinutes } from './plan';
 import { dueCount, isFresh, newWords } from './scheduler';
 import { TONES_PROGRESS } from './tones';
@@ -23,7 +23,7 @@ const WORTH_A_ROUND = 5;
 const GOOD_TONES = 0.8;
 
 /** Everything that helps now, the most useful first. Words come before all else. The last ones always help. */
-function helpful(state: State, today: string, canListen: boolean, canPhoto: boolean): More[] {
+function helpful(state: State, today: string, canListen: boolean, writes: boolean): More[] {
   const more: More[] = [];
   const unchecked = uncheckedCount(state, today);
   if (unchecked) more.push({ part: 'check', title: 'Word check', why: `${count(unchecked, 'word')} ${unchecked === 1 ? 'is' : 'are'} not checked yet`, minutes: checkMinutes(Math.min(unchecked, CHECK_ROUND)) });
@@ -38,8 +38,8 @@ function helpful(state: State, today: string, canListen: boolean, canPhoto: bool
   const unproven = state.days[today]?.done?.weekly ? wordsToProve(state, today).length : 0;
   if (unproven >= WORTH_A_ROUND) more.push({ part: 'weekly', title: 'Weekly word check', why: `${count(unproven, 'known word')} still to check`, minutes: 10 });
   if (weakToday(state, today).length) more.push({ part: 'weak', title: 'Weak words', why: weakText(state, today), minutes: 10 });
-  const page = canPhoto ? wordsToWrite(state, today).length : 0;
-  if (page >= LEAST) more.push({ part: 'paper', title: 'Write by hand', why: `${count(page, 'word')} on paper, then a photo`, minutes: 5 });
+  const page = writes ? wordsToWrite(state, today).length : 0;
+  if (page >= LEAST) more.push({ part: 'paper', title: 'Write by hand', why: `${count(page, 'word')} ${onScreen(state, today, 'paper') ? 'with your finger' : 'on paper or on the screen'}`, minutes: 5 });
 
   const kind = weakestKind(state, drillsToday(state.plan, today));
   if (kind) more.push({ part: 'numbers', title: 'Numbers', why: `You miss these most: ${kind.name}`, minutes: 5 });
@@ -58,9 +58,9 @@ function helpful(state: State, today: string, canListen: boolean, canPhoto: bool
  * The one thing to do with more time. What was done least on top of today comes first, so that it is not always the same.
  * Steps of the day that wait are left out, because they cannot be done now.
  */
-export function moreToday(state: State, today: string, canListen: boolean, canPhoto = canTakePhoto(), waiting: Part[] = []): More {
-  const { more = {}, noPaper } = state.days[today] ?? {};
-  const all = helpful(state, today, canListen, canPhoto && !noPaper);
+export function moreToday(state: State, today: string, canListen: boolean, writes = canWrite(), waiting: Part[] = []): More {
+  const { more = {} } = state.days[today] ?? {};
+  const all = helpful(state, today, canListen, writes);
   const now = all.filter(({ part }) => !waiting.includes(part));
   return (now.length ? now : all).reduce((best, x) => ((more[x.part] ?? 0) < (more[best.part] ?? 0) ? x : best));
 }

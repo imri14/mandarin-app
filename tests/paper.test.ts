@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stepsFor } from '../src/lib/goals';
-import { fromMemory, PAGE, paperTakes, saveWritten, wordsToWrite } from '../src/lib/paper';
-import { finishPart, newPlan } from '../src/lib/plan';
+import { choosePaper, chooseScreen, fromMemory, onScreen, PAGE, paperTakes, saveWritten, wordsToWrite } from '../src/lib/paper';
+import { finishPart, newPlan, PART_MINUTES } from '../src/lib/plan';
 import { parseState } from '../src/lib/store';
 import type { Progress, State } from '../src/lib/types';
 import { stateWith } from './helpers';
@@ -73,7 +73,7 @@ describe('the words to write by hand', () => {
 });
 
 describe('the step', () => {
-  const parts = (state: State, day: string, photo = true) => stepsFor(state, day, true, photo).map((s) => s.part);
+  const parts = (state: State, day: string) => stepsFor(state, day, true, true).map((s) => s.part);
   it('takes turns with numbers and sentences, so that no day gets longer', () => {
     // A week without homework.
     const later = () => {
@@ -81,20 +81,18 @@ describe('the step', () => {
       state.plan!.unit = 1;
       return state;
     };
-    const minutes = (day: string, photo: boolean) => stepsFor(later(), day, true, photo).reduce((n, s) => n + s.minutes * s.need, 0);
     for (const day of ['2026-12-25', '2026-12-26', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09']) {
       const taken = paperTakes(day)!;
       expect(parts(later(), day)).toContain('paper');
       expect(parts(later(), day)).not.toContain(taken);
-      expect(minutes(day, true)).toBe(minutes(day, false));
+      expect(PART_MINUTES.paper).toBe(PART_MINUTES[taken]);
     }
   });
   it('is there next to homework too', () => {
     expect(parts(learner(), MONDAY)).toEqual(expect.arrayContaining(['homework', 'paper']));
   });
-  it('is not there on Sunday, without a camera, or with too few words', () => {
+  it('is not there on Sunday, or with too few words', () => {
     expect(parts(learner(), '2027-01-03')).not.toContain('paper');
-    expect(parts(learner(), MONDAY, false)).not.toContain('paper');
     const beginner = learner();
     beginner.progress = {};
     expect(parts(beginner, MONDAY)).not.toContain('paper');
@@ -104,5 +102,31 @@ describe('the step', () => {
     finishPart(state, 'paper', MONDAY);
     state.progress = {};
     expect(stepsFor(state, MONDAY, true, true).find((s) => s.part === 'paper')).toMatchObject({ have: 1, need: 1 });
+  });
+});
+
+describe('paper or the screen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('stays as it was chosen for the page, and only for the day for homework', () => {
+    vi.stubGlobal('document', {});
+    vi.stubGlobal('location', { protocol: 'https:' });
+    const state = learner();
+    const both = (day: string) => [onScreen(state, day, 'paper'), onScreen(state, day, 'homework')];
+    expect(both(MONDAY)).toEqual([false, false]);
+    chooseScreen(state, MONDAY, 'homework');
+    expect(both(MONDAY)).toEqual([true, true]);
+    expect(both('2026-12-29')).toEqual([false, false]);
+    chooseScreen(state, MONDAY, 'paper');
+    expect(both('2026-12-29')).toEqual([true, false]);
+    expect(parseState(JSON.stringify(state)).finger).toBe(true);
+    choosePaper(state, MONDAY);
+    expect(both(MONDAY)).toEqual([false, false]);
+  });
+  it('is the screen where no photo can be taken', () => {
+    vi.stubGlobal('document', {});
+    vi.stubGlobal('location', { protocol: 'mandarin:' });
+    expect(onScreen(learner(), MONDAY, 'paper')).toBe(true);
+    vi.stubGlobal('phone', { camera: true });
+    expect(onScreen(learner(), MONDAY, 'paper')).toBe(false);
   });
 });

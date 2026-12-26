@@ -3,7 +3,7 @@ import { save, state } from './lib/store';
 import { button, fitted, h, icon, ICONS, svg, zh } from './ui';
 
 /** A character as it is written by hand: the outline of each stroke in order, and the line that the brush follows. */
-interface Drawing {
+export interface Drawing {
   strokes: string[];
   medians: [number, number][][];
 }
@@ -30,15 +30,15 @@ const isWord = (hanzi: string): boolean => [...hanzi].length <= 4 && /^\p{Script
 export const readyToDraw = (words: string[]): Promise<unknown> => Promise.all(words.filter(isWord).flatMap((word) => [...word].map(load)));
 
 /** All of them or none, because two styles in one word look like a mistake. */
-const drawingsOf = (hanzi: string): Drawing[] | null => {
+export const drawingsOf = (hanzi: string): Drawing[] | null => {
   const all = [...hanzi].map((c) => drawings.get(c));
   return all.every((d) => !!d) ? (all as Drawing[]) : null;
 };
 
 /** The data counts from the bottom left, and a drawing from the top left. */
 const PAPER = 'translate(0 900) scale(1 -1)';
-const outline = (d: string, cls = ''): SVGElement => svg('path', { d, class: cls });
-const drawn = (...inside: SVGElement[]): SVGElement => svg('svg', { viewBox: '0 0 1024 1024', 'aria-hidden': 'true' }, svg('g', { transform: PAPER }, ...inside));
+export const outline = (d: string, cls = ''): SVGElement => svg('path', { d, class: cls });
+export const drawn = (...inside: SVGElement[]): SVGElement => svg('svg', { viewBox: '0 0 1024 1024', 'aria-hidden': 'true' }, svg('g', { transform: PAPER }, ...inside));
 
 /** Seconds for one stroke, by its length, and between two of them. That is about as fast as a teacher writes on the board. */
 const secondsFor = (length: number): number => 0.22 + length / 1300;
@@ -77,7 +77,7 @@ function writing(all: Drawing[]): SVGElement[] {
 }
 
 /** A square with a character in the phone's font, or as a drawing. The text stays there for screen readers. */
-const cell = (char: string, drawing?: SVGElement, word?: string): HTMLElement =>
+export const cell = (char: string, drawing?: SVGElement, word?: string): HTMLElement =>
   h('span', { class: 'cell', 'data-word': word }, ...(drawing ? [drawing, h('span', { class: 'visually-hidden' }, char)] : [char]));
 
 /**

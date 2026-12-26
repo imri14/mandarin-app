@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { backToSteps, inOrder, nextStep, putOff, stepsFor } from '../src/lib/goals';
 import { finishHomeworkPart, HOMEWORK, homeworkToday, nextPart, partsOf } from '../src/lib/homework';
 import { moreToday, noteMore } from '../src/lib/more';
-import { dayRecord, finishPart, newPlan } from '../src/lib/plan';
+import { chooseScreen } from '../src/lib/paper';
+import { finishPart, newPlan } from '../src/lib/plan';
 import { updateProgress } from '../src/lib/scheduler';
 import { parseState } from '../src/lib/store';
 import type { Part, State } from '../src/lib/types';
@@ -93,23 +94,20 @@ describe('what to do with more time', () => {
     state.words = [];
     expect(more(state).part).toBe('dialogue');
   });
-  it('suggests writing by hand only where a photo can be taken', () => {
+  it('suggests writing by hand', () => {
     const state = known();
-    const all = (photo: boolean) => {
-      const seen = new Set<Part>();
-      for (let i = 0; i < 12; i++) {
-        const { part } = moreToday(state, MONDAY, true, photo);
-        seen.add(part);
-        noteMore(state, part, MONDAY);
-      }
-      return seen;
-    };
-    expect(all(false)).not.toContain('paper');
-    expect(all(true)).toContain('paper');
+    const seen = new Set<Part>();
+    for (let i = 0; i < 12; i++) {
+      const { part } = moreToday(state, MONDAY, true, true);
+      seen.add(part);
+      noteMore(state, part, MONDAY);
+    }
+    expect(seen).toContain('paper');
   });
 });
 
 describe('when nothing that is left can be done now', () => {
+  afterEach(() => vi.unstubAllGlobals());
   const FRIDAY = '2027-01-01';
   /** A day with a page to write, as after some days with the app. */
   function begun(): State {
@@ -136,45 +134,26 @@ describe('when nothing that is left can be done now', () => {
     backToSteps(state, MONDAY);
     expect(next(state, MONDAY)).toBe(left[0]);
   });
-  it('goes on with the homework that needs no paper', () => {
+  it('knows the parts of homework that were done in another order, on a day without paper', () => {
     const state = begun();
     const homework = homeworkToday(state, MONDAY)!;
-    dayRecord(state, MONDAY).noPaper = true;
-    expect(nextPart(state, homework, MONDAY)).toBe('questions');
-    // Only this day is without paper.
-    expect(nextPart(state, homework, '2026-12-29')).toBe('copy');
-    expect(steps(state, MONDAY).find((s) => s.part === 'homework')!.paper).toBeUndefined();
-    for (const part of ['questions', 'read', 'talk']) {
-      expect(nextPart(state, homework, MONDAY)).toBe(part);
-      finishHomeworkPart(state, homework, MONDAY);
-    }
-    expect(nextPart(state, homework, MONDAY)).toBe('copy');
-    finishOthers(state, MONDAY, ['homework', 'paper']);
-    expect(steps(state, MONDAY).find((s) => s.part === 'homework')!.paper).toBe(true);
-    expect(next(state, MONDAY)).toBeUndefined();
-    expect(moreToday(state, MONDAY, true, true, ['homework', 'paper']).part).not.toBe('paper');
-    // The next day it is there again, and it is all that is left.
-    expect(nextPart(state, homework, '2026-12-29')).toBe('copy');
-    finishHomeworkPart(state, homework, '2026-12-29');
-    expect(nextPart(state, homework, '2026-12-29')).toBeUndefined();
-    expect(state.plan!.homeworkParts).toEqual({ [homework.id]: ['questions', 'read', 'talk', 'copy'] });
+    state.plan!.homework = { [homework.id]: [TODAY, TODAY] };
+    state.plan!.homeworkParts = { [homework.id]: ['questions', 'read'] };
+    expect(nextPart(state, homework)).toBe('copy');
+    finishHomeworkPart(state, homework, MONDAY);
+    expect(nextPart(state, homework)).toBe('talk');
     expect(parseState(JSON.stringify(state)).plan).toEqual(state.plan);
   });
-  it('knows the parts of homework that was begun before they could be in any order', () => {
+  it('has something to write also without paper', () => {
+    // A phone that can take a photo.
+    vi.stubGlobal('document', {});
+    vi.stubGlobal('location', { protocol: 'https:' });
     const state = begun();
-    const homework = homeworkToday(state, MONDAY)!;
-    state.plan!.homework = { [homework.id]: [TODAY] };
-    dayRecord(state, MONDAY).noPaper = true;
-    expect(nextPart(state, homework, MONDAY)).toBe('questions');
-    finishHomeworkPart(state, homework, MONDAY);
-    expect(nextPart(state, homework)).toBe('read');
-  });
-  it('keeps the page for later without paper', () => {
-    const state = known();
-    expect(steps(state, FRIDAY).map((s) => s.part)).toContain('paper');
     finishOthers(state, FRIDAY, ['paper']);
+    const what = () => steps(state, FRIDAY).find((s) => s.part === 'paper')!.what;
+    expect(what()).toBe('6 words on paper or on the screen');
+    chooseScreen(state, FRIDAY, 'paper');
     expect(next(state, FRIDAY)).toBe('paper');
-    dayRecord(state, FRIDAY).noPaper = true;
-    expect(next(state, FRIDAY)).toBeUndefined();
+    expect(what()).toBe('6 words with your finger');
   });
 });

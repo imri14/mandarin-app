@@ -1,9 +1,9 @@
 import { app, go, leave, startSession } from '../app';
 import { big, readyToDraw } from '../characters';
-import { credit, finish, noPaperButton, todayText } from '../flow';
+import { credit, finish, todayText } from '../flow';
 import { dayOf, shortDate } from '../lib/dates';
 import { answersToTalk, HOMEWORK, homeworkPicks, homeworkToday, lastDay, linesToRead, nextPart, partsLeft, partsOf, talkAnswers, talkQuestions, wordsToCopy, type Homework } from '../lib/homework';
-import { canTakePhoto } from '../lib/paper';
+import { canTakePhoto, onScreen } from '../lib/paper';
 import type { Line } from '../lib/plan';
 import { canRecord, loadRecording, saveRecording } from '../lib/recorder';
 import { speak } from '../lib/speech';
@@ -14,6 +14,7 @@ import { dropRest, keepRest, restOf } from '../rounds';
 import { stage } from '../stage';
 import { button, h, py, speakerButton, zh, type Child } from '../ui';
 import { card } from './answers';
+import { fingerWords, screenButton } from './finger';
 import { canBeRead, photoPage, savePage } from './photo';
 import { heardAnswers, sayIt } from './hear';
 import { player, take } from './take';
@@ -25,7 +26,10 @@ const TALK_SECONDS = 45;
 /** The tutor asks for each word three times. */
 const COPIES = 3;
 
-/** One card after the other, and after words that were written, a photo of them. Then this part of the homework is done. */
+/**
+ * One card after the other. Words to write end with a photo of the page, or they are written on the screen.
+ * Then this part of the homework is done.
+ */
 function cards(list: ((next: HTMLButtonElement) => Child[])[], line: string, written?: Word[]): HTMLElement {
   const today = todayText();
   const photo = canTakePhoto() ? written : undefined;
@@ -35,7 +39,7 @@ function cards(list: ((next: HTMLButtonElement) => Child[])[], line: string, wri
     dropRest('homework', today);
     finish('homework', line);
   };
-  const askForPhoto = photo && photoPage({
+  const makePhotoPage = () => photo && photoPage({
     words: photo,
     times: COPIES,
     optional: true,
@@ -48,15 +52,33 @@ function cards(list: ((next: HTMLButtonElement) => Child[])[], line: string, wri
       end(results ? `${canBeRead(results)} ${line}` : line);
     },
   });
+  let askForPhoto: ReturnType<typeof makePhotoPage>;
+  /** Left in the middle, it goes on from here. */
+  const keep = (at: number) => at && keepRest('homework', today, { queue: [], total, finished: at, results: [], taught: [] });
+  const onTheScreen = written && fingerWords({
+    words: written,
+    today,
+    times: () => COPIES,
+    memory: () => false,
+    looked: () => true,
+    show(at, view) {
+      keep(at);
+      progress(at, list.length);
+      show(view);
+    },
+    onPaper: () => open(0),
+    done: (result) => end(`${result} ${line}`),
+  });
   const open = (at: number): void => {
     const make = list[at];
+    if (make && onTheScreen && onScreen(state, today, 'homework')) return onTheScreen(at);
+    askForPhoto ??= makePhotoPage();
     if (!make && !askForPhoto) return end(line);
-    // Left in the middle, it goes on from here.
-    if (at) keepRest('homework', today, { queue: [], total, finished: at, results: [], taught: [] });
+    keep(at);
     if (!make) return askForPhoto!();
     progress(at, total);
     const next = button(at + 1 < total ? 'Next' : 'Done', () => open(at + 1), 'primary next');
-    show(h('div', { class: 'tap' }, ...make(next), h('div', { class: 'onward' }, next, written && noPaperButton())));
+    show(h('div', { class: 'tap' }, ...make(next), h('div', { class: 'onward' }, next, written && screenButton('homework', () => open(at)))));
   };
   open(restOf('homework', today)?.finished ?? 0);
   return view;
@@ -136,7 +158,7 @@ export function homeworkScreen(): HTMLElement {
   const today = todayText();
   const homework = HOMEWORK.find((x) => x.id === app.homework) ?? homeworkToday(state, today);
   app.homework = null;
-  const part = homework ? nextPart(state, homework, today) ?? 'talk' : 'questions';
+  const part = homework ? nextPart(state, homework) ?? 'talk' : 'questions';
   if (!homework || part === 'questions') {
     queueMicrotask(() => go('today'));
     return h('div');

@@ -8,7 +8,7 @@ It is a static site with no accounts and no server. Words, progress and recordin
 
 The app takes you through one month, from Monday 28 December 2026 to 27 January 2027, with a warm-up before it and a look back after it. Whoever opens it later starts on that day.
 
-**Today** shows the steps of the day and one button. The app decides what comes next, so nobody has to choose. For another order, tap a step in the list, or **Do another first** to put one off when it does not fit now, such as talking on a bus. It moves to the end of the list. A step for paper has **I have no paper now** instead, which also moves the part of the homework that is written by hand. When everything that is left has to wait, the app names other practice, the most useful first. Words come first, and get most of the time:
+**Today** shows the steps of the day and one button. The app decides what comes next, so nobody has to choose. For another order, tap a step in the list, or **Do another first** to put one off when it does not fit now, such as talking on a bus. It moves to the end of the list. Nothing needs paper, because words can be written on the screen too. When everything that is left has to wait, the app names other practice, the most useful first. Words come first, and get most of the time:
 
 | Step | Minutes | What |
 |---|---|---|
@@ -163,9 +163,11 @@ npm run build
 
 ## Writing by hand
 
-The step **Write by hand** names six words, one after the other. They are written on paper, and then the app reads a photo of the page. A word that could be read comes from memory the next time, after 2, 5, 12, 30 and 60 days. One that could not is shown again the next day.
+The step **Write by hand** names six words, one after the other. They are written on paper, or with the finger on the screen. A word that could be read comes from memory the next time, after 2, 5, 12, 30 and 60 days. One that could not is shown again the next day.
 
-The photo stays on the phone. Two small models in `public/audio/reader` read it, with [ONNX Runtime Web](https://onnxruntime.ai): one finds the lines, the other reads each of them. `src/reader.ts` runs them, and `src/lib/reader` has the parts that can be tested without a photo. Single characters under each other look like one line from top to bottom to the finder, so the app cuts such a column into as many lines as fit the words best. A character is only called wrong if it looks like another one twice, once in its word and once alone. If the reader is not sure, the app says so.
+**On the screen**, a new word is written twice: first over its pale form, then without it. Every stroke is checked when the finger goes up, by its place, its form, its direction and its length. A stroke that comes too early, or from the wrong end, does not count, and the app says why. After two mistakes the stroke is shown. A word that needed help is written once more and comes back the next day. The app stays with the screen until **Write on paper** is tapped. Homework begins on paper every day, because the tutor may want to see it. `src/lib/strokes.ts` compares the strokes, and `src/pad.ts` is the square. The strokes come from [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data).
+
+**On paper**, the app reads a photo of the page. The photo stays on the phone. Two small models in `public/audio/reader` read it, with [ONNX Runtime Web](https://onnxruntime.ai): one finds the lines, the other reads each of them. `src/reader.ts` runs them, and `src/lib/reader` has the parts that can be tested without a photo. Single characters under each other look like one line from top to bottom to the finder, so the app cuts such a column into as many lines as fit the words best. A character is only called wrong if it looks like another one twice, once in its word and once alone. If the reader is not sure, the app says so.
 
 The words to copy in the homework end with such a photo too. There each word is on the page three times, and the app says which of the three looks wrong. It goes on without a photo as well.
 

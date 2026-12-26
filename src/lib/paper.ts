@@ -1,5 +1,5 @@
 import { addDays } from './dates';
-import { weekday } from './plan';
+import { dayRecord, weekday } from './plan';
 import { isFresh } from './scheduler';
 import type { State, Word, Written } from './types';
 import { knowsWell, levelOf } from './wordCheck';
@@ -55,9 +55,27 @@ export function saveWritten(state: State, word: Word, today: string, right: bool
 /** What the page takes the place of, so that the day does not get longer. Sunday is only for words. */
 export const paperTakes = (today: string): 'numbers' | 'write' | null => (weekday(today) === 7 ? null : weekday(today) % 2 ? 'numbers' : 'write');
 
+/** Words can be written wherever there is a screen. */
+export const canWrite = (): boolean => typeof document !== 'undefined';
+
 /**
  * Whether a photo can be taken here. The iPhone app closes at once if a page asks for the camera without the text that
  * Apple wants, and its first versions did not have it. Those with the text say so.
  */
 export const canTakePhoto = (): boolean =>
-  typeof document !== 'undefined' && (location.protocol !== 'mandarin:' || !!(globalThis as { phone?: { camera?: boolean } }).phone?.camera);
+  canWrite() && (location.protocol !== 'mandarin:' || !!(globalThis as { phone?: { camera?: boolean } }).phone?.camera);
+
+/**
+ * Whether words are written with the finger on the screen, and not on paper. Write by hand stays the way it was chosen
+ * last. Homework is for the tutor, so without paper it changes only for the day.
+ */
+export const onScreen = (state: State, today: string, part: 'paper' | 'homework'): boolean =>
+  !!state.days[today]?.noPaper || (part === 'paper' && (!!state.finger || !canTakePhoto()));
+export function chooseScreen(state: State, today: string, part: 'paper' | 'homework'): void {
+  dayRecord(state, today).noPaper = true;
+  if (part === 'paper') state.finger = true;
+}
+export function choosePaper(state: State, today: string): void {
+  delete dayRecord(state, today).noPaper;
+  delete state.finger;
+}

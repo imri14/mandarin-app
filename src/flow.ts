@@ -81,7 +81,7 @@ export function startPart(part: Part, more = false): void {
   const homework = part === 'homework' && homeworkToday(state, today);
   // The questions of the homework are a round like any other. The rest of it has a screen of its own.
   if (part === 'weak') return startWeak(today);
-  const round = homework && nextPart(state, homework, today) === 'questions' ? () => homeworkPicks(homework) : ROUNDS[part];
+  const round = homework && nextPart(state, homework) === 'questions' ? () => homeworkPicks(homework) : ROUNDS[part];
   if (!round) return go(part === 'dialogue' ? 'listen' : ['homework', 'check', 'record', 'weak', 'paper'].includes(part) ? part : 'today');
   const rest = restOf(part, today);
   startSession(rest ? [] : round(today, canSpeak()), part, lookOf(part, today).colour, rest);
@@ -93,8 +93,6 @@ export function credit(part: Part, times = 1): void {
   const homework = part === 'homework' && times > 0 && homeworkToday(state, today);
   const day = dayRecord(state, today);
   const { conversation } = day;
-  // Whoever wrote on paper has some.
-  if (part === 'paper' || (homework && nextPart(state, homework, today) === 'copy')) delete day.noPaper;
   if (homework) finishHomeworkPart(state, homework, today);
   // Time goes on, so what did not fit before may fit now. Other practice in between changes nothing.
   if (part !== app.more && part !== 'extra' && part !== 'cards' && part !== 'study') delete day.waiting;
@@ -129,38 +127,16 @@ export function dayView(today: string, after?: Part): DayView {
   return { steps, next, waiting: next ? [] : openSteps(steps) };
 }
 
-/** For when this step cannot be done now, such as talking on the bus. It moves to the end of the list. */
-function doLater(step: Step): void {
-  putOff(state, step.part, todayText());
-  save();
-}
-/** Without paper, everything that needs it waits, also a part of the homework. */
-function withoutPaper(): void {
-  const today = todayText();
-  dayRecord(state, today).noPaper = true;
-  for (const s of dayView(today).steps) if (s.paper && !stepDone(s)) putOff(state, s.part, today);
-  save();
-}
-/** The second button of a step, for when it cannot be done now. */
+/** The second button of a step, for when it cannot be done now, such as talking on the bus. It moves to the end of the list. */
 export const notNow = (step: Step, then: () => void, cls: string): HTMLButtonElement =>
-  step.paper
-    ? button('I have no paper now', () => {
-        withoutPaper();
-        then();
-      }, cls)
-    : button('Do another first', () => {
-        doLater(step);
-        then();
-      }, cls);
-/** The same on a screen where something is written on paper. Today shows what to do instead. */
-export const noPaperButton = (): HTMLButtonElement =>
-  button('I have no paper now', () => {
-    withoutPaper();
-    leave();
-  }, 'quiet');
+  button('Do another first', () => {
+    putOff(state, step.part, todayText());
+    save();
+    then();
+  }, cls);
 /** For when the steps that waited can be done after all. */
 export const goBack = (then: () => void, cls: string): HTMLButtonElement =>
-  button(dayRecord(state, todayText()).noPaper ? 'I have paper now' : 'Back to my steps', () => {
+  button('Back to my steps', () => {
     backToSteps(state, todayText());
     save();
     then();

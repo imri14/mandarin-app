@@ -1,7 +1,7 @@
 import { go, leave } from '../app';
 import { readyToDraw } from '../characters';
-import { finish, noPaperButton, todayText } from '../flow';
-import { fromMemory, wordsToWrite } from '../lib/paper';
+import { finish, todayText } from '../flow';
+import { fromMemory, onScreen, wordsToWrite } from '../lib/paper';
 import { state } from '../lib/store';
 import type { Word } from '../lib/types';
 import { showMeanings } from '../lib/words';
@@ -10,6 +10,7 @@ import { dropRest, keepRest, restOf } from '../rounds';
 import { stage } from '../stage';
 import { button, h, py, speakerButton, type Child } from '../ui';
 import { card } from './answers';
+import { fingerWords, screenButton } from './finger';
 import { canBeRead, photoPage, savePage } from './photo';
 
 /** A word that went well the last time. Its characters come only when they are asked for. */
@@ -26,8 +27,8 @@ function memoryCard(word: Word, looked: () => void): HTMLElement {
 }
 
 /**
- * Some words to write by hand, one card after the other, and then a photo of the page. The app reads it and says
- * which words can be read, and what the others look like.
+ * Some words to write by hand, one after the other. On paper there is a photo of the page at the end, and the app says
+ * which words can be read and what the others look like. On the screen it checks every stroke.
  */
 export function paperScreen(): HTMLElement {
   const today = todayText();
@@ -58,15 +59,21 @@ export function paperScreen(): HTMLElement {
     finish('paper', line);
   };
 
-  function open(at: number): void {
+  const memory = (word: Word) => fromMemory(state, word) && !looked.has(word.id);
+
+  let askForPhoto: ReturnType<typeof photoPage> | undefined;
+  function onPaper(at: number): void {
     const word = words[at];
+    askForPhoto ??= makePhotoPage();
     if (at) keep(at);
     if (!word) return askForPhoto();
-    const memory = fromMemory(state, word) && !looked.has(word.id);
-    page(at, memory ? memoryCard(word, () => looked.add(word.id)) : card(word, 'Write it on paper, on a new line'), h('div', { class: 'onward' }, button('Next', () => open(at + 1), 'primary next'), noPaperButton()));
+    page(at, memory(word) ? memoryCard(word, () => looked.add(word.id)) : card(word, 'Write it on paper, on a new line'), h('div', { class: 'onward' },
+      button('Next', () => onPaper(at + 1), 'primary next'),
+      screenButton('paper', () => open(at))));
   }
 
-  const askForPhoto = photoPage({
+  /** What reads the photo is large, so it is only loaded for paper. */
+  const makePhotoPage = () => photoPage({
     words,
     show: (last, ...content) => page(last ? total : words.length, ...content),
     done(results) {
@@ -74,6 +81,20 @@ export function paperScreen(): HTMLElement {
       end(results ? canBeRead(results) : 'Your page is done.');
     },
   });
+
+  const onTheScreen = fingerWords({
+    words, today, memory,
+    times: (word) => (memory(word) ? 1 : 2),
+    looked: (word) => looked.has(word.id),
+    show(at, view) {
+      if (at) keep(at);
+      progress(at, words.length);
+      show(view);
+    },
+    onPaper: () => open(0),
+    done: end,
+  });
+  const open = (at: number): void => (at < words.length && onScreen(state, today, 'paper') ? onTheScreen(at) : onPaper(at));
 
   open(Math.min(rest?.finished ?? 0, words.length));
   return view;

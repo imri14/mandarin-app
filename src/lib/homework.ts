@@ -39,11 +39,10 @@ function finishedParts(state: State, homework: Homework): string[] {
   const parts = state.plan?.homeworkParts?.[homework.id];
   return parts?.length === count ? parts : partsOf(homework).slice(0, count);
 }
-/** The first part that is open. On a day without paper, copying words comes after everything else. */
-export function nextPart(state: State, homework: Homework, today?: string): HomeworkPart | undefined {
+/** The first part that is open. */
+export function nextPart(state: State, homework: Homework): HomeworkPart | undefined {
   const done = finishedParts(state, homework);
-  const open = partsOf(homework).filter((part) => !done.includes(part));
-  return (today && state.days[today]?.noPaper && open.find((part) => part !== 'copy')) || open[0];
+  return partsOf(homework).find((part) => !done.includes(part));
 }
 export const lastDay = (state: State, homework: Homework): string | undefined => finished(state, homework).at(-1);
 export const partsLeft = (state: State, homework: Homework): number => partsOf(homework).length - finished(state, homework).length;
@@ -57,7 +56,7 @@ export const homeworkToday = (state: State, today: string): Homework | undefined
   homeworkOfWeek(state).find((x) => nextPart(state, x) || lastDay(state, x) === today);
 
 export function finishHomeworkPart(state: State, homework: Homework, today: string): void {
-  const part = nextPart(state, homework, today);
+  const part = nextPart(state, homework);
   if (!part) return;
   const plan = state.plan!;
   plan.homeworkParts = { ...plan.homeworkParts, [homework.id]: [...finishedParts(state, homework), part] };

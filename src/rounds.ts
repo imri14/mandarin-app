@@ -21,7 +21,7 @@ type Rounds = Record<string, Rest>;
 function nameOf(part: Part, today: string): string {
   if (part !== 'homework') return part;
   const homework = homeworkToday(state, today);
-  return homework ? `homework ${homework.id} ${nextPart(state, homework, today)}` : part;
+  return homework ? `homework ${homework.id} ${nextPart(state, homework)}` : part;
 }
 
 function read(today: string): Rounds {

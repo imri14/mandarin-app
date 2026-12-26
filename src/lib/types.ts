@@ -181,7 +181,7 @@ export interface Day {
   later?: Part[];
   /** Those that were put off since the last finished one. Once these are all that is left, the day waits. */
   waiting?: Part[];
-  /** There is no paper at hand, so what needs it waits. */
+  /** There is no paper at hand, so words are written with the finger on the screen. */
   noPaper?: boolean;
   /** How often each thing was done on top of the day. */
   more?: Partial<Record<Part, number>>;
@@ -246,6 +246,8 @@ export interface State {
   writing?: number;
   /** How fast the voice talks in listening exercises: 0.75 is slow. Missing until it is changed. */
   voice?: number;
+  /** Write by hand was done with the finger on the screen the last time. */
+  finger?: boolean;
   /** How often a word is said in Just listen. Missing until it is changed. */
   repeat?: number;
   /** The time of the daily reminder in the iPhone app, such as 19:00, or "off". Missing until it is changed. */
