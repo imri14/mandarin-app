@@ -38,11 +38,23 @@ describe('listening without the hands', () => {
     const [first] = stops([words[2]!]);
     expect(first!.line).toMatchObject({ hanzi: expect.stringContaining('忙') });
     expect(first!.pieces.filter((p) => typeof p === 'string')).toEqual([
-      app.wordSound(words[2]!), app.englishSound('busy'), app.wordSound(words[2]!),
+      app.wordSound(words[2]!), app.wordSound(words[2]!), app.englishSound('busy'), app.wordSound(words[2]!),
       app.sentenceSound(first!.line!.hanzi), app.englishSound(first!.line!.english), app.sentenceSound(first!.line!.hanzi),
     ]);
     for (const w of app.state.words.slice(0, 2)) app.state.progress[w.id] = learned(1);
     expect(stops([words[2]!])[0]!.line).toBeNull();
+  });
+
+  it('says the word as often as the learner wants, before and after its meaning', () => {
+    const words = know(WORDS);
+    const said = (repeat?: number) => {
+      app.state.repeat = repeat;
+      const pieces = stops([words[0]!])[0]!.pieces.filter((p) => typeof p === 'string');
+      const [sound, means] = [app.wordSound(words[0]!), app.englishSound('I')];
+      return pieces.map((p) => (p === sound ? 'w' : p === means ? 'm' : '')).join('');
+    };
+    expect([undefined, 1, 2, 3, 6].map(said)).toEqual(['wwmw', 'wm', 'wmw', 'wwmw', 'wwwmwww']);
+    delete app.state.repeat;
   });
 
   it('asks each group once more in short', () => {

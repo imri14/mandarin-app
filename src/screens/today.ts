@@ -61,6 +61,9 @@ function cardLines(today: string): Child[] {
   ];
 }
 
+/** Set by the build, see vite.config.ts. */
+declare const VERSION: number;
+
 /** The day as a list. The app knows what comes next, so one button is enough. Whoever wants another step first taps it, or puts this one off. */
 export function todayScreen(): HTMLElement {
   const today = todayText();
@@ -125,6 +128,7 @@ export function todayScreen(): HTMLElement {
     view.replaceChildren(
       h('section', { class: 'banner' },
         now.picture,
+        VERSION > 0 && h('p', { class: 'version' }, `Version ${VERSION}`),
         h('header', { class: 'top' },
           dateLine(today),
           h('a', { href: '#plan', class: 'flowers', 'aria-label': `Your month and your words. ${plural(flowersSoFar(state), 'red flower')} so far` }, flower(), String(flowersSoFar(state)))),

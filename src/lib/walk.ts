@@ -36,6 +36,12 @@ export type Piece = string | number;
 /** Time to remember what the word means, before the English comes. */
 const THINK = 1.7;
 const THINK_AGAIN = 2.4;
+/** Between a word and the same word again. */
+const BETWEEN = 0.9;
+
+/** How often a word is said around its meaning, by choice of the learner. */
+export const MOST_TIMES = 9;
+export const timesSaid = (state: State): number => state.repeat ?? 3;
 
 export interface Stop {
   word: Word;
@@ -71,8 +77,11 @@ function stopFor(state: State, word: Word): { full: Stop; again: Stop } | null {
   const found = exampleFor(state, word);
   const [said, english] = found ? [sentenceSound(found.hanzi), englishSound(inEnglish(found.english))] : [];
   const line = said && english ? found : null;
+  // One half before the meaning and the other half after it, with the odd one before.
+  const times = timesSaid(state);
+  const saying = (n: number): Piece[] => Array.from({ length: n }, (_, i): Piece[] => (i ? [BETWEEN, sound] : [sound])).flat();
   return {
-    full: { word, line, pieces: [sound, THINK, ...means, 0.7, sound, ...(line ? [1, said!, 0.9, english!, 0.7, said!] : []), 1.6] },
+    full: { word, line, pieces: [...saying(Math.ceil(times / 2)), THINK, ...means, ...(times > 1 ? [0.7, ...saying(Math.floor(times / 2))] : []), ...(line ? [1, said!, 0.9, english!, 0.7, said!] : []), 1.6] },
     again: { word, line: null, pieces: [sound, THINK_AGAIN, ...means, 1.2] },
   };
 }

@@ -97,6 +97,7 @@ export const ICONS = {
   next: 'M9.5 6l6 6-6 6',
   back: 'M14.5 6l-6 6 6 6',
   plus: 'M12 5.5v13M5.5 12h13',
+  minus: 'M5.5 12h13',
   star: 'M12 4l2.3 4.9 5.2.7-3.8 3.7.9 5.3L12 16.1l-4.6 2.5.9-5.3L4.5 9.6l5.2-.7z',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   play: 'M8 5.5v13l10.5-6.5z',

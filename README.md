@@ -48,6 +48,7 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 
 **Just listen**, below the list, is for a walk or the car. After one tap the app says a word, leaves time to remember it, says what it means, and then a short sentence with its English. After every five words it asks them once more in short. The app picks the words: weak ones first, then those that were learned lately, and those that were already played today last.
 
+- Each word is said three times, two of them before its meaning. − and + change that, from once to nine times, and the word that is played begins again.
 - It goes on with the phone locked, because all of it is one long MP3 of about 20 minutes, which then begins again. A locked iPhone goes on with a sound but does not start another one.
 - The buttons on the locked screen and on headphones stop it, and skip a word.
 - Its minutes count as practice of the day, but not for the flower, and it changes nothing in the progress of a word.

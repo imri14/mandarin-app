@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -67,6 +68,16 @@ function fileList(): Plugin {
   };
 }
 
+/** The number of commits, so it grows by itself with every change. Zero if the history is not there. */
+function version(): number {
+  const git = (...what: string[]) => execFileSync('git', what, { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  try {
+    return git('rev-parse', '--is-shallow-repository') === 'true' ? 0 : Number(git('rev-list', '--count', 'HEAD'));
+  } catch {
+    return 0;
+  }
+}
+
 // A relative base lets the same build work on Netlify and under /repo-name/ on GitHub Pages.
 // The two font files are small enough to go inside the styles, so letters never change while loading.
-export default defineConfig({ base: './', build: { assetsInlineLimit: 100_000 }, plugins: [strokes(), readerEngine(), fileList()] });
+export default defineConfig({ base: './', define: { VERSION: version() }, build: { assetsInlineLimit: 100_000 }, plugins: [strokes(), readerEngine(), fileList()] });
