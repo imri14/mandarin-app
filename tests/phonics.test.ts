@@ -101,7 +101,7 @@ describe('the lesson of the day', () => {
     const state = expert();
     expect(stepsFor(state, MONDAY, true).find((s) => s.part === 'listening')!.what).toBe('Today’s sound: b or p');
     expect(stepsFor(state, MONDAY, false).find((s) => s.title === 'Meanings')!.what).not.toContain('sound');
-    state.days[MONDAY] = { answered: 0, correct: 0, more: { weak: 1, session: 1, paper: 1, numbers: 1, weekly: 1, check: 1 } };
+    state.days[MONDAY] = { answered: 0, correct: 0, more: { weak: 1, session: 1, paper: 1, numbers: 1, weekly: 1, check: 1 }, done: { free: 18 } };
     expect(moreToday(state, MONDAY, true, false)).toMatchObject({ part: 'listening', why: 'A short lesson on a new sound: b or p' });
   });
 });

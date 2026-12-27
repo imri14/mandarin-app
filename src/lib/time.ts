@@ -41,6 +41,15 @@ export function sayTime(seconds: number): string {
 /** With lessons, and with about 30 hours from before the app. */
 export const hoursSoFar = (state: State): number => 30 + Object.values(state.days).reduce((n, d) => n + secondsOf(d) + 60 * lessonMinutes(d), 0) / 3600;
 
+/** How much of the time that the plan has for a day is done. */
+export function dayTime(state: State, today: string): { full: boolean; text: string } {
+  const seconds = secondsOf(state.days[today]);
+  const { minutes } = state.plan!;
+  const goal = minutes === 60 ? 'your hour' : `your ${minutes} minutes`;
+  const full = seconds >= 60 * minutes;
+  return { full, text: full ? `${sayTime(seconds)} today, so ${goal} ${minutes === 60 ? 'is' : 'are'} full` : `${sayTime(seconds)} of ${goal} so far` };
+}
+
 export interface TimeOfDay {
   day: string;
   seconds: number;

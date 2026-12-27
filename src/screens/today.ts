@@ -1,14 +1,18 @@
 import { app, go } from '../app';
-import { begun, credit, dayName, dayView, flowerAfter, goBack, minutesLeft, moreNow, notNow, startPart, todayText } from '../flow';
+import { begun, credit, dayName, dayView, flowerAfter, freeNow, goBack, minutesLeft, moreNow, notNow, startPart, todayText } from '../flow';
 import { cardsNow, MINUTES, SET } from '../lib/cards';
 import { toDate } from '../lib/dates';
 import { startsIn, stepDone, stepMinutes, type Step } from '../lib/goals';
+import type { More } from '../lib/more';
 import { dayCounts, dayRecord, flowersSoFar, MONTH_DAYS, phase, weekday } from '../lib/plan';
 import { canSpeak, speak } from '../lib/speech';
 import { state } from '../lib/store';
+import { dayTime } from '../lib/time';
 import { monthDayWays, weekdayWays } from '../lib/timesAndDates';
+import type { Part } from '../lib/types';
 import { unsureWords } from '../lib/weak';
 import { flower, glyph, lookOf, paint, tile } from '../look';
+import { restOf } from '../rounds';
 import { button, h, icon, ICONS, plural, SPEAKER, type Child } from '../ui';
 import { meterLine } from './meter';
 import { walkLine } from './walk';
@@ -46,18 +50,19 @@ function backupLine(today: string): HTMLElement | null {
   return h('p', { class: 'aside' }, h('span', {}, 'No backup for two weeks.'), button('Save one', () => go('settings'), 'small'));
 }
 
-/** Always one tap away, for a few minutes at any time of the day: new words, and those that are not known for sure. */
-function cardLines(today: string): Child[] {
-  const line = (part: 'cards' | 'study', screen: string, title: string, about: string) => {
+/** Always one tap away, for as long as they like at any time of the day: practice from the weak points, new words, and those that are not known for sure. */
+function freeLines(today: string, free: More | null): Child[] {
+  const line = (part: Part, title: string, about: string, open: () => void) => {
     const look = lookOf(part, today);
-    return h('button', { type: 'button', class: `quick hue ${look.colour}`, onclick: () => go(screen) },
+    return h('button', { type: 'button', class: `quick hue ${look.colour}`, onclick: open },
       tile(look), h('span', {}, h('strong', {}, title), h('span', { class: 'muted' }, about)), icon(ICONS.next));
   };
   const fresh = cardsNow(state, today).length;
   const unsure = unsureWords(state).length;
   return [
-    fresh > 0 && line('cards', 'cards', 'Learn new words', `${fresh} flashcards, ${MINUTES} min`),
-    unsure > 0 && line('study', 'unsure', 'Words you don’t know 100%', `${plural(unsure, 'word')}${unsure > SET ? `, ${SET} at a time` : ''}`),
+    free && line('free', free.title, restOf('free', today) ? 'Go on where you stopped' : `As long as you like. Now: ${free.brief}`, () => startPart('free')),
+    fresh > 0 && line('cards', 'Learn new words', `${fresh} flashcards, ${MINUTES} min`, () => go('cards')),
+    unsure > 0 && line('study', 'Words you don’t know 100%', `${plural(unsure, 'word')}${unsure > SET ? `, ${SET} at a time` : ''}`, () => go('unsure')),
   ];
 }
 
@@ -80,9 +85,9 @@ export function todayScreen(): HTMLElement {
 
     /** One useful thing, for when everything is done or has to wait. */
     const onTop = (): Now => {
-      const { part, title, why, minutes } = moreNow(today);
+      const { part, title, why, brief = why, minutes } = moreNow(today);
       if (waiting.length) return { title, line: `${why}.`, picture: glyph(lookOf(part, today).char), button: button(`Start · ${minutes} min`, () => startPart(part, true)), other: goBack(draw, 'other') };
-      return { title: `${dayName(today)} done`, line: `More time? ${why}.`, picture: flower(), button: button(`${title} · ${minutes} min`, () => startPart(part, true)) };
+      return { title: `${dayName(today)} done`, line: `${dayTime(state, today).text}. Next: ${brief}.`, picture: flower(), button: button(`${part === 'free' ? 'Keep practising' : title} · ${minutes} min`, () => startPart(part, true)) };
     };
     const now: Now = over
       ? { title: 'Your month is over', line: 'See how it went. Then the next one starts.', picture: glyph('月'), button: button('Look back', () => go('lookback')) }
@@ -137,7 +142,8 @@ export function todayScreen(): HTMLElement {
         now.button,
         now.other),
       h('div', { class: 'sheet' },
-        ...cardLines(today),
+        // When the colour field has it already, it is not here a second time.
+        ...freeLines(today, !over && !next && moreNow(today).part === 'free' ? null : freeNow(today)),
         !over && open && h('h2', { class: 'length' }, waiting.length ? `${plural(waiting.length, 'step')} ${waiting.length > 1 ? 'wait' : 'waits'} for later` : `${plural(left.length, 'step')}${left.length < own.length ? ' left' : ''}${lesson ? ' and your lesson' : ''}${left.length > 1 ? ', in any order' : ''}${lesson ? '' : `, ${minutes} min`}`),
         !over && h('ol', { class: 'path', 'aria-label': 'Today' }, ...list),
         walkLine(),

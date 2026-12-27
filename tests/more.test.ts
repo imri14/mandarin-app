@@ -70,26 +70,33 @@ describe('the order of a day', () => {
 
 describe('what to do with more time', () => {
   const more = (state: State) => moreToday(state, TODAY, true);
+  /** Does what is named, so many times. */
+  const names = (state: State, times: number, day = TODAY, writes = false): Part[] =>
+    Array.from({ length: times }, () => {
+      const { part } = moreToday(state, day, true, writes);
+      noteMore(state, part, day);
+      finishPart(state, part, day);
+      return part;
+    });
   it('checks words that were never asked first', () => {
-    expect(more(known(3))).toMatchObject({ part: 'check', why: '3 words are not checked yet', minutes: 1 });
+    const state = known(3);
+    expect(more(state)).toMatchObject({ part: 'check', why: '3 words are not checked yet', minutes: 1 });
+    noteMore(state, 'check', TODAY);
+    expect(more(state).part).toBe('free');
   });
-  it('names the words that wait, and then the weak ones', () => {
+  it('names what went wrong, and after three rounds the words that wait', () => {
     const state = known();
     for (const w of state.words.slice(0, 6)) state.progress[w.id]!.dueDate = TODAY;
     const { id } = state.words[0]!;
     state.progress[id] = updateProgress(state.progress[id], 'wrong', { tone: false }, { date: TODAY, mode: 'toPinyin', skill: 'tone', typed: 'x' }, TODAY);
+    expect(more(state)).toMatchObject({ part: 'free', why: '1 word you got wrong lately and 5 to keep fresh, then sentences' });
+    names(state, 3);
     expect(more(state)).toMatchObject({ part: 'session', title: 'Review words' });
-    noteMore(state, 'session', TODAY);
-    expect(more(state)).toMatchObject({ part: 'weak', why: 'A word you got wrong lately' });
   });
-  it('always has something, and not the same thing twice in a row', () => {
+  it('never ends, and has something else after every three rounds', () => {
     const state = known();
-    const names: Part[] = [];
-    for (let i = 0; i < 4; i++) {
-      names.push(more(state).part);
-      noteMore(state, names.at(-1)!, TODAY);
-    }
-    expect(names).toEqual(['recall', 'dialogue', 'recall', 'dialogue']);
+    const free: Part[] = ['free', 'free', 'free'];
+    expect(names(state, 16)).toEqual([...free, 'recall', ...free, 'dialogue', ...free, 'recall', ...free, 'dialogue']);
   });
   it('is a dialogue for a learner without any words', () => {
     const state = known();
@@ -98,13 +105,7 @@ describe('what to do with more time', () => {
   });
   it('suggests writing by hand', () => {
     const state = known();
-    const seen = new Set<Part>();
-    for (let i = 0; i < 12; i++) {
-      const { part } = moreToday(state, MONDAY, true, true);
-      seen.add(part);
-      noteMore(state, part, MONDAY);
-    }
-    expect(seen).toContain('paper');
+    expect(names(state, 12, MONDAY, true)).toContain('paper');
   });
 });
 

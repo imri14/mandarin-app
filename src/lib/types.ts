@@ -147,6 +147,8 @@ export type Part =
   /** Flashcards with new words, whenever there is time. */
   | 'cards'
   | 'study'
+  /** Rounds from the weak points, as many as they like. */
+  | 'free'
   | 'extra';
 
 /** The last time a word was written by hand and checked on a photo, and how often in a row it could be read. */
@@ -256,6 +258,8 @@ export interface State {
   finger?: boolean;
   /** How often a word is said in Just listen. Missing until it is changed. */
   repeat?: number;
+  /** The words of the last rounds of free practice, so that the next ones bring others. */
+  free?: string[];
   /** The time of the daily reminder in the iPhone app, such as 19:00, or "off". Missing until it is changed. */
   reminder?: string;
   plan?: PlanRecord;

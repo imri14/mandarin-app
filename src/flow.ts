@@ -2,12 +2,13 @@ import { app, go, leave, startSession } from './app';
 import { buildNumbers } from './lib/byEar';
 import { conversationToday, conversationWords, lookAt, roundNow } from './lib/conversations';
 import { dayOf } from './lib/dates';
+import { buildFree, freeToday } from './lib/free';
 import { backToSteps, inOrder, newMilestones, nextStep, openSteps, putOff, recallMode, stepDone, stepMinutes, stepsFor, type Step } from './lib/goals';
 import { finishHomeworkPart, homeworkPicks, homeworkToday, nextPart } from './lib/homework';
 import { buildLesson, lessonWords } from './lib/lessons';
 import { buildListening } from './lib/listening';
 import { buildMixups, type Mixup } from './lib/mixups';
-import { moreToday, noteMore, type More } from './lib/more';
+import { moreFree, moreToday, noteMore, type More } from './lib/more';
 import { DAY_MINUTES, dayCounts, dayNumber, dayRecord, drillsToday, finishPart, flowersSoFar, partMinutes, phase } from './lib/plan';
 import { shuffle } from './lib/random';
 import { buildKnownSession, buildModeSession, buildSession, isFresh, streak, type Pick } from './lib/scheduler';
@@ -15,7 +16,7 @@ import { canSpeak } from './lib/speech';
 import { save, state } from './lib/store';
 import type { Part, Word } from './lib/types';
 import { sureWords } from './lib/meter';
-import { sayTime, secondsOf } from './lib/time';
+import { dayTime, sayTime, secondsOf } from './lib/time';
 import { buildWeak, weakToday, type WeakWord } from './lib/weak';
 import { buildWeekly, closeCheck } from './lib/weekly';
 import { flower, lookOf, paint, tile } from './look';
@@ -38,9 +39,16 @@ const ROUNDS: Partial<Record<Part, (today: string, listen: boolean) => Pick[]>> 
   listening: (today, listen) => (listen ? buildListening(state, today) : buildModeSession(state, 'meaning', today)),
   recall: (today) => buildModeSession(state, recallMode(today), today, Math.random, 2 * partMinutes(state, 'recall'), recallMode(today) === 'fromEnglish' ? wantedWords(today) : []),
   write: (today) => buildLesson(state, today),
+  free: (today, listen) => {
+    const free = freeToday(state, today, listen);
+    return free ? buildFree(state, free, today, listen) : [];
+  },
   // Eight of this week's numbers, half of them by ear, then three sentences that use them.
   numbers: (today, listen) => [...buildNumbers(state, drillsToday(state.plan, today), listen, 8), ...buildModeSession(state, 'build', today, Math.random, 3)],
 };
+
+/** What belongs to no step and can be done at any time. */
+const FREELY: Part[] = ['extra', 'cards', 'study', 'free'];
 
 /** This many words are asked before a conversation that needs them. */
 const WORDS_FIRST = 10;
@@ -95,7 +103,7 @@ export function credit(part: Part, times = 1): void {
   const { conversation } = day;
   if (homework) finishHomeworkPart(state, homework, today);
   // Time goes on, so what did not fit before may fit now. Other practice in between changes nothing.
-  if (part !== app.more && part !== 'extra' && part !== 'cards' && part !== 'study') delete day.waiting;
+  if (part !== app.more && !FREELY.includes(part)) delete day.waiting;
   if (part === 'talk' && times > 0 && conversation?.now) {
     conversation.done.push(conversation.now);
     delete conversation.now;
@@ -142,6 +150,8 @@ export const goBack = (then: () => void, cls: string): HTMLButtonElement =>
     then();
   }, cls);
 
+/** The next round of free practice, which is there all day. */
+export const freeNow = (today: string): More | null => moreFree(state, today, canSpeak());
 /** What to do with more time. */
 export const moreNow = (today: string): More => moreToday(state, today, canSpeak(), undefined, dayView(today).waiting.map((s) => s.part));
 
@@ -189,7 +199,7 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
   const now = dayView(today, part);
   const day = dayRecord(state, today);
   // On top of the day, there is nothing more to celebrate.
-  const extra = part === 'extra' || part === 'cards' || part === 'study' || part === app.more;
+  const extra = FREELY.includes(part) || part === app.more;
   const complete = !now.next && !now.waiting.length && !extra;
   const counts = dayCounts(day);
   // Celebrated at the moment it happens, not after every step.
@@ -207,12 +217,20 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
   const banner = h('section', { class: 'banner' },
     h('span', { class: 'badge' }, complete || starts ? flower('opens') : icon(ICONS.check)),
     ...(complete
-      ? [h('h1', {}, `${dayName(today)} done`), h('p', {}, secondsOf(day) >= 60 ? `You practised ${sayTime(secondsOf(day))} today. See you tomorrow!` : 'That was everything for today. See you tomorrow!')]
+      ? [h('h1', {}, `${dayName(today)} done`), h('p', {}, secondsOf(day) >= 60 ? dayTime(state, today).full ? `You practised ${sayTime(secondsOf(day))} today. See you tomorrow!` : `All your steps are done. ${dayTime(state, today).text}.` : 'That was everything for today. See you tomorrow!')]
       : starts
         ? [h('h1', {}, 'Today’s flower!'), h('p', {}, bloom)]
         : [h('h1', { lang: 'zh-CN' }, ...inWords(hanzi)), h('p', {}, py(pinyin, '', hanzi), ` ${english}`)]),
     !complete && h('p', { class: 'result' }, result));
 
+  /** Practice goes on for as long as they like, so that is the main button until the time of the day is full. */
+  const onward = ({ title, why, minutes, part: next }: More, over: string, first: boolean) => {
+    const again = next === 'free';
+    return [
+      upNext({ title, minutes, part: next }, over, h('p', { class: 'muted' }, `${why}.`), button(again ? 'Keep practising' : first ? 'Go on' : 'Do this too', () => startPart(next, true), first ? 'primary next' : 'wide')),
+      now.next ? button('Back to my steps', () => go('today'), 'quiet') : button('Done', leave, first ? 'quiet' : 'primary next'),
+    ];
+  };
   const upNext = (what: Omit<More, 'why'>, over: string, ...inside: Child[]) => h('section', { class: `upnext hue ${lookOf(what.part, today).colour}` },
     h('div', { class: 'step' }, tile(lookOf(what.part, today)), h('h2', {}, h('span', { class: 'muted' }, over), what.title), h('span', { class: 'end' }, `${what.minutes} min`)),
     ...inside);
@@ -220,6 +238,8 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
   const place = h('div');
   /** What comes next. It is drawn again when that is put off. */
   const ahead = ({ steps, next }: DayView): void => {
+    const free = part === 'free' && next && freeNow(today);
+    if (free) return place.replaceChildren(...onward(free, 'Next', true));
     small.replaceChildren(...(next || !extra ? [strip(today, steps, next, counts)] : []));
     if (next) {
       const again = next.part === 'talk' && part === 'talk';
@@ -231,9 +251,7 @@ export function closing(part: Part, result: string, more: Child[] = [], hard = f
       return;
     }
     const useful = moreNow(today);
-    place.replaceChildren(
-      upNext(useful, extra ? 'Still more time?' : 'More time?', h('p', { class: 'muted' }, `${useful.why}.`), button('Do this too', () => startPart(useful.part, true), 'wide')),
-      button('Done', leave, 'primary next'));
+    place.replaceChildren(...onward(useful, extra ? 'Still more time?' : 'More time?', part === 'free' || !dayTime(state, today).full));
   };
   if (own.length) place.append(...own);
   else if (part === 'extra') place.append(button('Done', leave, 'primary next'));

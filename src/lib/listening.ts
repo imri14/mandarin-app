@@ -129,13 +129,16 @@ export const catchInWriting = (itemId: string): Pick => {
 const STRONG = 0.8;
 export const catchIsFast = (state: State): boolean => strength(state.progress[CATCH_PROGRESS]) >= STRONG;
 
+/** Whether its own sentence can be asked by ear: they know every word of it, and the word is said there. */
+export function canCatch(state: State, word: Word, read = reader(state)): boolean {
+  const line = !isFresh(state.progress[word.id]) && exampleOf(word);
+  return !!line && canRead(state, line.hanzi) && read(line.hanzi).includes(word);
+}
+
 /** Sentences in which every word is known. Words that are hard by ear come first. */
 export function buildCatch(state: State, today: string, count: number, random: Random = Math.random): Pick[] {
   const read = reader(state);
-  const words = activeWords(state).filter((w) => {
-    const line = !isFresh(state.progress[w.id]) && exampleOf(w);
-    return line && canRead(state, line.hanzi) && read(line.hanzi).includes(w);
-  });
+  const words = activeWords(state).filter((w) => canCatch(state, w, read));
   const weight = (w: Word) => {
     const p = state.progress[w.id]!;
     const { right = 0, wrong = 0 } = p.skills.listening ?? {};

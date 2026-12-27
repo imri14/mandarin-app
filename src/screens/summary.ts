@@ -4,6 +4,7 @@ import type { Feedback, Question } from '../lib/questions';
 import type { Outcome, Pick } from '../lib/scheduler';
 import { canSpeak } from '../lib/speech';
 import { state } from '../lib/store';
+import { dayTime } from '../lib/time';
 import type { Part, Word } from '../lib/types';
 import { levelOf } from '../lib/wordCheck';
 import { showMeanings } from '../lib/words';
@@ -65,7 +66,7 @@ export function summaryView(results: Result[], taught: Word[], part: Part): HTML
   const back = part === 'weekly' ? state.words.filter((w) => results.some((r) => r.itemId === w.id) && levelOf(state.progress[w.id]) !== 'known') : [];
   return closing(
     part,
-    part === 'weekly' ? weeklyResult(results.length, back.length) : part === 'weak' ? weakResult(results) : name && !taught.length ? `${name}: ${score}` : score,
+    part === 'weekly' ? weeklyResult(results.length, back.length) : part === 'weak' ? weakResult(results) : part === 'free' ? `${score}. ${dayTime(state, todayText()).text}.` : name && !taught.length ? `${name}: ${score}` : score,
     [
       part === 'weekly' && h('section', { class: 'meters' }, wordMeter()),
       back.length > 0 && foldOut(`${plural(back.length, 'word')} back to practice`, wordList(back)),

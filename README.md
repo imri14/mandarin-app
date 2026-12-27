@@ -29,13 +29,20 @@ The app takes you through one month, from Monday 28 December 2026 to 27 January 
 - **Words come before speaking.** Conversation, and the recording of yourself, are only on the list once you know 150 words for sure: known, and written from memory. They come by themselves on the next day, and then they stay. Until then their time goes to new words. Another number, or right now, can be chosen in Settings. The number itself is in `src/lib/speaking.ts`.
 - Fifteen minutes give the day a red flower, like the ones children in China get for good work. The list shows after which step that is. Sunday is only words.
 - The app measures how long you really practise, by your taps and letters on the exercise screens. A pause counts for one minute at most, or three where you write on paper or talk. Today shows the time under the list, and behind the flower there is every day. Days from before this was measured are an estimate from their finished steps.
-- With more time after the last step, the app names one more thing to do, and why: words that are not checked or are waiting, new words if there is room for them, weak words, then the numbers or tones that go wrong. The next time it names something else (`src/lib/more.ts`).
+- The steps often take less time than the list says. When they are done, the app says how much of the hour is left and goes on with free practice, see below. After every three rounds it names something else, and why: words that are waiting or new, writing, the numbers or tones that go wrong, reading, a dialogue (`src/lib/more.ts`).
 - A round that is stopped in the middle goes on from there, until the end of the day.
 - A missed day becomes a rest day by itself, two a week. It keeps the days in a row but is no flower.
 - The weeks follow the lessons of the HSK 1 book. After seven days the next one starts if you have learned at least 80% of the words, and else there is one more week.
 - After 31 days you look back and hear your recordings. The next month has an hour a day, half an hour or 20 minutes of only words, by how many days you did.
 
-**Learn new words**, right below the colour field, is always there and belongs to no step: five flashcards for two minutes. One side has the characters, the pinyin and the sound, and a tap turns the card to its meaning and a sentence. **Got it** or a swipe to the right puts it away. **Not yet** or a swipe to the left brings it back a few cards later, until all five are done.
+**Free practice**, right below the colour field, is always there, every day and for as long as you like. A round takes about five minutes, and the next one is one tap away. The app picks what is in it (`src/lib/free.ts`) and says why:
+
+- Six words: those that went wrong lately, then those you never wrote from memory, then the least known. Each is asked in the way it goes wrong, in a sentence, and from its English.
+- Between them another weak point, a different one each time: sounds you mix up, the kind of numbers you miss most, tones, or sentences.
+- Every round has other words. One that went wrong comes back later the same day, after two other rounds.
+- After the step New words, two new words come with each round, until the day has no room for more.
+
+**Learn new words**, below it, is always there too and belongs to no step: five flashcards for two minutes. One side has the characters, the pinyin and the sound, and a tap turns the card to its meaning and a sentence. **Got it** or a swipe to the right puts it away. **Not yet** or a swipe to the left brings it back a few cards later, until all five are done.
 
 - The cards take the next new words of the plan, so the step New words gets shorter by them. A word that you learned with a card is asked in the rounds from the same day on. It still has to be written from English before it counts as known.
 - You can learn ten words more than the day has room for.

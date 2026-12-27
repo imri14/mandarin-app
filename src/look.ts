@@ -31,6 +31,7 @@ const LOOKS: Record<Part, Look> = {
   review: { char: '月', colour: 'red' },
   cards: { char: '学', colour: 'violet' },
   study: { char: '记', colour: 'coral' },
+  free: { char: '练', colour: 'pink' },
   extra: { char: '词', colour: 'blue' },
 };
 

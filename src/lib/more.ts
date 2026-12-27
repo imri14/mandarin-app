@@ -1,11 +1,12 @@
-import { dialogueToday, checkMinutes, CHECK_ROUND, recallMode, tonesText, uncheckedCount, weakText } from './goals';
+import { freeText, freeToday, freeWords } from './free';
+import { dialogueToday, checkMinutes, CHECK_ROUND, recallMode, tonesText, uncheckedCount } from './goals';
 import { canWrite, LEAST, onScreen, wordsToWrite } from './paper';
-import { dayRecord, drillsToday, partMinutes } from './plan';
+import { dayRecord, drillsToday, PART_MINUTES, partMinutes } from './plan';
 import { dueCount, isFresh, newWords } from './scheduler';
 import { soundLessonToday } from './phonics';
 import { TONES_PROGRESS } from './tones';
 import type { Part, State } from './types';
-import { weakestKind, weakToday } from './weak';
+import { weakestKind } from './weak';
 import { wordsToProve } from './weekly';
 import { activeWords } from './words';
 
@@ -15,6 +16,8 @@ export interface More {
   title: string;
   /** Why it helps most now. */
   why: string;
+  /** The same in fewer words, for where there is little space. */
+  brief?: string;
   minutes: number;
 }
 
@@ -23,7 +26,7 @@ const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : '
 const WORTH_A_ROUND = 5;
 const GOOD_TONES = 0.8;
 
-/** Everything that helps now, the most useful first. Words come before all else. The last ones always help. */
+/** Everything besides free practice that helps now, the most useful first. The last ones always help. */
 function helpful(state: State, today: string, canListen: boolean, writes: boolean): More[] {
   const more: More[] = [];
   const unchecked = uncheckedCount(state, today);
@@ -38,7 +41,6 @@ function helpful(state: State, today: string, canListen: boolean, writes: boolea
 
   const unproven = state.days[today]?.done?.weekly ? wordsToProve(state, today).length : 0;
   if (unproven >= WORTH_A_ROUND) more.push({ part: 'weekly', title: 'Weekly word check', why: `${count(unproven, 'known word')} still to check`, minutes: 10 });
-  if (weakToday(state, today).length) more.push({ part: 'weak', title: 'Weak words', why: weakText(state, today), minutes: 10 });
   const page = writes ? wordsToWrite(state, today).length : 0;
   if (page >= LEAST) more.push({ part: 'paper', title: 'Write by hand', why: `${count(page, 'word')} ${onScreen(state, today, 'paper') ? 'with your finger' : 'on paper or on the screen'}`, minutes: 5 });
 
@@ -57,14 +59,27 @@ function helpful(state: State, today: string, canListen: boolean, writes: boolea
   return more;
 }
 
+/** The next round of free practice. Null for a learner without any words. */
+export function moreFree(state: State, today: string, canListen: boolean): More | null {
+  const free = freeToday(state, today, canListen);
+  return free && { part: 'free', title: 'Free practice', why: freeText(state, free), brief: freeWords(state, free), minutes: PART_MINUTES.free };
+}
+
+/** After so many rounds of free practice something else comes, so that an hour is not all the same. */
+const ROUNDS = 3;
 /**
- * The one thing to do with more time. What was done least on top of today comes first, so that it is not always the same.
- * Steps of the day that wait are left out, because they cannot be done now.
+ * The one thing to do with more time: free practice, and between its rounds the other things, the one that was done
+ * least first. Words that were never checked go before all of it. Steps of the day that wait are left out, because they cannot be done now.
  */
 export function moreToday(state: State, today: string, canListen: boolean, writes = canWrite(), waiting: Part[] = []): More {
-  const { more = {} } = state.days[today] ?? {};
+  const { more = {}, done = {} } = state.days[today] ?? {};
   const all = helpful(state, today, canListen, writes);
   const now = all.filter(({ part }) => !waiting.includes(part));
+  const free = moreFree(state, today, canListen);
+  const others = Object.entries(more).reduce((n, [part, times]) => n + (part === 'free' || part === 'check' ? 0 : times), 0);
+  const check = !more.check && now.find(({ part }) => part === 'check');
+  if (check) return check;
+  if (free && (done.free ?? 0) < ROUNDS * (others + 1)) return free;
   return (now.length ? now : all).reduce((best, x) => ((more[x.part] ?? 0) < (more[best.part] ?? 0) ? x : best));
 }
 

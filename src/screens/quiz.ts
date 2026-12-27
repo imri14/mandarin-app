@@ -10,6 +10,7 @@ import { afterWords, finishLesson, LESSON_SIZE } from '../lib/lessons';
 import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
 import { grade, makeQuestion, saidIn, unfinished, type Feedback, type Question } from '../lib/questions';
+import { finishFree } from '../lib/free';
 import { finishSounds } from '../lib/phonics';
 import { loadSounds, soundsOf } from '../lib/recordings';
 import { isFresh, needsWriting, updateProgress, type Outcome, type Pick } from '../lib/scheduler';
@@ -105,6 +106,7 @@ export function quizScreen(): HTMLElement {
       day.minutes = (day.minutes ?? 0) + weeklyMinutes(results.length);
     }
     finishSounds(state, results, todayText());
+    if (part === 'free') finishFree(state, [...results.map((r) => r.itemId), ...taught.map((w) => w.id)]);
     credit(part);
     view.replaceWith(summaryView(results, taught, part));
     scrollTo(0, 0);
