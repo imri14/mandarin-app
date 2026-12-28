@@ -28,6 +28,22 @@ describe('boxes', () => {
     expect(updateProgress({ ...p, box: 2 }, 'wrong', { spelling: false }, miss('a'), TODAY)).toMatchObject({ box: 1, dueDate: TODAY });
     expect(updateProgress(p, 'almost', { tone: false }, null, TODAY)).toMatchObject({ box: 4, dueDate: '2026-12-24' });
   });
+  it('brings a missed word back tomorrow, however often it is put right today', () => {
+    const p: Progress = { box: 5, dueDate: TODAY, lastSeen: '2026-12-09', run: 3, skills: {}, recentMistakes: [] };
+    const missed = updateProgress(p, 'wrong', { spelling: false }, miss('a'), TODAY);
+    const again = updateProgress(missed, 'correct', { spelling: true }, null, TODAY, false, true);
+    expect(again).toMatchObject({ box: 3, dueDate: '2026-12-24', run: 0 });
+    expect(right(right(again))).toMatchObject({ box: 3, dueDate: '2026-12-24', run: 1 });
+    expect(right(again, '2026-12-24')).toMatchObject({ box: 4, dueDate: '2026-12-31', run: 1 });
+  });
+  it('waits three days at most after a mistake in a word with a long gap', () => {
+    const p: Progress = { box: 9, dueDate: TODAY, lastSeen: '2026-04-27', skills: {}, recentMistakes: [] };
+    expect(updateProgress(p, 'wrong', { spelling: false }, miss('a'), TODAY)).toMatchObject({ box: 3 });
+  });
+  it('still teaches a word on the day that it was missed in the word check', () => {
+    const missed = updateProgress(undefined, 'wrong', { meaning: false }, miss('a'), TODAY);
+    expect(right(missed)).toMatchObject({ box: 2, dueDate: '2026-12-24', run: 1 });
+  });
   it('does not move up from a question that was too easy', () => {
     expect(updateProgress(undefined, 'correct', { meaning: true }, null, TODAY, true)).toMatchObject({ box: 1, dueDate: TODAY });
   });
@@ -128,19 +144,21 @@ describe('the session of the day', () => {
   });
 });
 
-it('keeps a word weak until it was right four times in a row', () => {
+it('keeps a word weak until it was right on three days', () => {
   const state = stateWith('学生 xuésheng,student\n书 shū,book');
   const id = state.words[0]!.id;
   for (const d of ['sheng typed as shang', 'xue typed as xie', 'sheng typed as shang']) {
     state.progress[id] = updateProgress(state.progress[id], 'wrong', { spelling: false }, miss(d), TODAY);
   }
   expect(weakWords(state).map((w) => w.word.hanzi)).toEqual(['学生']);
-  // Four right answers in a row take it off the list, and a tone slip puts it back.
-  for (let i = 0; i < 3; i++) state.progress[id] = right(state.progress[id]);
+  // Many right answers on one day are one day.
+  for (let i = 0; i < 6; i++) state.progress[id] = right(state.progress[id]);
+  state.progress[id] = right(state.progress[id], '2026-12-24');
   expect(weakWords(state)).toHaveLength(1);
-  state.progress[id] = right(state.progress[id]);
+  state.progress[id] = right(state.progress[id], '2026-12-27');
   expect(weakWords(state)).toEqual([]);
-  state.progress[id] = updateProgress(state.progress[id], 'almost', { spelling: true, tone: false }, null, TODAY);
+  // A tone slip puts it back.
+  state.progress[id] = updateProgress(state.progress[id], 'almost', { spelling: true, tone: false }, null, '2026-12-27');
   expect(weakWords(state)).toHaveLength(1);
 });
 

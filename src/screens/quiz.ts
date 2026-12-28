@@ -416,7 +416,7 @@ function record(q: Question, f: Feedback, typed: string, before: Progress | unde
     // Nothing was typed, so there is no slip to remember.
     ...(f.mistake.detail && !skipped ? { detail: f.mistake.detail } : {}),
   };
-  const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today, helped || q.easy || (!!q.word && q.mode !== 'fromEnglish' && needsWriting(before)));
+  const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today, helped || q.easy || (!!q.word && q.mode !== 'fromEnglish' && needsWriting(before)), !first);
   // The second try comes right after the answer, so it says nothing about other numbers of that kind.
   if (q.progressId && first) progress.recent = [...(before?.recent ?? []), f.outcome !== 'wrong'].slice(-10);
   // Another word with the same meaning is right too, but it does not show that this one is known. Neither does the second try.

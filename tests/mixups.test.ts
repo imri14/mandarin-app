@@ -60,11 +60,12 @@ it.runIf(files.length)('leaves out a pair that is told apart, until it is mixed 
   type(state, 0, 'ban3');
   const key = mixupProgressId(['ben3', 'ban3']);
   expect(key).toBe(mixupProgressId(['ban3', 'ben3']));
-  for (let i = 0; i < 4; i++) {
-    expect(names(state)).toEqual(['ben3 ban3']);
-    state.progress[key] = updateProgress(state.progress[key], 'correct', { listening: true }, null, TODAY);
+  // It is asked twice in a round, and a round counts as one day.
+  for (const day of [TODAY, TODAY, addDays(TODAY, 1)]) {
+    expect(names(state, day)).toEqual(['ben3 ban3']);
+    state.progress[key] = updateProgress(state.progress[key], 'correct', { listening: true }, null, day);
   }
-  expect(names(state)).toEqual([]);
+  expect(names(state, addDays(TODAY, 1))).toEqual([]);
   const later = addDays(TODAY, 2);
   type(state, 0, 'ban3', later);
   expect(names(state, later)).toEqual(['ben3 ban3']);

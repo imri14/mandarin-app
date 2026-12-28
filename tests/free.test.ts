@@ -84,6 +84,18 @@ describe('free practice', () => {
     round(state, 3);
     expect(freeToday(state, DAY, true)!.words[0]!.word.id).toBe(id);
   });
+  it('brings it back also if the second try was right, and only until it was right by itself', () => {
+    const state = expert();
+    const [id] = round(state, 1) as [string];
+    state.progress[id] = updateProgress(state.progress[id], 'wrong', { tone: false }, { date: DAY, mode: 'toPinyin', skill: 'tone', typed: 'x' }, DAY);
+    state.progress[id] = updateProgress(state.progress[id], 'correct', { tone: true }, null, DAY, false, true);
+    round(state, 2);
+    round(state, 3);
+    expect(freeToday(state, DAY, true)!.words[0]!.word.id).toBe(id);
+    round(state, 4);
+    state.progress[id] = updateProgress(state.progress[id], 'correct', { tone: true }, null, DAY);
+    for (let i = 5; i < 12; i++) expect(round(state, i)).not.toContain(id);
+  });
   it('takes the other weak points in turn, and leaves out what needs the ears', () => {
     const state = expert();
     miss(state, '学生', 'shēng typed as shāng');

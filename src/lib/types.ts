@@ -77,7 +77,7 @@ export interface Progress {
   box: number;
   dueDate: string;
   lastSeen: string;
-  /** Right answers in a row. A tone slip starts it again. */
+  /** Days on which it was right, with no mistake since. A tone slip starts it again. */
   run?: number;
   /** The last ten answers, right or not. Only for the random numbers, times and dates, which share one record per kind. */
   recent?: boolean[];

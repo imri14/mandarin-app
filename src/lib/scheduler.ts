@@ -16,8 +16,9 @@ export { ALL_SKILLS, isFresh };
 
 /** Days until a word comes back, for boxes 1 to 9. Long gaps keep the pile small when there are many words. */
 export const BOX_DAYS = [0, 1, 3, 7, 14, 30, 60, 120, 240] as const;
-/** A mistake moves a word back this many boxes, not to the start. */
+/** A mistake moves a word back this many boxes, not to the start, but from the long gaps to three days at most. */
 const STEP_BACK = 2;
+const MISSED_BOX = 3;
 export const SESSION_SIZE = 20;
 
 export type Outcome = 'correct' | 'almost' | 'wrong';
@@ -33,16 +34,23 @@ export function updateProgress(
   today: string,
   /** The question was too easy to say that the word is known, so a right answer does not move it up. */
   easy = false,
+  /** The second try comes a few questions after the answer was shown, so it does not count as a day on which the word was right. */
+  secondTry = false,
 ): Progress {
   const p: Progress = before
     ? structuredClone(before)
     : { box: 1, dueDate: today, lastSeen: today, skills: {}, recentMistakes: [] };
   const wasDue = p.dueDate <= today;
+  const missedToday = p.recentMistakes.at(-1)?.date === today;
 
   if (outcome === 'wrong') {
-    p.box = Math.max(1, p.box - STEP_BACK);
+    p.box = Math.min(MISSED_BOX, Math.max(1, p.box - STEP_BACK));
     p.dueDate = today;
   } else if (outcome === 'almost') {
+    p.dueDate = addDays(today, 1);
+  } else if (wasDue && !easy && missedToday) {
+    // Put right, but tomorrow has to show that it stays.
+    p.box = Math.max(2, p.box);
     p.dueDate = addDays(today, 1);
   } else if (wasDue && !easy) {
     // Extra practice before the due date does not push a word further away.
@@ -50,7 +58,10 @@ export function updateProgress(
     p.dueDate = addDays(today, BOX_DAYS[p.box - 1]!);
   }
 
-  p.run = outcome === 'correct' ? (p.run ?? 0) + 1 : 0;
+  const run = p.run ?? 0;
+  // With a run, the last answer was right, so a day that it was given on is counted already.
+  const counted = secondTry || (run > 0 && p.lastSeen === today);
+  p.run = outcome === 'correct' ? run + (counted ? 0 : 1) : 0;
 
   for (const [skill, right] of Object.entries(skills) as [Skill, boolean][]) {
     const count = (p.skills[skill] ??= { right: 0, wrong: 0 });
@@ -73,8 +84,8 @@ export const wrongCount = (p: Progress): number => ALL_SKILLS.reduce((n, s) => n
 export const isWeak = (p: Progress | undefined): boolean => !!p && wrongCount(p) >= 2 && failRate(p, ALL_SKILLS) >= 0.3;
 export const isDue = (p: Progress | undefined, today: string): boolean => !p || p.dueDate <= today;
 
-/** This many right answers in a row take a word off the Weak words list. */
-const LEARNED_RUN = 4;
+/** Right on this many days, with no mistake in between, takes a word off the Weak words list. */
+const LEARNED_RUN = 3;
 
 /** Words with mistakes that have not been put right yet, most mistakes first. */
 export function weakWords(state: State): { word: Word; progress: Progress }[] {

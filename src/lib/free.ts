@@ -16,7 +16,7 @@ const WORDS = 6;
 const NEW = 2;
 /** Questions of the other thing in a round. */
 const SIDE = 4;
-/** Words that went wrong today come back, but not in the next two rounds, and never more than this many at once. */
+/** Words that went wrong today come back until they are right by themselves, but not in the next two rounds, and never more than this many at once. */
 const REST = 2 * WORDS;
 const AGAIN = 2;
 const GOOD_TONES = 0.8;

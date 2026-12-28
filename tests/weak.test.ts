@@ -21,9 +21,9 @@ const miss = (state: State, at: number, skill: Skill, mode: Mode, typed = 'x', d
   const { id } = state.words[at]!;
   state.progress[id] = updateProgress(state.progress[id], 'wrong', { [skill]: false }, { date: day, mode, skill, typed }, day);
 };
-const right = (state: State, at: number) => {
+const right = (state: State, at: number, day = TODAY) => {
   const { id } = state.words[at]!;
-  state.progress[id] = updateProgress(state.progress[id], 'correct', { spelling: true }, null, TODAY);
+  state.progress[id] = updateProgress(state.progress[id], 'correct', { spelling: true }, null, day);
 };
 const list = (state: State, count?: number) => weakToday(state, TODAY, count).map(({ word, reason, missed }) => [state.words.indexOf(word), reason, missed]);
 
@@ -42,12 +42,20 @@ describe('the weak words of a day', () => {
     const state = known(20);
     for (let i = 0; i < 3; i++) miss(state, 0, 'tone', 'toPinyin', 'x', addDays(TODAY, -21));
     miss(state, 1, 'tone', 'toPinyin');
-    miss(state, 2, 'tone', 'toPinyin');
-    right(state, 2);
-    right(state, 2);
+    miss(state, 2, 'tone', 'toPinyin', 'x', addDays(TODAY, -2));
+    right(state, 2, addDays(TODAY, -2));
+    right(state, 2, addDays(TODAY, -1));
     expect(list(state).map(([at]) => at)).toEqual([1, 0, 2]);
-    for (let i = 0; i < 2; i++) right(state, 2);
+    right(state, 2);
     expect(list(state).map(([at]) => at)).toEqual([1, 0]);
+  });
+  it('leaves out a word that was right today already, until tomorrow', () => {
+    const state = known(20);
+    miss(state, 0, 'tone', 'toPinyin', 'x', addDays(TODAY, -1));
+    expect(list(state).map(([at]) => at)).toEqual([0]);
+    right(state, 0);
+    expect(list(state)).toEqual([]);
+    expect(weakToday(state, addDays(TODAY, 1)).map(({ word }) => state.words.indexOf(word))).toEqual([0]);
   });
   it('fills up with words that were never written from memory, and says so', () => {
     const state = known(20);

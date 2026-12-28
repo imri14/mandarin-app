@@ -64,8 +64,8 @@ const TIMES = 2;
 /** Slips from the last two weeks. One counts half as much after a week. */
 const DAYS = 14;
 const HALF_LIFE = 7;
-/** After so many right answers in a row a pair is told apart, until it is mixed up again. */
-const LEARNED_RUN = 4;
+/** After so many days on which it was right a pair is told apart, until it is mixed up again. */
+const LEARNED_RUN = 2;
 
 /** The progress of the sound lessons begins with this. Their pairs, such as zhao3 and jiao3, are always easy to mix up. */
 export const SOUND = 'sound:';

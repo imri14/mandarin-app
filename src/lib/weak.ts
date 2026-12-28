@@ -17,7 +17,7 @@ export interface WeakWord {
 }
 
 export const WEAK_ROUND = 10;
-/** A mistake counts half as much after a week, and each right answer after it makes it count less, too. */
+/** A mistake counts half as much after a week, and each day on which the word was right makes it count less, too. */
 const HALF_LIFE = 7;
 const PER_RIGHT = 0.6;
 
@@ -51,7 +51,8 @@ export const unsureWords = (state: State): Word[] =>
  */
 export function weakToday(state: State, today: string, count = WEAK_ROUND): WeakWord[] {
   const missed = weakWords(state)
-    .filter(({ progress }) => !isFresh(progress))
+    // One that was right today already has to wait for another day to show more, so it leaves its place to others.
+    .filter(({ progress }) => !isFresh(progress) && !(progress.run && progress.lastSeen === today))
     .map(({ word, progress }) => ({ word, progress, all: troubles(progress, today) }))
     .sort((a, b) => sum(b.all) - sum(a.all))
     .slice(0, count)
