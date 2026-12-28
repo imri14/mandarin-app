@@ -38,6 +38,7 @@ const EXTRA: Record<string, Meaning> = {
   毛: { pinyin: 'máo', english: 'a tenth of a yuan' },
   幺: { pinyin: 'yāo', english: 'one, in phone and room numbers' },
   点儿: { pinyin: 'diǎnr', english: 'a little' },
+  面条: { pinyin: 'miàntiáo', english: 'noodles' },
   可: { pinyin: 'kě', english: 'can (short for 可以)' },
   休: { pinyin: 'xiū', english: 'to rest (short for 休息)' },
   // Characters of the sound lessons, and their parts.

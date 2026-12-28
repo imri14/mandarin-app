@@ -108,7 +108,7 @@ function buildSide(state: State, side: Side, today: string, canListen: boolean, 
   }
 }
 
-/** Each word three times: in the way it goes wrong, in a sentence, and from its English. The other thing is in the middle, so that the words get a rest. */
+/** Each word three times: in the way it goes wrong, in a sentence, and from its English, or that first if it was never written from memory. The other thing is in the middle, so that the words get a rest. */
 export function buildFree(state: State, free: Free, today: string, canListen: boolean, random: Random = Math.random): Pick[] {
   const asked = buildWeak(free.words, canListen, random);
   const [first, last] = [asked.slice(0, free.words.length), asked.slice(free.words.length)];

@@ -81,7 +81,7 @@ export interface Progress {
   run?: number;
   /** The last ten answers, right or not. Only for the random numbers, times and dates, which share one record per kind. */
   recent?: boolean[];
-  /** Typed right from English at least once. */
+  /** Typed right from English at least once, and not just after the answer was shown. */
   recalled?: boolean;
   /** The last day it was written from English without help, or asked in the weekly check. */
   checked?: string;

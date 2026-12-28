@@ -65,13 +65,16 @@ export function weakToday(state: State, today: string, count = WEAK_ROUND): Weak
   return [...missed, ...rest.slice(0, count - missed.length).map((word): WeakWord => ({ word, reason: 'memory', missed: false }))];
 }
 
-const ASK: Record<Reason, Mode> = { meaning: 'meaning', tone: 'toPinyin', spelling: 'toPinyin', listening: 'listening', memory: 'toPinyin' };
+const ASK: Record<Reason, Mode> = { meaning: 'meaning', tone: 'toPinyin', spelling: 'toPinyin', listening: 'listening', memory: 'fromEnglish' };
 
-/** Each word twice: first in the way it goes wrong, and ten questions later from English, because that is how it is needed. */
+/**
+ * Each word twice: first in the way it goes wrong, and ten questions later from English, because that is how it is needed.
+ * A word that does not come to mind is asked from English first, before its characters are seen, or the answer says nothing.
+ */
 export function buildWeak(weak: WeakWord[], canListen: boolean, random: Random = Math.random): Pick[] {
   const met = shuffle(weak, random);
   const first = met.map(({ word, reason }): Pick => ({ mode: reason === 'listening' && !canListen ? 'toPinyin' : ASK[reason], itemId: word.id }));
-  return [...first, ...met.map(({ word }): Pick => ({ mode: 'fromEnglish', itemId: word.id }))];
+  return [...first, ...met.map(({ word, reason }): Pick => ({ mode: reason === 'memory' ? 'toPinyin' : 'fromEnglish', itemId: word.id }))];
 }
 
 /** Fewer than this many answers say nothing yet. */

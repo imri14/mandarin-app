@@ -79,7 +79,7 @@ describe('the words of the weeks', () => {
     expect(added).toBeGreaterThan(before);
     addUnitWords(state, at(MONDAY));
     expect(state.words).toHaveLength(added);
-    expect(unitWords(state, UNITS[0]!)).toHaveLength(32);
+    expect(unitWords(state, UNITS[0]!)).toHaveLength(34);
   });
   it('does not bring back a deleted word', () => {
     const state = on(MONDAY);
@@ -183,8 +183,8 @@ describe('the words of the weeks', () => {
     const state = on(MONDAY);
     UNITS.forEach((unit, i) => {
       moveOn(state, i, addDays(MONDAY, 7 * i), at(addDays(MONDAY, 7 * i)));
-      // Lesson 5 is a starter lesson, and four of its words wait.
-      const own = unit.lesson === 5 ? 14 : (unit.words?.length ?? 0);
+      // Lesson 5 is a starter lesson, and two of its words wait.
+      const own = unit.lesson === 5 ? 16 : (unit.words?.length ?? 0);
       expect(unitWords(state, unit).length).toBe(own + (unit.small?.length ?? 0) + (unit.phrases?.length ?? 0));
     });
     expect(parseState(JSON.stringify(state))).toEqual(state);

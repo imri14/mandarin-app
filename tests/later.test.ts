@@ -67,6 +67,32 @@ describe('starter words that can wait', () => {
   });
 });
 
+describe('noodles and dumplings, which the tutor gave as homework', () => {
+  it('come back on a phone where they waited, with their progress and the better English', () => {
+    const state = phone();
+    const words = ['面条儿', '饺子'].map((hanzi) => find(state, hanzi));
+    // As the version before left them.
+    for (const w of words) {
+      w.later = true;
+      state.seeded.push(`later ${wordKey(w)}`);
+    }
+    state.progress[words[0]!.id] = checkedProgress('known', TODAY, seeded());
+    find(state, '做').meanings = ['to do'];
+    find(state, '菜').meanings = ['dish', 'course'];
+    const old = structuredClone(state.progress);
+    seedStarterWords(state, NOW);
+    addUnitWords(state, at(MONDAY));
+    expect(words.map((w) => !!w.later)).toEqual([false, false]);
+    expect(state.progress).toEqual(old);
+    expect(find(state, '做').meanings).toEqual(['to do', 'to make']);
+    expect(find(state, '菜').meanings).toEqual(['dish', 'course', 'vegetables']);
+    // The learner can still put one off.
+    setLater(state, words[1]!, true);
+    addUnitWords(state, at(MONDAY));
+    expect(words[1]!.later).toBe(true);
+  });
+});
+
 describe('words of a week that can wait', () => {
   const begin = (state: State, unit: number) => moveOn(state, unit, addDays(MONDAY, 7 * unit), at(addDays(MONDAY, 7 * unit)));
   const names = (words: Word[]) => words.map((w) => w.hanzi);

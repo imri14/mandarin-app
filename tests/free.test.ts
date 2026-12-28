@@ -46,6 +46,16 @@ describe('free practice', () => {
     expect(modes[2]).toBe('fromEnglish');
     expect(picks.length).toBeGreaterThanOrEqual(20);
   });
+  it('asks a word that never went wrong from its English before it is seen', () => {
+    const state = expert();
+    for (const w of state.words.slice(0, 3)) delete state.progress[w.id]!.recalled;
+    const free = freeToday(state, DAY, true)!;
+    const picks = buildFree(state, free, DAY, true, seeded());
+    for (const { word } of free.words) {
+      const modes = picks.filter((p) => p.itemId.replace('word:', '') === word.id).map((p) => p.mode);
+      expect([modes[0], modes.at(-1)]).toEqual(['fromEnglish', 'toPinyin']);
+    }
+  });
   it('brings other words in every round, for hours', () => {
     const state = expert();
     const seen = new Set<string>();

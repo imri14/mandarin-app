@@ -84,6 +84,17 @@ it('asks each weak word twice: in the way it went wrong, and later from English'
   expect(modes(false)).toEqual(['meaning', 'toPinyin', 'toPinyin']);
 });
 
+it('asks a word that does not come to mind from English first, before its characters are seen', () => {
+  const state = known(20);
+  state.plan = newPlan(TODAY);
+  miss(state, 0, 'tone', 'toPinyin');
+  for (const w of state.words.slice(5, 9)) delete state.progress[w.id]!.recalled;
+  const picks = buildWeak(weakToday(state, TODAY), true, seeded());
+  expect(picks).toHaveLength(10);
+  for (const { id: word } of state.words.slice(5, 9)) expect(picks.filter((p) => p.itemId === word).map((p) => p.mode)).toEqual(['fromEnglish', 'toPinyin']);
+  expect(picks.filter((p) => p.itemId === state.words[0]!.id).map((p) => p.mode)).toEqual(['toPinyin', 'fromEnglish']);
+});
+
 it('says on Today why these words come', () => {
   const state = known(20);
   state.plan = newPlan(TODAY);

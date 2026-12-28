@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { grammar, starterLessons, translations } from '../src/lib/content';
 import { nextStep, stepMinutes, stepsFor } from '../src/lib/goals';
 import {
-  finishHomeworkPart, HOMEWORK, homeworkPicks, homeworkToday, linesToRead, nextPart, partsOf, talkAnswers, talkQuestions, wordsToCopy,
+  finishHomeworkPart, HOMEWORK, homeworkPicks, homeworkToday, linesToRead, nextPart, partsOf, talkAnswers, talkQuestions, wordsToCopy, type Homework,
 } from '../src/lib/homework';
 import { addUnitWords, finishPart, moveOn, newPlan } from '../src/lib/plan';
 import { grade, makeQuestion } from '../src/lib/questions';
@@ -14,8 +14,8 @@ import { fits, NOW, seeded, TODAY } from './helpers';
 
 const MONDAY = '2026-12-28';
 const at = (day: string) => new Date(`${day}T09:00:00`);
-const [first] = HOMEWORK;
-const homework = first!;
+const [first, second] = HOMEWORK as [Homework, Homework];
+const homework = first;
 
 /** A phone on which every word was checked, also in the weekly check, and the recording made, so that only the steps of every day are left. */
 function on(day: string): State {
@@ -33,8 +33,8 @@ const parts = (state: State, day: string) => steps(state, day).map((s) => s.part
 const minutes = (state: State, day: string) => steps(state, day).reduce((n, s) => n + stepMinutes(s), 0);
 const step = (state: State, day: string) => steps(state, day).find((s) => s.part === 'homework');
 /** What the app does when a part of it is finished. */
-const finish = (state: State, day: string) => {
-  finishHomeworkPart(state, homework, day);
+const finish = (state: State, day: string, which = homework) => {
+  finishHomeworkPart(state, which, day);
   finishPart(state, 'homework', day);
 };
 
@@ -137,6 +137,42 @@ describe('the homework for lesson 5', () => {
   });
 });
 
+describe('the second homework for lesson 5', () => {
+  const state = emptyState();
+  const answer = (id: string, typed: string) => grade(state, makeQuestion(state, homeworkPicks(second).find((p) => p.itemId === id)!)!, typed).outcome;
+  it('has all 14 words, the exercises in the order of the tutor, and then the talk', () => {
+    expect(second.copy).toHaveLength(14);
+    expect(homeworkPicks(second).map((p) => p.itemId[0]).join('')).toBe('ggggggtttttt');
+    expect(partsOf(second)).toEqual(['copy', 'questions', 'talk']);
+  });
+  it.each([
+    ['g43', '会'],
+    ['g44', '会'],
+    ['g45', '也'],
+    ['g46', '真'],
+    ['g47', '喜欢'],
+    ['g48', '它'],
+    ['t21', 'ni3 hui4 zuo4fan4 ma'],
+    ['t21', '你会不会做饭'],
+    ['t22', '我会做面条和饺子'],
+    ['t22', 'wo hui zuo miantiaor he jiaozi'],
+    ['t23', '我星期天也做饭。'],
+    ['t23', '星期日我也做饭'],
+    ['t24', 'Zhè shì nǐ de xīn diànnǎo ma?'],
+    ['t25', '这个电脑真好看'],
+    ['t26', '我很喜欢它'],
+    ['t26', 'wǒ hěn xǐhuan tā'],
+  ])('%s: %s is right', (id, typed) => expect(answer(id, typed)).toBe('correct'));
+  it.each([
+    ['g48', '他'],
+    ['g45', '不'],
+    ['t21', '你做饭吗'],
+    ['t22', '我不会做面条儿和饺子'],
+    ['t23', '我星期天做饭'],
+    ['t24', '这是你的电脑吗'],
+  ])('%s: %s is wrong', (id, typed) => expect(answer(id, typed)).toBe('wrong'));
+});
+
 describe('the homework as a step of the day', () => {
   it('comes after the words, and takes the place of steps like it', () => {
     expect(parts(on(TODAY), TODAY)).toEqual(['session', 'known', 'weak', 'homework', 'write', 'talk', 'record']);
@@ -184,6 +220,7 @@ describe('the homework as a step of the day', () => {
   });
   it('stays on the list until the end of the day it was done, and is gone the next day', () => {
     const state = on(TODAY);
+    partsOf(second).forEach(() => finish(state, '2026-12-22', second));
     const before = parts(state, TODAY);
     partsOf(homework).forEach(() => finish(state, TODAY));
     expect(parts(state, TODAY)).toEqual(before);
@@ -194,16 +231,13 @@ describe('the homework as a step of the day', () => {
   });
   it('is one at a time', () => {
     const state = on(TODAY);
-    const second = { ...homework, id: 'second' };
-    HOMEWORK.push(second);
-    try {
-      expect(homeworkToday(state, TODAY)).toBe(homework);
-      partsOf(homework).forEach(() => finish(state, TODAY));
-      expect(homeworkToday(state, TODAY)).toBe(homework);
-      expect(homeworkToday(state, '2026-12-24')).toBe(second);
-    } finally {
-      HOMEWORK.pop();
-    }
+    expect(homeworkToday(state, TODAY)).toBe(first);
+    partsOf(first).forEach(() => finish(state, TODAY));
+    expect(homeworkToday(state, TODAY)).toBe(first);
+    expect(homeworkToday(state, MONDAY)).toBe(second);
+    expect(step(state, MONDAY)).toMatchObject({ need: 3, have: 0 });
+    partsOf(second).forEach(() => finish(state, MONDAY, second));
+    expect(homeworkToday(state, '2026-12-29')).toBeUndefined();
   });
   it('belongs to the week of its lesson', () => {
     const state = on(MONDAY);

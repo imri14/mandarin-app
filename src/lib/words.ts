@@ -109,6 +109,8 @@ export function setLater(state: State, word: Word, later: boolean): void {
 const CORRECTED = [
   ['吗', 'yes / no question particle', 'question particle (for yes-no questions)'],
   ['休息', 'to rest', 'to rest / to have a day off'],
+  ['做', 'to do', 'to do / to make'],
+  ['菜', 'dish / course', 'dish / course / vegetables'],
 ] as const;
 
 /** Adds starter words that this phone has not had yet, so new ones in vocab.json also arrive later. */

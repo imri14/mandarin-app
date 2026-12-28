@@ -419,10 +419,10 @@ function record(q: Question, f: Feedback, typed: string, before: Progress | unde
   const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today, helped || q.easy || (!!q.word && q.mode !== 'fromEnglish' && needsWriting(before)));
   // The second try comes right after the answer, so it says nothing about other numbers of that kind.
   if (q.progressId && first) progress.recent = [...(before?.recent ?? []), f.outcome !== 'wrong'].slice(-10);
-  // Another word with the same meaning is right too, but it does not show that this one is known.
-  if (q.mode === 'fromEnglish' && f.outcome === 'correct' && f.skills.spelling && !helped) {
+  // Another word with the same meaning is right too, but it does not show that this one is known. Neither does the second try.
+  if (first && q.mode === 'fromEnglish' && f.outcome === 'correct' && f.skills.spelling && !helped) {
     progress.recalled = true;
-    if (first) progress.checked = today;
+    progress.checked = today;
   }
   state.progress[q.progressId ?? q.itemId] = progress;
   count(f.outcome !== 'wrong');
