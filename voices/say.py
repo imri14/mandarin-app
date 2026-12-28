@@ -29,11 +29,20 @@ MODEL = 'kokoro-multi-lang-v1_1'
 # The older model says single English words more clearly.
 ENGLISH_MODEL = 'kokoro-multi-lang-v1_0'
 SOURCE = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/{}.tar.bz2'
-SHA256 = {
-    MODEL: 'b78e1ac42b852e839cceaafbe88f66806bf5860992d1d7b9a3f2ad1198427aed',
-    ENGLISH_MODEL: '60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4',
+# The files that are needed from each model, as they were when the voices were checked. The packed file around them may change.
+FILES = {
+    MODEL: {
+        'model.onnx': '99db0bc8fd0c5033d249fe922db16768b71b4a6b26cfd93d206fbf66c76efb5f',
+        'tokens.txt': '931ab2df2400cd65d580a22402024c2347ced8ae9ea300e545144b1aacc48e14',
+        'voices.bin': 'e64a5a581d8c2a350d848f51c3121657cd83aa07ed6109172177345874a7244c',
+    },
+    ENGLISH_MODEL: {
+        'model.onnx': 'b40f62b166ac8164b0627ef48a0b358eda0985e272fb03ef5252e7206305da11',
+        'tokens.txt': '6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425',
+        'voices.bin': '1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29',
+        'lexicon-us-en.txt': '7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14',
+    },
 }
-FILES = {MODEL: ('model.onnx', 'tokens.txt', 'voices.bin'), ENGLISH_MODEL: ('model.onnx', 'tokens.txt', 'voices.bin', 'lexicon-us-en.txt')}
 RATE = 24000
 # The number of a voice in the model, and its speed. In the order of VOICES in src/lib/recordings.ts: woman, man, woman, man.
 SPEAKERS = [(54, 1.0), (91, 1.0), (52, 0.87), (94, 1.1)]
@@ -71,7 +80,7 @@ SHORT = {'iu': 'iou', 'ui': 'uei', 'un': 'uen', 'ue': 've'}
 # How English words sound that the model's own list does not have, or has in another meaning.
 ENGLISH_WORDS = dict(pair.split('=') for pair in (
     "animals=ˈænəməlz arrived=əɹˈIvd bookshop=bˈʊkʃˌɑp dogs=dˈɔɡz family's=fˈæməliz hobbies=hˈɑbiz lived=lˈɪvd live=lˈɪv minutes=mˈɪnəts "
-    "movies=mˈuviz noticed=nˈOtəst parents=pˈɛɹənts puts=pˈʊts questions=kwˈɛsʧənz that's=ðˈæts towards=tˈɔɹdz tv=tˌivˈi what's=wˈʌts "
+    "movies=mˈuviz noticed=nˈOtəst parents=pˈɛɹənts puts=pˈʊts questions=kwˈɛsʧənz that's=ðˈæts towards=tˈɔɹdz vegetables=vˈɛʤtəbəlz tv=tˌivˈi what's=wˈʌts "
     "where's=wˈɛɹz xi'an=ʃˌiˈɑn mr=mˈɪstəɹ am=ˌAˈɛm pm=pˌiˈɛm used=jˈust 15=fˌɪftˈin 500=fˈIv_hˈʌndɹəd").split())
 # Small words are weak in front of others.
 WEAK = dict(pair.split('=') for pair in 'a=ə an=ən and=ənd at=ət for=fəɹ from=fɹəm of=əv the=ðə to=tə was=wəz'.split())
@@ -202,10 +211,14 @@ def mp3(sound):
 def fetch(model, folder):
     """Each model has about 350 MB, so they are not in the repository."""
     archive, _ = urlretrieve(SOURCE.format(model))
-    with open(archive, 'rb') as file:
-        assert hashlib.file_digest(file, 'sha256').hexdigest() == SHA256[model], 'This is not the model that was checked'
     with tarfile.open(archive) as files:
         files.extractall(folder, [f'{model}/{name}' for name in FILES[model]], filter='data')
+
+
+def check(model, folder):
+    for name, right in FILES[model].items():
+        with open(folder / model / name, 'rb') as file:
+            assert hashlib.file_digest(file, 'sha256').hexdigest() == right, f'{name} is not the one that was checked'
 
 
 def reads(node):
@@ -361,7 +374,12 @@ def recorded(name):
 
 def make(line):
     if line['voice'] == ENGLISH:
-        sound = speak_english(line['say'])
+        try:
+            sound = speak_english(line['say'])
+        except KeyError as word:
+            # One new word must not keep all other lines without a sound. Until it is in ENGLISH_WORDS, the phone's own voice says it.
+            print(f"::warning::No sound file for '{line['say']}', because the voice does not know {word}. Add it to ENGLISH_WORDS.", flush=True)
+            return
     elif line['voice'] == PERSON:
         sound = recorded(line['say'])
     else:
@@ -383,6 +401,7 @@ if __name__ == '__main__':
         for model in {ENGLISH_MODEL if l['voice'] == ENGLISH else MODEL for l in new if l['voice'] != PERSON}:
             if not (models / model).exists():
                 fetch(model, models)
+            check(model, models)
         if (models / MODEL).exists():
             prepare(models / MODEL)
         with ProcessPoolExecutor(4, initializer=load, initargs=(models,)) as pool:
