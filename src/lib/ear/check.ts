@@ -109,8 +109,8 @@ export interface Found {
   /** The places of its first and its last sound. */
   from: number;
   to: number;
-  /** The share of its sounds that were not heard there. */
-  off: number;
+  /** How many of its sounds were heard there, less two for each one that was not. */
+  worth: number;
 }
 /** Finds the line in all that was heard, without looking at the tones. Null if hardly any of it is there. */
 export function findLine(heard: Heard[], names: Map<number, string>, { hanzi, pinyin }: Line): Found | null {
@@ -134,5 +134,13 @@ export function findLine(heard: Heard[], names: Map<number, string>, { hanzi, pi
   }
   const end = row.reduce((least, cell, at) => (cell.cost < row[least]!.cost ? at : least), 0);
   const { cost, from } = row[end]!;
-  return end > from && cost <= wanted.length * MOST_OFF ? { from: heard[from]!.at, to: heard[end - 1]!.at, off: cost / wanted.length } : null;
+  return end > from && cost <= wanted.length * MOST_OFF ? { from: heard[from]!.at, to: heard[end - 1]!.at, worth: wanted.length - 3 * cost } : null;
+}
+/** The answer that was said. The longest one that fits, so that the second half of 我会做饭。我会做饺子。 is checked too, but not one with words that nobody said. */
+export function saidLine<T extends Line>(heard: Heard[], names: Map<number, string>, answers: T[]): { line: T; found: Found } | undefined {
+  const there = answers.flatMap((line) => {
+    const found = findLine(heard, names, line);
+    return found ? [{ line, found }] : [];
+  });
+  return best(there.map((x) => [x, x.found.worth]))?.[0];
 }

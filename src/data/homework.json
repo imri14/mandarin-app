@@ -29,10 +29,10 @@
    {"mode": "translation", "items": ["t21", "t22", "t23", "t24", "t25", "t26"]}
   ],
   "talk": [
-   ["你会做饭吗？你会做什么？|Nǐ huì zuòfàn ma? Nǐ huì zuò shénme?|Can you cook? What can you make?", "我会做饭。我会做面条儿和饺子。|Wǒ huì zuòfàn. Wǒ huì zuò miàntiáor hé jiǎozi.|I can cook. I can make noodles and dumplings.", "我不会做饭。|Wǒ bú huì zuòfàn.|I can’t cook."],
-   ["你星期天做什么？|Nǐ xīngqītiān zuò shénme?|What do you do on Sundays?", "我星期天休息。|Wǒ xīngqītiān xiūxi.|I rest on Sundays.", "我星期天做饭。|Wǒ xīngqītiān zuòfàn.|I cook on Sundays."],
-   ["你喜欢吃什么？|Nǐ xǐhuān chī shénme?|What do you like to eat?", "我喜欢吃面条儿。|Wǒ xǐhuān chī miàntiáor.|I like eating noodles.", "我喜欢吃中国菜。|Wǒ xǐhuān chī Zhōngguó cài.|I like eating Chinese food."],
-   ["你喜欢你的电脑吗？为什么？|Nǐ xǐhuān nǐ de diànnǎo ma? Wèishénme?|Do you like your computer? Why?", "我很喜欢它，因为它很好看。|Wǒ hěn xǐhuān tā, yīnwèi tā hěn hǎokàn.|I like it very much, because it looks nice.", "我不喜欢它，因为它不好看。|Wǒ bù xǐhuān tā, yīnwèi tā bù hǎokàn.|I don’t like it, because it doesn’t look nice."]
+   ["你会做饭吗？你会做什么？|Nǐ huì zuòfàn ma? Nǐ huì zuò shénme?|Can you cook? What can you make?", "我会做饭。我会做面条儿和饺子。|Wǒ huì zuòfàn. Wǒ huì zuò miàntiáor hé jiǎozi.|I can cook. I can make noodles and dumplings.", "我会做饭。|Wǒ huì zuòfàn.|I can cook.", "我会做面条儿。|Wǒ huì zuò miàntiáor.|I can make noodles.", "我会做饺子。|Wǒ huì zuò jiǎozi.|I can make dumplings.", "我不会做饭。|Wǒ bú huì zuòfàn.|I can’t cook."],
+   ["你星期天做什么？|Nǐ xīngqītiān zuò shénme?|What do you do on Sundays?", "我星期天休息。|Wǒ xīngqītiān xiūxi.|I rest on Sundays.", "我星期天做饭。|Wǒ xīngqītiān zuòfàn.|I cook on Sundays.", "我星期天看书。|Wǒ xīngqītiān kàn shū.|I read on Sundays.", "我星期天学习中文。|Wǒ xīngqītiān xuéxí Zhōngwén.|I study Chinese on Sundays."],
+   ["你喜欢吃什么？|Nǐ xǐhuān chī shénme?|What do you like to eat?", "我喜欢吃面条儿。|Wǒ xǐhuān chī miàntiáor.|I like eating noodles.", "我喜欢吃饺子。|Wǒ xǐhuān chī jiǎozi.|I like eating dumplings.", "我喜欢吃中国菜。|Wǒ xǐhuān chī Zhōngguó cài.|I like eating Chinese food."],
+   ["你喜欢你的电脑吗？为什么？|Nǐ xǐhuān nǐ de diànnǎo ma? Wèishénme?|Do you like your computer? Why?", "我很喜欢它，因为它很好看。|Wǒ hěn xǐhuān tā, yīnwèi tā hěn hǎokàn.|I like it very much, because it looks nice.", "我喜欢我的电脑，因为它很新。|Wǒ xǐhuān wǒ de diànnǎo, yīnwèi tā hěn xīn.|I like my computer, because it’s new.", "我不喜欢它，因为它不好看。|Wǒ bù xǐhuān tā, yīnwèi tā bù hǎokàn.|I don’t like it, because it doesn’t look nice."]
   ]
  }
 ]

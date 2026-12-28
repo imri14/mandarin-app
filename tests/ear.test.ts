@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import packed from '../public/audio/ear/tones.json';
-import { checkLine, findLine } from '../src/lib/ear/check';
+import { checkLine, findLine, saidLine } from '../src/lib/ear/check';
 import { fbank, HEIGHTS } from '../src/lib/ear/fbank';
 import { melody } from '../src/lib/ear/pitch';
 import { cutSyllable, listen, read, soundsLike, soundsOf, type Ask, type Hearing } from '../src/lib/ear/score';
@@ -116,7 +116,24 @@ describe('a line and what was heard', () => {
     const hearing = model('nǐ', 'hǎo', 'jīn', 'tiān', 'jì', 'hào', 'mā');
     const names = new Map([...hearing.sounds].map(([name, n]) => [n, name]));
     const { heard } = await listen(hearing);
-    expect(findLine(heard, names, line)).toEqual({ from: 13, to: 34, off: 0 });
+    expect(findLine(heard, names, line)).toEqual({ from: 13, to: 34, worth: 8 });
     expect(findLine(heard, names, { hanzi: '我喜欢喝咖啡', pinyin: 'wǒ xǐhuan hē kāfēi' })).toBeNull();
+  });
+  it.each([
+    [['wǒ', 'huì', 'zuò', 'fàn'], '我会做饭'],
+    [['wǒ', 'bú', 'huì', 'zuò', 'fàn'], '我不会做饭'],
+    [['wǒ', 'huì', 'zuò', 'fàn', 'wǒ', 'huì', 'zuò', 'jiǎo', 'zi'], '我会做饭，我会做饺子'],
+    // One sound that was not heard well does not make the first half the better answer.
+    [['wǒ', 'huì', 'zuò', 'fàn', 'wǒ', 'huì', 'zuò', 'jiǎo', 'zhe'], '我会做饭，我会做饺子'],
+    [['wǒ', 'xiǎng', 'hē', 'chá'], undefined],
+  ])('knows which answer was said: %s', async (syllables, answer) => {
+    const hearing = model(...syllables);
+    const { heard } = await listen(hearing);
+    const answers = [
+      { hanzi: '我会做饭，我会做饺子', pinyin: 'wǒ huì zuòfàn, wǒ huì zuò jiǎozi' },
+      { hanzi: '我会做饭', pinyin: 'wǒ huì zuòfàn' },
+      { hanzi: '我不会做饭', pinyin: 'wǒ bú huì zuòfàn' },
+    ];
+    expect(saidLine(heard, new Map([...hearing.sounds].map(([name, n]) => [n, name])), answers)?.line.hanzi).toBe(answer);
   });
 });

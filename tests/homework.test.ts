@@ -63,6 +63,14 @@ describe('every homework', () => {
       }
     }
   });
+  it('has the answer without 不 next to each short one with it, or a recording of it would be corrected to the opposite', () => {
+    for (const { talk } of HOMEWORK) {
+      for (const [, ...answers] of talk) {
+        const said = answers.map((a) => a.split('|')[0]!);
+        for (const a of said.filter((x) => x.split('不').length === 2)) expect(said).toContain(a.replace('不', ''));
+      }
+    }
+  });
   it('has pinyin that fits the characters, on any day', () => {
     for (const x of HOMEWORK) {
       const lines = ['2026-12-24', '2026-12-27', '2027-01-01', '2027-02-22'].flatMap((day) => talkAnswers(x, day));

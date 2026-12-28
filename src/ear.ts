@@ -1,6 +1,6 @@
 import type { InferenceSession, Tensor } from 'onnxruntime-web/wasm';
 import { load, once, openModels, type Ort } from './engine';
-import { checkLine, findLine, LEAD, type Found, type Line, type LineCheck } from './lib/ear/check';
+import { checkLine, LEAD, saidLine, type Line, type LineCheck } from './lib/ear/check';
 import { fbank, HEIGHTS, RATE, SILENT } from './lib/ear/fbank';
 import { melody } from './lib/ear/pitch';
 import { listen, type Ask, type Hearing } from './lib/ear/score';
@@ -131,10 +131,7 @@ export async function checkAnswers<T extends Line>(recording: Blob, questions: T
   const names = new Map([...ear.sounds].map(([name, number]) => [number, name]));
   const results: ({ line: T; check: LineCheck } | null)[] = [];
   for (const answers of questions) {
-    const [best] = answers
-      .map((line) => ({ line, found: findLine(heard, names, line) }))
-      .filter((x): x is { line: T; found: Found } => x.found !== null)
-      .sort((a, b) => a.found.off - b.found.off || b.line.pinyin.length - a.line.pinyin.length);
+    const best = saidLine(heard, names, answers);
     if (!best) {
       results.push(null);
       continue;
