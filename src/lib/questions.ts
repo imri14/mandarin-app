@@ -66,8 +66,8 @@ export interface Question extends Pick {
   word?: Word;
   /** The word check has already shown that the learner does not know it. */
   failed?: boolean;
-  /** How the answer begins, for someone who does not know it at once. */
-  clue?: string;
+  /** For someone who does not know it at once: what the word means, unless the question says so, and then how the answer begins. */
+  clues?: { meaning?: string; begins: string };
 }
 
 export interface Feedback {
@@ -88,6 +88,8 @@ export interface Feedback {
   /** The number that was written in Chinese instead, in digits. */
   amount?: string;
   why?: string;
+  /** Another word that was written instead. */
+  other?: Word;
   say: string;
   /** Said after a wrong answer instead, to compare the right one with the other. */
   compare?: string;
@@ -205,7 +207,8 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
   }
   const w = find(state.words, pick.itemId);
   if (!w) return null;
-  const typed = { ...base, word: w, clue: firstSounds(w) };
+  const begins = firstSounds(w);
+  const typed = { ...base, word: w, clues: { meaning: showMeanings(w), begins } };
   switch (pick.mode) {
     // Only its place in the round counts, see quiz.ts.
     case 'lesson':
@@ -227,7 +230,7 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     case 'toPinyin':
       return { ...typed, ask: 'Type the pinyin', hanzi: w.hanzi };
     case 'fromEnglish':
-      return { ...typed, ask: 'Type it in pinyin or characters', text: showMeanings(w) };
+      return { ...typed, ask: 'Type it in pinyin or characters', text: showMeanings(w), clues: { begins } };
     case 'listening':
       return { ...typed, ask: 'Type what you hear', sayFirst: w.hanzi };
   }
@@ -403,6 +406,17 @@ const withoutEr = ({ hanzi, pinyin }: Word): Answer[] =>
     ? [{ hanzi: hanzi.slice(0, -1), pinyin: pinyin.slice(0, -1) }]
     : [];
 
+/**
+ * Another word with the same meaning also fits an English prompt, such as 多少 for 几. That is no mistake, but it does not
+ * show that the word asked for is known, so there is no answer yet.
+ */
+export function alsoFits(state: State, q: Question, input: string): Word | undefined {
+  const { word } = q;
+  if (q.mode !== 'fromEnglish' || !word) return undefined;
+  const says = ({ hanzi, pinyin }: Answer) => (hasHan(input) ? hanOnly(input) === hanOnly(hanzi) : checkPinyin(input, pinyin, { hanzi }).verdict === 'correct');
+  return grade(state, q, input).outcome === 'wrong' ? state.words.find((o) => o.id !== word.id && shareMeaning(o, word) && says(o)) : undefined;
+}
+
 function gradeWord(state: State, q: Question, w: Word, input: string): Feedback {
   const answer = { hanzi: w.hanzi, pinyin: w.pinyin, english: showMeanings(w) };
   if (q.mode === 'meaning' || q.mode === 'hear') {
@@ -437,31 +451,17 @@ function gradeWord(state: State, q: Question, w: Word, input: string): Feedback 
   }
   if (r.verdict === 'spelling') {
     const others = state.words.filter((o) => o.id !== w.id);
-    // Another word with the same meaning is also a right answer to an English prompt.
-    const twin =
-      q.mode === 'fromEnglish' &&
-      others.find(
-        (o) =>
-          shareMeaning(o, w) &&
-          (hasHan(input) ? hanOnly(input) === o.hanzi : checkPinyin(input, o.pinyin, { hanzi: o.hanzi }).verdict === 'correct'),
-      );
-    if (twin) {
-      return {
-        outcome: 'correct',
-        answer,
-        say: w.hanzi,
-        skills: {},
-        message: `${twin.hanzi} ${twin.pinyin} also fits. The word asked for is below.`,
-      };
+    if (hasHan(input)) {
+      const other = others.find((o) => hanOnly(o.hanzi) === hanOnly(input));
+      return { ...wrong(skill, answer, w.hanzi), ...differences(input, w.hanzi), ...(other ? { other } : {}) };
     }
-    if (hasHan(input)) return { ...wrong(skill, answer, w.hanzi), ...differences(input, w.hanzi) };
     if (matchEnglish(input, w.meanings)) {
       return wrong(skill, answer, w.hanzi, `“${input.trim()}” is the English. The pinyin is ${w.pinyin}.`);
     }
     const mixedUp = others.find((o) => checkPinyin(input, o.pinyin, { hanzi: o.hanzi }).verdict === 'correct');
     if (mixedUp) {
       const graded = gradePinyin(r, skill, answer, w.hanzi);
-      return { ...graded, message: `${graded.message ?? ''} You typed ${mixedUp.hanzi} ${mixedUp.pinyin}, ${showMeanings(mixedUp)}.`.trim() };
+      return { ...graded, message: `${graded.message ?? ''} You typed ${mixedUp.hanzi} ${mixedUp.pinyin}, ${showMeanings(mixedUp)}.`.trim(), other: mixedUp };
     }
   }
   return gradePinyin(r, skill, answer, w.hanzi);

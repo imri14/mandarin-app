@@ -69,6 +69,13 @@ export function speak(text: string, { rate = NORMAL, who }: How = {}): Promise<v
   return over;
 }
 
+/** Someone who cannot listen right now may not want to be heard either. */
+let silent = false;
+export const setSilent = (on: boolean): void => void (silent = on);
+export const isSilent = (): boolean => silent;
+/** For what the app says by itself. A tap on a speaker is always heard. */
+export const tell = (text: string, how?: How): Promise<void> => (silent ? Promise.resolve() : speak(text, how));
+
 async function say(text: string, rate: number, who: number | undefined, isNewest: () => boolean): Promise<void> {
   const left = cutAt + GAP - performance.now();
   if (left > 0) await new Promise((go) => setTimeout(go, left));

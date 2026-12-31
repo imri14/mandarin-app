@@ -105,12 +105,61 @@ export function setLater(state: State, word: Word, later: boolean): void {
   else delete word.later;
 }
 
-/** Starter words whose English was put right later: the characters, the old text and the new one. */
-const CORRECTED = [
+/** Words of the app whose English was put right later: the characters, the old text and the new one. */
+export const CORRECTED = [
   ['吗', 'yes / no question particle', 'question particle (for yes-no questions)'],
   ['休息', 'to rest', 'to rest / to have a day off'],
   ['做', 'to do', 'to do / to make'],
   ['菜', 'dish / course', 'dish / course / vegetables'],
+  // What tells a word from others with the same English.
+  ['能', 'can / to be able to', 'can (it is possible)'],
+  ['会', 'can / to be able to / to know how to', 'can (you learned it) / to know how to'],
+  ['可以', 'may / can', 'can (it is allowed) / may'],
+  ['几', 'how many / what number', 'how many (up to about ten) / what number'],
+  ['多少', 'how much / how many', 'how much / how many (any number)'],
+  ['再', 'again', 'again (another time)'],
+  ['想', 'to want to / to think / to miss', 'to want to / to think (about something) / to miss'],
+  ['觉得', 'to feel / to think', 'to think (your opinion) / to feel'],
+  ['就', 'then / just / right away', 'then (as a result) / just / very soon'],
+  ['然后', 'then / after that', 'then (the next step) / after that'],
+  ['对不起', 'sorry', 'sorry (for a mistake)'],
+  ['不好意思', 'sorry / excuse me', 'sorry (for a small thing) / excuse me'],
+  ['请问', 'excuse me / may I ask', 'excuse me (before a question) / may I ask'],
+  ['没事', 'it’s nothing / no problem', 'it’s nothing / I’m fine'],
+  ['时间', 'time', 'time (how much of it)'],
+  ['时候', 'time / moment', 'time (when it happens) / moment'],
+  ['知道', 'to know', 'to know (a fact)'],
+  ['说话', 'to talk / to speak', 'to talk'],
+  ['告诉', 'to tell', 'to tell (someone)'],
+  ['讲', 'to tell / to explain', 'to tell (a story) / to explain'],
+  ['帮', 'to help', 'to help (someone)'],
+  ['吃', 'to eat', 'to eat (something)'],
+  ['吃饭', 'to eat / to have a meal', 'to have a meal'],
+  ['回', 'to go back / to return', 'to go back (to a place) / to return'],
+  ['回去', 'to go back', 'to go back (there)'],
+  ['换', 'to change / to swap', 'to change (for another one) / to swap'],
+  ['变', 'to become / to change', 'to become / to change (by itself)'],
+  ['高兴', 'happy / glad', 'glad / happy (about something)'],
+  ['开心', 'happy / having fun', 'happy (having fun)'],
+  ['有点儿', 'a bit / rather', 'a bit (before a word like “tired”) / rather'],
+  ['一点儿', 'a little / some', 'a little'],
+  ['有些', 'some', 'some (but not all)'],
+  ['需要', 'to need', 'to need (can’t do without)'],
+  ['起床', 'to get up', 'to get up (out of bed)'],
+  ['起来', 'to get up', 'to get up / to stand up'],
+  ['舒服', 'comfortable / well', 'comfortable / well (not ill)'],
+  ['在', 'at / in / to be at', 'at / in (before the place) / to be at'],
+  ['里', 'in / inside', 'in (after the place) / inside'],
+  ['明白', 'to get it / clear', 'to get it / clear (understood)'],
+  ['给', 'to give / for', 'to give / for (someone)'],
+  ['为了', 'in order to / for', 'in order to / for (a goal)'],
+  ['办法', 'way / solution', 'way (to do it) / solution'],
+  ['路', 'road / way', 'road / way (to a place)'],
+  ['挺', 'quite / pretty', 'quite'],
+  ['也', 'also / too', 'also / me too'],
+  ['太', 'too', 'too (too much)'],
+  ['非常', 'very / extremely', 'very (stronger) / extremely'],
+  ['还', 'still / also', 'still / also (one more thing)'],
 ] as const;
 
 /** Adds starter words that this phone has not had yet, so new ones in vocab.json also arrive later. */

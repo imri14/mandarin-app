@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { grade, makeQuestion } from '../src/lib/questions';
+import { alsoFits, grade, makeQuestion } from '../src/lib/questions';
 import type { Mode } from '../src/lib/types';
 import { expert, stateWith } from './helpers';
 
@@ -38,8 +38,14 @@ describe('word questions', () => {
     expect(word('fromEnglish', '学生', '学生').outcome).toBe('correct');
     expect(word('toPinyin', '学生', '学生').outcome).toBe('wrong');
   });
-  it('accepts another word with the same meaning, but keeps 两 and 二 apart', () => {
-    expect(word('fromEnglish', '几', 'duōshao').outcome).toBe('correct');
+  it('says when another word with the same meaning fits, but keeps 两 and 二 apart', () => {
+    const fits = (hanzi: string, typed: string, mode: Mode = 'fromEnglish') => alsoFits(state, makeQuestion(state, { mode, itemId: state.words.find((w) => w.hanzi === hanzi)!.id })!, typed)?.hanzi;
+    for (const typed of ['duōshao', 'duoshao', '多少']) expect(fits('几', typed)).toBe('多少');
+    expect(fits('多少', 'ji3')).toBe('几');
+    // The word itself, a wrong tone in it, no answer, and a word that only looks alike in English.
+    for (const typed of ['jǐ', 'ji', 'jí', '几', '?', 'shénme']) expect(fits('几', typed)).toBeUndefined();
+    expect(fits('两', 'èr')).toBeUndefined();
+    expect(fits('几', 'duōshao', 'toPinyin')).toBeUndefined();
     expect(word('fromEnglish', '两', 'èr').outcome).toBe('wrong');
   });
   it('accepts 她 for 他 by ear only', () => {
@@ -186,4 +192,24 @@ describe('exercises', () => {
 
 it('does not pick at syllables when the answer is completely different', () => {
   expect(item('drill', 'n9999:2000', 'ni hao').message).toBeUndefined();
+});
+
+describe('help for a word that does not come back', () => {
+  const state = expert();
+  const w = state.words.find((x) => x.hanzi === '朋友')!;
+  const clues = (mode: Mode) => makeQuestion(state, { mode, itemId: w.id })!.clues;
+
+  it('says what the word means before how it begins', () => {
+    expect(clues('toPinyin')).toEqual({ meaning: 'friend', begins: 'p… y…' });
+    expect(clues('listening')).toEqual({ meaning: 'friend', begins: 'p… y…' });
+  });
+
+  it('does not repeat the meaning when the question already says it', () => {
+    expect(clues('fromEnglish')).toEqual({ begins: 'p… y…' });
+  });
+
+  it('is not given when the meaning is the answer', () => {
+    expect(clues('meaning')).toBeUndefined();
+    expect(clues('hear')).toBeUndefined();
+  });
 });

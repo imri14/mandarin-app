@@ -157,14 +157,15 @@ npm run build
 - After a right answer the app says it and goes on by itself. A tap goes on at once. After a wrong one it shows what you wrote below the right answer, with the wrong words underlined, and waits for **Next**.
 - Spelling is checked first. A wrong spelling is wrong, and the app shows which syllable.
 - Right spelling with a wrong tone is "almost": it counts in the score, is logged as a tone mistake, and comes back tomorrow.
+- Another word with the same meaning, such as 这儿 for 这里, is not wrong, but it does not show that you know the word asked for. The app says that it fits, and you try again.
 - Leaving tones out is accepted, except by ear and in the tone changes quiz.
-- **I can't listen now** changes the rest of a round to writing, for words and numbers, without the voice, and nothing counts as wrong.
+- **I can't listen now** changes the rest of a round to writing, for words and numbers, and nothing counts as wrong. Tones and sounds to tell apart are left out. The app says nothing by itself until the round is over, but the speaker buttons still work.
 - In a sentence lesson every order that people use is right. Some other words with the same meaning are right too, and then the usual sentence is shown below. A sentence only moves up when it is typed, because the other exercises have most of the answer on the screen.
 - In a whole sentence by ear you tap one of four answers. When eight of the last ten were right, the sentences are said faster.
 - Numbers by ear are right or wrong. Commas and spaces do not matter, and 8:05, 805 and 20:05 are the same time. With a part of the day, such as 晚上八点, the answer needs a.m. or p.m., or the 24-hour clock. A full date is typed as it is said, 2026.12.25, or 12.25 and the day of the week. An answer that is not finished, such as a date without the day, gets a hint and is not judged yet.
 - Words come back after 0, 1, 3, 7, 14, 30, 60, 120 or 240 days. A wrong answer moves a word back two steps, and to 3 days at most. It comes back the next day, even if you put it right.
 - A new word is never asked before it was taught: first its card, then you hear it, find it in a sentence and say it, then it joins the rounds.
-- The first **I don't know** shows how the word begins. An answer with that help counts, but not as known well.
+- The first **I don't know** shows what the word means, and the next tap how it begins. A question that says the meaning goes right to how it begins. An answer with that help counts, but not as known well.
 - Up to 15 new words a day: first those that were missed in the word check or added by hand, then those of the week. With 60 words waiting for review it is ten, with 90 five, and with 120 none.
 - A new word brings the words of its sentence with it. They are taught before it, so that nothing in the sentence is unknown.
 - A word leaves **Weak words** once it was right on three different days, with no mistake in between. The second try right after a mistake does not count.
@@ -202,6 +203,7 @@ The files are in `src/data`. Run `npm test` after an edit: it checks that the pi
 - `patterns.json`: sentences with gaps such as `{weekday}` for random numbers, times and dates. `or` lists other right orders.
 - `lessons.json`: the sentence lessons. A sentence is written as `字/pinyin/role/English` with spaces between its words, `|` for a space inside a word, and `*` on the word that the lesson is about. `or` lists other right orders, and `also` what is right too but not shown. `from` on a card has the place of each word in the English sentence. In `chat`, `{茶 水}` stands for any of its words. How the next lesson is chosen is in `src/lib/lessons.ts`.
 - `pictures.json`: the emoji on the card of a word.
+- `alike.json`: words with the same English that are used differently, such as 能, 会 and 可以, and when each of them is right. A card shows this once another word of the group was met, and so does the answer after a mix-up. The English of such words says it in brackets, so that a question asks for only one of them. If the English of a word changes, the old text goes into `CORRECTED` in `src/lib/words.ts`, so that phones that have the word get the new one.
 - `vocab.json`, `grammar.json`, `translations.json` and `sandhi.json`: the first lessons and the exercises. In a grammar item, `＿` marks the blank. An exercise with a `lesson` comes up more often in the week of that lesson.
 - `homework.json`: homework from the tutor. `questions` has the ids of exercises, and dates or numbers such as `monthDay:3-8`. `copy` has words to copy by hand, `read` translations to read out loud, and `talk` questions to answer out loud, each with right answers. `{date}`, `{day}` and `{tomorrow}` are those of the day. `readAlso` names something to read that is not in the app. Only `talk` is always there.
 

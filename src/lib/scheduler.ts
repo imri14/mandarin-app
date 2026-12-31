@@ -2,6 +2,7 @@ import { buildNumbers } from './byEar';
 import { grammar, sandhi, translations } from './content';
 import { addDays, weekStart } from './dates';
 import { DRILLS } from './drills';
+import { isAboutAlike } from './alike';
 import { exampleOf } from './examples';
 import { canRead, cut } from './glossary';
 import { byNeed, dayCounts, phase, planWords, unitOf, wordsToCheck } from './plan';
@@ -112,10 +113,10 @@ function urgency(p: Progress | undefined): number {
 }
 
 /** Due items first, then whatever is due soonest. Exercises for the lesson of this week come up more often. */
-function pickItems<T extends { id: string; lesson?: number }>(state: State, items: T[], count: number, today: string, random: Random): T[] {
+function pickItems<T extends { id: string; lesson?: number }>(state: State, items: T[], count: number, today: string, random: Random, more = (_: T): number => 1): T[] {
   const lesson = state.plan && unitOf(state.plan).lesson;
   const due = items.filter((x) => isDue(state.progress[x.id], today));
-  const picked = pickWeighted(due, (x) => urgency(state.progress[x.id]) * (x.lesson && x.lesson === lesson ? 8 : 1), count, random);
+  const picked = pickWeighted(due, (x) => urgency(state.progress[x.id]) * (x.lesson && x.lesson === lesson ? 8 : more(x)), count, random);
   const later = items
     .filter((x) => !isDue(state.progress[x.id], today))
     .sort((a, b) => state.progress[a.id]!.dueDate.localeCompare(state.progress[b.id]!.dueDate));
@@ -193,8 +194,10 @@ function modeFor(p: Progress | undefined, canListen: boolean, random: Random, no
 /** Exercises with fixed sentences, and the words that each of them needs. */
 const EXERCISES: Partial<Record<Mode, { items: { id: string; lesson?: number }[]; text: (id: string) => string }>> = {
   blank: { items: grammar, text: (id) => {
-    const { sentence, answers } = grammar.find((x) => x.id === id)!;
-    return sentence.replace('＿', answers[0]!);
+    const item = grammar.find((x) => x.id === id)!;
+    const whole = item.sentence.replace('＿', item.answers[0]!);
+    // Between two words, only someone who has met both can choose.
+    return isAboutAlike(item) ? [whole, ...item.choices.map((c) => c.hanzi)].join('。') : whole;
   } },
   translation: { items: translations, text: (id) => translations.find((x) => x.id === id)!.answers[0]!.hanzi },
   sandhi: { items: sandhi, text: (id) => sandhi.find((x) => x.id === id)!.hanzi },
@@ -202,7 +205,9 @@ const EXERCISES: Partial<Record<Mode, { items: { id: string; lesson?: number }[]
 /** Those with words that the learner knows. */
 const exercises = (state: State, mode: Mode, count: number, today: string, random: Random): Pick[] => {
   const { items, text } = EXERCISES[mode]!;
-  return pickItems(state, items.filter((x) => canRead(state, text(x.id))), count, today, random).map((x) => ({ mode, itemId: x.id }));
+  /** Small differences between words are asked more often. */
+  const more = (x: { id: string }) => (mode === 'blank' && isAboutAlike(grammar.find((g) => g.id === x.id)!) ? 3 : 1);
+  return pickItems(state, items.filter((x) => canRead(state, text(x.id))), count, today, random, more).map((x) => ({ mode, itemId: x.id }));
 };
 
 /** Reviews first. With too few of them, words that come back soonest. */

@@ -349,6 +349,10 @@ main:is(.quiz, .cards, .study, .walk, .homework, .paper, .check, .listen, .conve
 .typing > .prompt { min-height: 12.2rem; margin-bottom: 0.6rem; }
 .typing > .prompt::before { flex-basis: 0.25rem; }
 .typing > .prompt:has(.voice) .speaker { width: 5.5rem; height: 5.5rem; }
+/* Help makes room for itself, so that the field stays where it is. */
+.clue p { margin: 0; line-height: 1.4; }
+.typing > .prompt:has(.clue p) .speaker { width: 3rem; height: 3rem; }
+.typing > .prompt:has(.clue p) .speaker .icon { width: 1.5rem; height: 1.5rem; }
 .typing .cells { --least: 3.9rem; --more: 1rem; }
 .tap > .prompt + *, .answered > .verdict-sheet { margin-top: auto; }
 .work h1 { margin: 0.6rem 0 0.5rem; }
@@ -418,6 +422,13 @@ main:is(.quiz, .cards, .study, .walk, .homework, .paper, .check, .listen, .conve
 .card + .example { margin: 0 0 1rem; padding: 0 0.4rem; }
 .example > div > * { display: block; }
 .example .zh { font-size: 1.35rem; }
+/* Words with the same English, and when each of them is right. */
+.difference { align-self: stretch; display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid color-mix(in oklab, var(--sign, var(--deep)) 22%, transparent); text-align: left; line-height: 1.3; }
+.difference p { display: contents; }
+.difference .muted { display: block; grid-column: span 2; margin: 0; }
+.difference span { font-weight: 500; }
+.difference p > span:first-child { white-space: nowrap; }
+.difference .this > span { font-weight: 750; }
 
 /* A tap on a Chinese word says what it means. */
 [data-word] { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

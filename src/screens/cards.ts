@@ -12,7 +12,7 @@ import { lookOf, paint } from '../look';
 import { closeMeaning } from '../meaning';
 import { stage, wait } from '../stage';
 import { button, foldOut, h, only, plural, py, speakerButton, wordRow } from '../ui';
-import { exampleRow, picture } from './answers';
+import { differenceBox, exampleRow, picture } from './answers';
 
 /** A card that is not known yet comes back after this many others. */
 const AGAIN_AFTER = 3;
@@ -99,7 +99,7 @@ function flashcard(word: Word, fromEnglish: boolean, answer: (known: boolean) =>
   const chinese = [big(word.hanzi), h('div', { class: 'spoken' }, py(word.pinyin, 'under', word.hanzi), speakerButton(word.hanzi))];
   const meaning = [picture(word), h('p', { class: 'text' }, showMeanings(word))];
   const front = h('section', { class: 'side' }, ...only(fromEnglish ? meaning : chinese), h('p', { class: 'muted' }, fromEnglish ? 'Say it in Chinese, then tap' : 'Tap to see what it means'));
-  const back = h('section', { class: 'side', inert: true }, ...only([...(fromEnglish ? chinese : meaning), exampleRow(word)]));
+  const back = h('section', { class: 'side', inert: true }, ...only([...(fromEnglish ? chinese : meaning), differenceBox(word), exampleRow(word)]));
   const card = h('div', { class: 'flashcard' }, h('div', { class: 'sides' }, front, back));
 
   // On this side a tap on a word turns the card, too. It does not give the answer away.

@@ -2,7 +2,7 @@ import { blocksOf, LESSONS, placesFor, type Block, type Role } from '../lib/less
 import { readLine } from '../lib/plan';
 import type { Question } from '../lib/questions';
 import { written } from '../lib/sentences';
-import { speak } from '../lib/speech';
+import { speak, tell } from '../lib/speech';
 import type { Answer } from '../lib/types';
 import type { Colour } from '../look';
 import { lineToRead } from '../reading';
@@ -61,7 +61,7 @@ export function teach(q: Question, next: () => void): HTMLElement {
     go.focus({ preventScroll: true });
     // A card that is left early stops its blocks in the middle.
     if (from) await moveInPlace(row, from).catch(() => {});
-    if (said && view.isConnected) void speak(said);
+    if (said && view.isConnected) void tell(said);
   });
   return view;
 }

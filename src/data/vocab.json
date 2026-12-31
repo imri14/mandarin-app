@@ -11,7 +11,7 @@
       {"hanzi": "本", "pinyin": "běn", "english": "measure word for books"},
       {"hanzi": "两", "pinyin": "liǎng", "english": "two (before a measure word)"},
       {"hanzi": "二", "pinyin": "èr", "english": "two (in numbers and after 第)"},
-      {"hanzi": "几", "pinyin": "jǐ", "english": "how many / what number"},
+      {"hanzi": "几", "pinyin": "jǐ", "english": "how many (up to about ten) / what number"},
       {"hanzi": "学生", "pinyin": "xuésheng", "english": "student"},
       {"hanzi": "今天", "pinyin": "jīntiān", "english": "today"},
       {"hanzi": "明天", "pinyin": "míngtiān", "english": "tomorrow"},
@@ -54,7 +54,7 @@
       {"hanzi": "中文", "pinyin": "Zhōngwén", "english": "Chinese (language)"},
       {"hanzi": "为什么", "pinyin": "wèishénme", "english": "why"},
       {"hanzi": "因为", "pinyin": "yīnwèi", "english": "because"},
-      {"hanzi": "多少", "pinyin": "duōshao", "english": "how much / how many"},
+      {"hanzi": "多少", "pinyin": "duōshao", "english": "how much / how many (any number)"},
       {"hanzi": "钱", "pinyin": "qián", "english": "money"},
       {"hanzi": "块", "pinyin": "kuài", "english": "yuan (spoken)"},
       {"hanzi": "买", "pinyin": "mǎi", "english": "to buy"},
@@ -100,7 +100,7 @@
       {"hanzi": "喝", "pinyin": "hē", "english": "to drink"},
       {"hanzi": "咖啡", "pinyin": "kāfēi", "english": "coffee"},
       {"hanzi": "吗", "pinyin": "ma", "english": "question particle (for yes-no questions)"},
-      {"hanzi": "也", "pinyin": "yě", "english": "also / too"},
+      {"hanzi": "也", "pinyin": "yě", "english": "also / me too"},
       {"hanzi": "白", "pinyin": "bái", "english": "white", "later": true},
       {"hanzi": "黑", "pinyin": "hēi", "english": "black", "later": true},
       {"hanzi": "对", "pinyin": "duì", "english": "correct"}
@@ -111,8 +111,8 @@
     "words": [
       {"hanzi": "每天", "pinyin": "měitiān", "english": "every day"},
       {"hanzi": "做", "pinyin": "zuò", "english": "to do / to make"},
-      {"hanzi": "起床", "pinyin": "qǐchuáng", "english": "to get up"},
-      {"hanzi": "吃饭", "pinyin": "chīfàn", "english": "to eat / to have a meal"},
+      {"hanzi": "起床", "pinyin": "qǐchuáng", "english": "to get up (out of bed)"},
+      {"hanzi": "吃饭", "pinyin": "chīfàn", "english": "to have a meal"},
       {"hanzi": "水", "pinyin": "shuǐ", "english": "water"},
       {"hanzi": "喝水", "pinyin": "hē shuǐ", "english": "to drink water"},
       {"hanzi": "上课", "pinyin": "shàngkè", "english": "to attend class / to have class"},
@@ -121,13 +121,13 @@
       {"hanzi": "休息", "pinyin": "xiūxi", "english": "to rest / to have a day off"},
       {"hanzi": "呢", "pinyin": "ne", "english": "what about (question particle)"},
       {"hanzi": "早上", "pinyin": "zǎoshang", "english": "early morning"},
-      {"hanzi": "然后", "pinyin": "ránhòu", "english": "then / after that"}
+      {"hanzi": "然后", "pinyin": "ránhòu", "english": "then (the next step) / after that"}
     ]
   },
   {
     "lesson": "Lesson 4, part 1: what time I do things",
     "words": [
-      {"hanzi": "时间", "pinyin": "shíjiān", "english": "time"},
+      {"hanzi": "时间", "pinyin": "shíjiān", "english": "time (how much of it)"},
       {"hanzi": "分", "pinyin": "fēn", "english": "minute (clock time)"},
       {"hanzi": "分钟", "pinyin": "fēnzhōng", "english": "minutes (length of time)"},
       {"hanzi": "半", "pinyin": "bàn", "english": "half"},
@@ -179,7 +179,7 @@
       {"hanzi": "星期日", "pinyin": "xīngqīrì", "english": "Sunday", "later": true},
       {"hanzi": "星期天", "pinyin": "xīngqītiān", "english": "Sunday"},
       {"hanzi": "昨天", "pinyin": "zuótiān", "english": "yesterday"},
-      {"hanzi": "会", "pinyin": "huì", "english": "can / to be able to / to know how to"},
+      {"hanzi": "会", "pinyin": "huì", "english": "can (you learned it) / to know how to"},
       {"hanzi": "做饭", "pinyin": "zuòfàn", "english": "to cook"},
       {"hanzi": "面条儿", "pinyin": "miàntiáor", "english": "noodles"},
       {"hanzi": "饺子", "pinyin": "jiǎozi", "english": "dumplings"},

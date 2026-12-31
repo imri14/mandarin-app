@@ -9,12 +9,12 @@ import { catchInWriting } from '../lib/listening';
 import { afterWords, finishLesson, LESSON_SIZE } from '../lib/lessons';
 import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
 import { dayRecord } from '../lib/plan';
-import { grade, makeQuestion, saidIn, unfinished, type Feedback, type Question } from '../lib/questions';
+import { alsoFits, grade, makeQuestion, saidIn, unfinished, type Feedback, type Question } from '../lib/questions';
 import { finishFree } from '../lib/free';
 import { finishSounds } from '../lib/phonics';
 import { loadSounds, soundsOf } from '../lib/recordings';
 import { isFresh, needsWriting, updateProgress, type Outcome, type Pick } from '../lib/scheduler';
-import { canSay, canSpeak, hush, speak } from '../lib/speech';
+import { canSay, canSpeak, hush, isSilent, setSilent, speak, tell } from '../lib/speech';
 import { save, state } from '../lib/store';
 import type { Mode, Progress, Word } from '../lib/types';
 import { checkedProgress } from '../lib/wordCheck';
@@ -26,7 +26,7 @@ import { dropRest, keepRest, type Rest } from '../rounds';
 import { paced, speedButton } from '../speed';
 import { linger, stage, wait } from '../stage';
 import { askToStop, button, fitted, h, icon, ICONS, inWords, mixed, only, pinyinField, pinyinInWords, py, rightLine, speakerButton, zh, type Child } from '../ui';
-import { exampleRow, newWord, sayIt, tileBoard, toneButtons } from './answers';
+import { differenceBox, exampleRow, newWord, sayIt, tileBoard, toneButtons } from './answers';
 import { blockRow, gapBoard, talk, teach } from './lesson';
 import { soundCard } from './sounds';
 import { ANSWERED, summaryView, type Result } from './summary';
@@ -49,6 +49,8 @@ const NUMBERS = [...'零一二两三四五六七八九十百千万点半分刻�
 const IN_WRITING: Partial<Record<Mode, Mode>> = { numberEar: 'drill', listening: 'fromEnglish', hear: 'meaning' };
 /** Two sounds to tell apart. */
 const TWO_SOUNDS: Mode[] = ['mixup', 'soundPair'];
+/** These are nothing to write, so they are left out for them. */
+const ONLY_HEARD: Mode[] = [...TWO_SOUNDS, 'tones'];
 /** Those that are said when they come up. */
 const byEar = (mode: Mode): boolean => mode in IN_WRITING || TWO_SOUNDS.includes(mode) || mode === 'catch';
 /** The rate at which people talk. */
@@ -92,9 +94,6 @@ export function quizScreen(): HTMLElement {
   const results: Result[] = rest?.results ?? [];
   const taught: Word[] = state.words.filter((w) => rest?.taught.includes(w.id));
   let finished = rest?.finished ?? 0;
-  /** Someone who cannot listen right now may not want to be heard either. */
-  let silent = false;
-  const tell = (text: string, rate?: number): Promise<void> => (silent ? Promise.resolve() : speak(text, { rate }));
 
   const { view, progress, show } = stage(stop);
   progress(finished, finished + left());
@@ -175,7 +174,7 @@ export function quizScreen(): HTMLElement {
         for (const [mode, after] of AFTER_CARD) {
           // A word without a sentence that the learner can read is said twice.
           const pick: Pick = { mode: mode === 'gap' && !exampleFor(state, word) ? 'say' : mode, itemId: word.id };
-          later(silent || !canSay(word.hanzi) ? inWriting(pick) : pick, after);
+          later(isSilent() || !canSay(word.hanzi) ? inWriting(pick) : pick, after);
         }
         next();
       },
@@ -227,6 +226,9 @@ export function quizScreen(): HTMLElement {
     body.addEventListener(LOOKED_UP, (e) => {
       if ((e as CustomEvent<string>).detail === q.word?.hanzi) helped = true;
     });
+    /** What has been shown of the answer. The meaning comes first, because it often brings the word back. */
+    const clue = h('div', { class: 'clue muted center', role: 'status' });
+    let begun = false;
 
     const hint = h('p', { class: 'muted center', role: 'status' });
     const submit = (typed: string) => {
@@ -254,10 +256,10 @@ export function quizScreen(): HTMLElement {
           : null;
       progress(finished, finished + left());
       keep(queue);
-      if (good) return solve(feedback, heard ? undefined : tell(feedback.say, answerRate(q)));
+      if (good) return solve(feedback, heard ? undefined : tell(feedback.say, { rate: answerRate(q) }));
 
       // Heard once more, now that the answer is there to read along.
-      void tell(feedback.compare ?? feedback.say, answerRate(q));
+      void tell(feedback.compare ?? feedback.say, { rate: answerRate(q) });
       const overrule = () => {
         const right: Feedback = { ...feedback, outcome: 'correct', skills: Object.fromEntries(Object.keys(feedback.skills).map((k) => [k, true])) };
         delete right.mistake;
@@ -315,7 +317,16 @@ export function quizScreen(): HTMLElement {
       show(body);
     };
 
-    if (q.input === 'tones') return answerWith(toneButtons(q, choice));
+    /** The rest of the round is in writing then, and nothing counts as wrong. */
+    const quiet = () => {
+      setSilent(true);
+      queue.splice(0, queue.length, ...queue.filter(({ pick }) => !ONLY_HEARD.includes(pick.mode)).map((item) => ({ ...item, pick: inWriting(item.pick) })));
+      if (ONLY_HEARD.includes(q.mode)) return next();
+      hush();
+      ask(makeQuestion(state, inWriting(q))!, retry);
+    };
+
+    if (q.input === 'tones') return answerWith(toneButtons(q, choice), h('div', { class: 'row halves' }, button('I can’t listen now', quiet, 'quiet')));
     if (q.input === 'place') return answerWith(gapBoard(q, choice));
     if (q.input === 'tiles') {
       if (q.chat && !q.said) void tell(q.chat.them.hanzi);
@@ -323,20 +334,20 @@ export function quizScreen(): HTMLElement {
     }
     if (q.input === 'choice') return answerWith(h('div', { class: 'choices' }, ...q.choices!.map((c) => choice(c.hanzi, zh(c.hanzi), py(c.pinyin)))));
 
-    /** The rest of the round is in writing then, and nothing counts as wrong. */
-    const quiet = () => {
-      silent = true;
-      // Two sounds to tell apart are nothing to write.
-      queue.splice(0, queue.length, ...queue.filter(({ pick }) => !TWO_SOUNDS.includes(pick.mode)).map((item) => ({ ...item, pick: inWriting(item.pick) })));
-      if (TWO_SOUNDS.includes(q.mode)) return next();
-      ask(makeQuestion(state, inWriting(q))!, retry);
-    };
     const spoken = byEar(q.mode);
     // First a little help, because a word that is found in the end is remembered better than one that is only read.
     const dontKnow = button('I don’t know', () => {
-      if (!q.clue || helped) return submit('?');
+      // A word that was looked up has already shown everything.
+      if (!q.clues || begun || (helped && !clue.childElementCount)) return submit('?');
       helped = true;
-      hint.textContent = `It begins like this: ${q.clue}`;
+      const { meaning } = q.clues;
+      if (meaning && !clue.childElementCount) {
+        clue.append(h('p', {}, 'It means: ', ...mixed(meaning)));
+        dontKnow.textContent = 'Another clue';
+        return;
+      }
+      begun = true;
+      clue.append(h('p', {}, `It begins like this: ${q.clues.begins}`));
       dontKnow.textContent = 'Show it to me';
     }, 'quiet');
     const cantListen = spoken && button('I can’t listen now', quiet, 'quiet');
@@ -349,6 +360,11 @@ export function quizScreen(): HTMLElement {
     const label = digits ? 'Digits' : q.mode === 'toPinyin' || q.mode === 'sandhi' ? 'Pinyin' : 'Pinyin or characters';
     const field = pinyinField({ 'aria-label': label, placeholder: 'For example ni3hao3', enterkeyhint: 'go' });
     const input = digits ? digitField(label, q.example) : field.input;
+    /** Says so, and leaves the question open, because the word asked for was not on the screen yet. */
+    const tryAgain = (fits: Word) => {
+      hint.replaceChildren(zh(fits.hanzi), ' ', py(fits.pinyin, '', fits.hanzi), ' also fits. Which other word is it?');
+      input.value = '';
+    };
     // Once it is answered, the field only shows what was typed.
     input.addEventListener('beforeinput', (e) => hurry && e.inputType !== 'insertLineBreak' && e.preventDefault());
     const keys = q.keys && addKeys(q.keys, body, input, field.tones);
@@ -357,7 +373,9 @@ export function quizScreen(): HTMLElement {
       {
         onsubmit: (e: Event) => {
           e.preventDefault();
-          submit(input.value);
+          const fits = !hurry && alsoFits(state, q, input.value);
+          if (fits) tryAgain(fits);
+          else submit(input.value);
         },
       },
       input,
@@ -367,8 +385,8 @@ export function quizScreen(): HTMLElement {
       h('div', { class: 'row halves send' }, dontKnow, h('button', { type: 'submit', class: 'primary' }, 'Check')),
       h('div', { class: 'row halves' }, cantListen, keys && !digits && keys.change),
     );
-    // How it begins has its place under the question, so that nothing moves while the phone's keyboard is open.
-    if (q.clue) top.append(hint);
+    // The help has its place under the question, so that nothing moves while the phone's keyboard is open.
+    if (q.clues) top.append(clue, hint);
     answerWith(form);
   }
 
@@ -419,8 +437,8 @@ function record(q: Question, f: Feedback, typed: string, before: Progress | unde
   const progress = updateProgress(before, f.outcome, f.skills, mistake ?? null, today, helped || q.easy || (!!q.word && q.mode !== 'fromEnglish' && needsWriting(before)), !first);
   // The second try comes right after the answer, so it says nothing about other numbers of that kind.
   if (q.progressId && first) progress.recent = [...(before?.recent ?? []), f.outcome !== 'wrong'].slice(-10);
-  // Another word with the same meaning is right too, but it does not show that this one is known. Neither does the second try.
-  if (first && q.mode === 'fromEnglish' && f.outcome === 'correct' && f.skills.spelling && !helped) {
+  // The second try does not show that the word is known.
+  if (first && q.mode === 'fromEnglish' && f.outcome === 'correct' && !helped) {
     progress.recalled = true;
     progress.checked = today;
   }
@@ -512,6 +530,8 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
   const marked = f.syllables?.some((s) => s.status === 'ok');
   // The meaning or tone that was tapped is in the message already.
   const wrote = outcome !== 'shown' && (f.yours || !['options', 'tones'].includes(q.input));
+  // It says what the word that was written means, too.
+  const difference = f.other && q.word ? differenceBox(q.word, f.other) : null;
   return h(
     'div',
     { class: `verdict-sheet ${outcome}` },
@@ -519,7 +539,7 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
       'section',
       { class: 'feedback', role: 'status' },
       h('p', { class: 'verdict' }, icon(path), title),
-      outcome !== 'shown' && f.message && h('p', {}, ...mixed(f.message)),
+      outcome !== 'shown' && f.message && !difference && h('p', {}, ...mixed(f.message)),
       h(
         'div',
         { class: 'row between' },
@@ -536,7 +556,7 @@ function feedbackView(f: Feedback, typed: string, q: Question, overrule: () => v
       ),
       wrote && h('div', { class: 'row between' }, h('div', { class: 'solution yours' }, ...theirs(typed, q, f)), f.yours?.say && soundsOf(f.yours.say).length > 0 && speakerButton(f.yours.say, '', () => answerRate(q))),
       f.why && h('div', { class: 'why' }, ...f.why.split('\n').map((line) => h('p', {}, ...mixed(line)))),
-      q.word && q.input !== 'choice' && exampleRow(q.word, () => answerRate(q)),
+      q.word && q.input !== 'choice' && (difference ?? exampleRow(q.word, () => answerRate(q))),
     ),
     button('Next', next, 'primary next'),
     f.canOverrule && outcome === 'wrong' && button('Count mine as right', overrule, 'quiet'),

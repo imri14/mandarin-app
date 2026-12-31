@@ -1,8 +1,9 @@
 import { big, written } from '../characters';
 import picturesJson from '../data/pictures.json';
+import { differenceOf } from '../lib/alike';
 import { exampleFor } from '../lib/examples';
 import type { Question } from '../lib/questions';
-import { speak } from '../lib/speech';
+import { speak, tell } from '../lib/speech';
 import { state } from '../lib/store';
 import type { Answer, Word } from '../lib/types';
 import { choicesFor, type CheckResult } from '../lib/wordCheck';
@@ -11,7 +12,7 @@ import { LOOKED_UP } from '../meaning';
 import { tilePinyin } from '../reading';
 import { paced } from '../speed';
 import { linger } from '../stage';
-import { button, h, icon, only, py, rightLine, speakerButton, zh, type Child } from '../ui';
+import { button, h, icon, mixed, only, py, rightLine, speakerButton, zh, type Child } from '../ui';
 
 const PICTURES: Record<string, string> = picturesJson;
 /** Half of the words can be seen. The others have none, because a picture that has to be guessed is no help. */
@@ -20,7 +21,7 @@ export const picture = (word: Word): HTMLElement | null =>
 
 /** Everything about one word, with its sound. The characters are written stroke by stroke. */
 export function card(word: Word, ask: string, twin?: Word): HTMLElement {
-  void speak(word.hanzi);
+  void tell(word.hanzi);
   const drawn = written(word.hanzi);
   return h(
     'section',
@@ -30,8 +31,17 @@ export function card(word: Word, ask: string, twin?: Word): HTMLElement {
     drawn.word,
     h('div', { class: 'spoken' }, py(word.pinyin, 'under', word.hanzi), speakerButton(word.hanzi), drawn.pace),
     h('p', { class: 'text' }, showMeanings(word)),
+    differenceBox(word),
     twin && h('p', { class: 'muted' }, zh(twin.hanzi), ' ', py(twin.pinyin, '', twin.hanzi), ' is right too.'),
   );
+}
+
+/** When this word is right, and when another one with the same English is. */
+export function differenceBox(word: Word, other?: Word): HTMLElement | null {
+  const found = differenceOf(state, word, other);
+  return found && h('div', { class: 'difference' },
+    h('p', { class: 'muted' }, `Words for “${found.english}”`),
+    ...found.rows.map((row) => h('p', { class: row.word === word ? 'this' : '' }, h('span', {}, zh(row.word.hanzi), ' ', py(row.word.pinyin, '', row.word.hanzi)), h('span', {}, ...mixed(row.use)))));
 }
 
 /** A sentence that people really say with the word, which is marked in it. None if it has other words that are not known. */
@@ -70,7 +80,7 @@ export function meaningChoices(word: Word, words: Word[], answered: (choice: Wor
       }
       showPinyin();
       if (choice === word) ask.replaceWith(rightLine());
-      return speak(word.hanzi);
+      return tell(word.hanzi);
     },
   };
 }

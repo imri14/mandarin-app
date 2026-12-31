@@ -3,7 +3,7 @@ import { app, go } from './app';
 import { dayView, minutesLeft, todayText } from './flow';
 import { dayCounts, phase } from './lib/plan';
 import { canRemind, practised, remindersFrom, sendReminders } from './lib/reminders';
-import { onVoiceChange } from './lib/speech';
+import { onVoiceChange, setSilent } from './lib/speech';
 import { onOtherTab, onSave, prepare, save, saveProblem, state } from './lib/store';
 import { addPractice, LONG_PAUSE, PAUSE, watch } from './lib/time';
 import { matchBar, paint } from './look';
@@ -113,6 +113,8 @@ document.addEventListener('visibilitychange', clock);
 
 addEventListener('hashchange', () => {
   clock();
+  // “I can’t listen now” is for one round.
+  setSilent(false);
   render(true);
 });
 /** Draws the screen again, but never in the middle of a question or some typing. */
