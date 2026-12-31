@@ -18,6 +18,15 @@ interface EarKind {
   hint: string;
   /** For a kind that is not drawn as it is for writing. */
   draw?: (random: Random) => string;
+  /** A long one is typed in two steps, in the order in which it is heard: this one first, and then the rest. */
+  first?: FirstStep;
+}
+interface FirstStep {
+  keys: KeySet;
+  example?: string;
+  hint: string;
+  /** The day or date at the beginning, as another drill, and what was typed after it. */
+  split: (typed: string, value: string) => { day: string; rest: string } | null;
 }
 
 const groups = (typed: string): string[] => typed.match(/\d+/g) ?? [];
@@ -82,8 +91,49 @@ const dateWithDay: EarKind = {
   hint: 'Month and day, then the day of the week: 12.25 Fr',
 };
 
+const WEEKDAY = /\b(mo|tu|we|th|fr|sa|su)[a-z]*/i;
+/** Fr 7:30 p.m. is Friday, and then the time. */
+function splitWeekday(typed: string): { day: string; rest: string } | null {
+  const name = WEEKDAY.exec(typed)?.[1]!.toLowerCase();
+  return name ? { day: `weekday:${WEEKDAYS.findIndex((d) => d.toLowerCase().startsWith(name)) + 1}`, rest: typed.replace(WEEKDAY, ' ') } : null;
+}
+/** 12.25 7:30 p.m. is a date, and then the time. */
+function splitDate(typed: string, value: string): { day: string; rest: string } | null {
+  const [, month, day, rest = ''] = /^\s*(\d{1,2})[./ -]+(\d{1,2})(?![\d:])(.*)$/.exec(typed) ?? [];
+  const date = readMonthDay([Number(month), Number(day)], value.split(' ')[0]!);
+  return date && fullDate(2024, ...date) ? { day: `monthDay:${date.join('-')}`, rest } : null;
+}
+
 /** 13 and 30, 14 and 40: the same two syllables the other way round. */
 const ALIKE = [3, 4, 5, 6, 7, 8, 9].flatMap((n) => [10 + n, n * 10]);
+
+const half: EarKind = {
+  task: 'type the time',
+  keys: 'halfDigits',
+  // 2:30 p.m. and 14:30 are the same time. 2:30 alone could be both halves of the day.
+  read: (typed) => {
+    const time = readTime(typed);
+    if (!time) return null;
+    const [hour, minute] = time;
+    const half = /([ap])\.?\s*m/i.exec(typed)?.[1]!.toLowerCase();
+    if (hour > 12 || !hour) return half === 'a' && hour > 12 && hour < 24 ? null : timeText(hour % 24, minute);
+    return half ? timeText((hour % 12) + (half === 'p' ? 12 : 0), minute) : null;
+  },
+  example: 'For example 8:05 p.m.',
+  hint: 'The time, then a.m. or p.m. You can also type 20:05.',
+};
+
+/** A day or a date with a time. The time is typed like any other with a part of the day. */
+const withTime = (task: string, first: FirstStep): EarKind => ({
+  ...half,
+  task,
+  first,
+  read: (typed, value) => {
+    const { day, rest = '' } = first.split(typed, value) ?? {};
+    const time = half.read(rest, '');
+    return day && time ? `${day.split(':')[1]} ${time}` : null;
+  },
+});
 
 const EAR: Record<string, EarKind> = {
   n99: { ...number, draw: (r) => String(r() < 0.5 ? oneOf(ALIKE, r) : between(11, 99, r)) },
@@ -93,21 +143,7 @@ const EAR: Record<string, EarKind> = {
   millions: number,
   hour: clock,
   minute: clock,
-  part: {
-    task: 'type the time',
-    keys: 'halfDigits',
-    // 2:30 p.m. and 14:30 are the same time. 2:30 alone could be both halves of the day.
-    read: (typed) => {
-      const time = readTime(typed);
-      if (!time) return null;
-      const [hour, minute] = time;
-      const half = /([ap])\.?\s*m/i.exec(typed)?.[1]!.toLowerCase();
-      if (hour > 12 || !hour) return half === 'a' && hour > 12 && hour < 24 ? null : timeText(hour % 24, minute);
-      return half ? timeText((hour % 12) + (half === 'p' ? 12 : 0), minute) : null;
-    },
-    example: 'For example 8:05 p.m.',
-    hint: 'The time, then a.m. or p.m. You can also type 20:05.',
-  },
+  part: half,
   timetable: {
     task: 'type the time',
     keys: 'clockDigits',
@@ -158,6 +194,8 @@ const EAR: Record<string, EarKind> = {
     example: '25 December 2026 is 2026.12.25',
     hint: 'Year, month, day: 2026.12.25',
   },
+  dayTime: withTime('type the day and the time', { keys: 'days', example: 'For example Fr', hint: 'Choose a day first.', split: splitWeekday }),
+  dateTime: withTime('type the date and the time', { keys: 'pointDigits', example: '25 December is 12.25', hint: 'First the month and the day: 12.25', split: splitDate }),
   phone: {
     task: 'type the digits',
     keys: 'digits',
@@ -193,6 +231,18 @@ function asDrill(id: string, value: string): Drill | null {
   // 12.05 has a gap where the 毛 should be, and prices are never drawn like that.
   const gap = id === 'price' && /\.0[1-9]$/.test(value);
   return !value || tooBig || gap ? null : readDrill(`${id}:${value}`);
+}
+
+/** What to type now. The first step is over once `day` is there. */
+export const earStep = (itemId: string, typed: string): { keys?: KeySet; example?: string; hint: string } => {
+  const { first, ...rest } = earKind(itemId)!;
+  const day = first?.split(typed, split(itemId)[1])?.day;
+  return first && !day ? first : { ...rest, ...(day ? { hint: `${readDrill(day)!.text}. The time with a.m. or p.m.` } : {}) };
+};
+/** The day or date that was typed, in English, if only the time is missing now. */
+export function dayTyped(itemId: string, typed: string): string | null {
+  const half = earKind(itemId)!.first?.split(typed, split(itemId)[1]);
+  return half && !half.rest.trim() ? readDrill(half.day)!.text : null;
 }
 
 export interface EarResult {

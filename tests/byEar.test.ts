@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isDigits, LAYOUTS, withCommas, withEnding } from '../src/keys';
-import { buildByEar, buildNumbers, canHear, earKind, judgeByEar } from '../src/lib/byEar';
+import { buildByEar, buildNumbers, canHear, dayTyped, earKind, earStep, judgeByEar } from '../src/lib/byEar';
 import { drillProgressId, DRILLS, earProgressId, readDrill, spoken } from '../src/lib/drills';
 import { grade, makeQuestion, unfinished } from '../src/lib/questions';
 import { strongKinds } from '../src/lib/plan';
@@ -26,6 +26,8 @@ describe('typing what was heard', () => {
     ['fullDate:2026-12-25', '2026.12.25'], ['fullDate:2026-12-25', '2026 12 25'], ['fullDate:2026-12-25', '20261225'], ['fullDate:2026-02-02', '2026.2.2'], ['fullDate:2026-02-02', '2026-02-02'],
     ['fullDate:2026-12-25 weekday', '12.25 Fr'], ['fullDate:2026-12-25 weekday', 'Friday 12.25'], ['fullDate:2026-12-25 weekday', '12/25 fri'], ['fullDate:2028-02-29 weekday', '2.29 Tu'],
     ['year:1998', '1998'], ['weekday:3', 'Wednesday'],
+    ['dayTime:5 19:30', 'Fr 7:30 p.m.'], ['dayTime:5 19:30', 'friday 19:30'], ['dayTime:5 19:30', '7:30pm Fr'], ['dayTime:7 12:15', 'Su 12:15 p.m.'], ['dayTime:1 9:00', 'Mo 9 a.m.'],
+    ['dateTime:3-14 9:15', '3.14 9:15 a.m.'], ['dateTime:3-14 9:15', '3/14 915 am'], ['dateTime:12-5 20:00', '12.5 20:00'], ['dateTime:3-1 15:00', '3.1 3 p.m.'], ['dateTime:2-29 6:30', '2.29 6:30 a.m.'],
     ['phone:1024', '1024'], ['phone:13812345678', '138 1234 5678'], ['phone:13812345678', '138-12345678'],
     ['price:12.50', '12.5'], ['price:12.50', '12.50'], ['price:12.50', '12,50'], ['price:12.50', '12.5 yuan'], ['price:12.50', '¥ 12 50'], ['price:12.00', '12'], ['price:12.00', '¥12.'],
     ['price:0.80', '0.8'], ['price:0.80', '.8'], ['price:12.55', '12.55'],
@@ -50,6 +52,10 @@ describe('typing what was heard', () => {
     ['fullDate:2026-12-25 weekday', '10.25 Fr', '十月二十五号星期五', '十月二十五号星期五'],
     ['fullDate:2026-12-25 weekday', '2.29 Su', '二月二十九号星期天', '二月二十九号星期天'],
     ['year:1998', '1989', '一九八九年', '一九八九年'],
+    ['dayTime:5 19:30', 'Th 7:30 p.m.', '星期四晚上七点半', '星期四晚上七点半'],
+    ['dayTime:5 19:30', 'Fr 7:30 a.m.', '星期五早上七点半', '星期五早上七点半'],
+    ['dateTime:3-14 9:15', '3.4 9:15 a.m.', '三月四号上午九点一刻', '三月四号上午九点一刻'],
+    ['dateTime:3-14 9:15', '3.14 9:50 a.m.', '三月十四号上午九点五十分', '三月十四号上午九点五十分'],
     ['weekday:3', 'Tuesday', '星期二', '星期二'],
     ['phone:13812345678', '1381234567', '一三八一二三四五六七', '幺三八幺二三四五六七'],
     ['price:12.50', '10.25', '十块两毛五', '十块两毛五'],
@@ -59,6 +65,25 @@ describe('typing what was heard', () => {
     expect(feedback).toMatchObject({ outcome: 'wrong', skills: { listening: false }, yours: { hanzi, say }, say: spoken(readDrill(itemId)!), answer: { english: text }, why });
     expect(feedback.mistake).toEqual({ skill: 'listening', detail: `${text} heard as ${typed}` });
   });
+
+  it.each([
+    ['dayTime:5 19:30', '', 'days', 'Choose a day first.', null],
+    ['dayTime:5 19:30', '7:30 p.m.', 'days', 'Choose a day first.', null],
+    ['dayTime:5 19:30', 'Fr', 'halfDigits', 'Friday. The time with', 'Friday'],
+    ['dayTime:5 19:30', 'Mo 7:30', 'halfDigits', 'Monday. The time with', null],
+    ['dateTime:12-5 19:30', '12', 'pointDigits', 'First the month and the day', null],
+    ['dateTime:12-5 19:30', '5.12', 'pointDigits', 'First the month and the day', null],
+    ['dateTime:12-5 19:30', '2.30', 'pointDigits', 'First the month and the day', null],
+    ['dateTime:12-5 19:30', '7:30 p.m.', 'pointDigits', 'First the month and the day', null],
+    ['dateTime:12-5 19:30', '12.5', 'halfDigits', '5\u00a0December. The time with', '5\u00a0December'],
+    ['dateTime:12-5 19:30', '12.5 7:30', 'halfDigits', '5\u00a0December. The time with', null],
+  ])('%s typed as “%s” goes on with the %s', (itemId, typed, keys, hint, day) => {
+    expect(judgeByEar(itemId, typed)).toBeNull();
+    expect(earStep(itemId, typed).keys).toBe(keys);
+    expect(unfinished(ask(itemId), typed)).toContain(hint);
+    expect(dayTyped(itemId, typed)).toBe(day);
+  });
+  it('has no second step for the others', () => expect([dayTyped('part:14:30', '2:30 p.m.'), dayTyped('monthDay:12-25', '12.25')]).toEqual([null, null]));
 
   it.each([
     ['n99:14', '0'], ['n99:14', ','],
@@ -87,7 +112,7 @@ describe('typing what was heard', () => {
 });
 
 describe('every kind that can be heard', () => {
-  it('is these', () => expect(kinds.map((k) => k.id)).toEqual(['n99', 'n999', 'n9999', 'n99999', 'millions', 'hour', 'minute', 'part', 'timetable', 'weekday', 'monthDay', 'year', 'fullDate', 'phone', 'price']));
+  it('is these', () => expect(kinds.map((k) => k.id)).toEqual(['n99', 'n999', 'n9999', 'n99999', 'millions', 'hour', 'minute', 'part', 'timetable', 'weekday', 'monthDay', 'year', 'fullDate', 'dayTime', 'dateTime', 'phone', 'price']));
 
   it.each(kinds)('$id: what is said can be typed with its keys, and never shows first', (kind) => {
     const random = seeded(5);
@@ -96,7 +121,7 @@ describe('every kind that can be heard', () => {
       const { text, answers } = readDrill(itemId)!;
       const q = ask(itemId);
       const date = itemId.slice(itemId.indexOf(':') + 1).split(' ')[0]!.replace(/-0?/g, '.');
-      const shown = kind.id === 'monthDay' ? date : kind.id === 'fullDate' ? (itemId.endsWith('weekday') ? `${date.slice(5)}${text.slice(0, 2)}` : date) : text.replace(' yuan', '').replace('noon', 'p.m.').replaceAll(' ', '');
+      const shown = kind.id === 'dayTime' ? text.replace(/^(..)\w+, /, '$1 ').replace('noon', 'p.m.') : kind.id === 'dateTime' ? `${date} ${text.split(', ')[1]!.replace('noon', 'p.m.')}` : kind.id === 'monthDay' ? date : kind.id === 'fullDate' ? (itemId.endsWith('weekday') ? `${date.slice(5)}${text.slice(0, 2)}` : date) : text.replace(' yuan', '').replace('noon', 'p.m.').replaceAll(' ', '');
       // Nothing but the voice may give it away. The example is the same for every question.
       const { itemId: _, sayFirst, progressId, options, keys, example, ...onScreen } = q;
       examples.add(example);
@@ -106,8 +131,10 @@ describe('every kind that can be heard', () => {
       if (options) expect(options).toContain(shown);
       else {
         expect(isDigits(keys!)).toBe(true);
-        const labels = LAYOUTS[keys!].rows.join(' ').split(' ');
-        for (const c of shown.match(/[ap]\.m\.|[A-Z][a-z]|[^,]/g)!) expect(labels).toContain(c);
+        const sets = [keys!, earStep(itemId, shown).keys!];
+        expect(sets.every(isDigits)).toBe(true);
+        const labels = sets.flatMap((set) => LAYOUTS[set].rows.join(' ').split(' '));
+        for (const c of shown.replaceAll(' ', '').match(/[ap]\.m\.|[A-Z][a-z]|[^,]/g)!) expect(labels).toContain(c);
       }
     }
     // A full date has either the year or the day of the week.

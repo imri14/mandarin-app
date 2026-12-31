@@ -100,7 +100,7 @@ The word check shows the words you have not practised yet, 75 at a time, in char
 
 These questions are made up at random, so they never run out: numbers from 11 to 99,999,999, clock times, days, dates, years, phone numbers, prices and things to count. The kinds you miss come up more often. On a phone you answer with character keys, and **Keyboard** switches to typing. The rules and your results are behind the flower, under **The whole plan > How numbers, times and dates work**.
 
-If the phone has a Chinese voice, every second one is said instead of shown: listen, repeat it, and type the digits. A kind that goes well by ear is said as fast as people talk. Days or dates with a time, and things to count, are only asked in writing.
+If the phone has a Chinese voice, every second one is said instead of shown: listen, repeat it, and type the digits. A kind that goes well by ear is said as fast as people talk. A day or a date with a time is typed in two steps, first the day and then the time. Things to count are only asked in writing.
 
 ## Sentences
 

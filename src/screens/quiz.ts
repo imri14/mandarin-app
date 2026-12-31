@@ -5,6 +5,7 @@ import { characterKeys, isDigits } from '../keys';
 import { sandhi } from '../lib/content';
 import type { KeySet } from '../lib/drills';
 import { exampleFor } from '../lib/examples';
+import { dayTyped, earKind, earStep } from '../lib/byEar';
 import { catchInWriting } from '../lib/listening';
 import { afterWords, finishLesson, LESSON_SIZE } from '../lib/lessons';
 import { hasHan, readPinyin, type SyllableCheck } from '../lib/pinyin';
@@ -368,6 +369,23 @@ export function quizScreen(): HTMLElement {
     // Once it is answered, the field only shows what was typed.
     input.addEventListener('beforeinput', (e) => hurry && e.inputType !== 'insertLineBreak' && e.preventDefault());
     const keys = q.keys && addKeys(q.keys, body, input, field.tones);
+    /** A day with a time is typed in two steps. This is the first one, once it is done. */
+    let day = '';
+    const send = h('button', { type: 'submit', class: 'primary' }, 'Check');
+    const step = (typed: string) => {
+      day = typed;
+      const { keys: set, example } = earStep(q.itemId, typed);
+      hint.textContent = typed && `${dayTyped(q.itemId, typed)}, and the time?`;
+      send.textContent = typed ? 'Check' : 'Next';
+      input.value = '';
+      input.placeholder = example!;
+      const board = characterKeys(set!, input);
+      board.hidden = keys!.board.hidden;
+      keys!.board.replaceWith(board);
+      keys!.board = board;
+      // Nothing left to delete: back to the day.
+      if (typed) board.addEventListener('click', (e) => !input.value && (e.target as Element).closest('[aria-label^="Delete"]') && step(''), true);
+    };
     const form = h(
       'form',
       {
@@ -375,16 +393,18 @@ export function quizScreen(): HTMLElement {
           e.preventDefault();
           const fits = !hurry && alsoFits(state, q, input.value);
           if (fits) tryAgain(fits);
-          else submit(input.value);
+          else if (q.mode === 'numberEar' && !day && dayTyped(q.itemId, input.value)) step(input.value);
+          else submit(`${day} ${input.value}`.trim());
         },
       },
       input,
       digits && hint,
       !digits && field.tones,
       keys && keys.board,
-      h('div', { class: 'row halves send' }, dontKnow, h('button', { type: 'submit', class: 'primary' }, 'Check')),
+      h('div', { class: 'row halves send' }, dontKnow, send),
       h('div', { class: 'row halves' }, cantListen, keys && !digits && keys.change),
     );
+    if (q.mode === 'numberEar' && earKind(q.itemId)!.first) step('');
     // The help has its place under the question, so that nothing moves while the phone's keyboard is open.
     if (q.clues) top.append(clue, hint);
     answerWith(form);

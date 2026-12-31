@@ -27,9 +27,10 @@ export const LAYOUTS: Record<KeySet, { columns: number; rows: string[] }> = {
   pointDigits: { columns: 3, rows: [...PAD, '. 0 ⌫'] },
   // Seven days and three digits share a row evenly in 21 columns.
   dayDigits: { columns: 21, rows: [...PAD, '. 0 ⌫', 'Mo Tu We Th Fr Sa Su'] },
+  days: { columns: 4, rows: ['Mo Tu We Th', 'Fr Sa Su ⌫'] },
 };
-/** The answer is typed in digits, not in characters. */
-export const isDigits = (set: KeySet): boolean => LAYOUTS[set].rows[0] === PAD[0];
+/** The answer is typed in digits or as a day, not in characters. */
+export const isDigits = (set: KeySet): boolean => set === 'days' || LAYOUTS[set].rows[0] === PAD[0];
 
 /** 35020 becomes 35,020. */
 export const withCommas = (digits: string): string => digits.replace(/\D/g, '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+$)/g, ',');
@@ -52,7 +53,7 @@ export function characterKeys(set: KeySet, input: HTMLInputElement): HTMLElement
     input.value = set === 'numberDigits' ? withCommas(text) : text;
     input.scrollLeft = input.scrollWidth;
   };
-  const after = (label: string) => (set === 'halfDigits' || set === 'dayDigits' ? withEnding(input.value, label) : label === '⌫' ? input.value.slice(0, -1) : input.value + label);
+  const after = (label: string) => (['halfDigits', 'dayDigits', 'days'].includes(set) ? withEnding(input.value, label) : label === '⌫' ? input.value.slice(0, -1) : input.value + label);
   const key = (label: string, at: number, row: string[]) => {
     if (label === '_') return h('span');
     const width = columns % row.length === 0 ? columns / row.length : at === row.length - 1 ? columns - at : 1;

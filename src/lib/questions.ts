@@ -1,5 +1,5 @@
 import { grammar, sandhi, translations } from './content';
-import { earKind, isFast, judgeByEar } from './byEar';
+import { earKind, earStep, isFast, judgeByEar } from './byEar';
 import { earProgressId, progressIdOf, readDrill, spoken, type Drill, type KeySet } from './drills';
 import { matchEnglish } from './english';
 import { exampleFor, gapOf } from './examples';
@@ -130,7 +130,8 @@ export function makeQuestion(state: State, pick: Pick): Question | null {
     case 'numberEar': {
       const ear = earKind(pick.itemId);
       if (!ear) return null;
-      const { task, keys, options, example } = ear;
+      const { task, options } = ear;
+      const { keys, example } = earStep(pick.itemId, '');
       return {
         ...pick,
         // The number itself is not in here, because the screen would show it.
@@ -382,7 +383,7 @@ function gradeDrill(input: string, drill: Drill): Feedback {
 
 /** What to do first, if the digits are not a whole answer yet. Nothing is graded then. */
 export const unfinished = (q: Question, input: string): string | null =>
-  q.mode === 'numberEar' && input !== '?' && !judgeByEar(q.itemId, input) ? earKind(q.itemId)!.hint : null;
+  q.mode === 'numberEar' && input !== '?' && !judgeByEar(q.itemId, input) ? earStep(q.itemId, input).hint : null;
 
 /** A number that was heard. It is right or wrong, never almost. */
 function gradeByEar(input: string, itemId: string): Feedback {
